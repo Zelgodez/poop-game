@@ -45,3 +45,6 @@ dialog p,.result p,td,select,#adjust label,.stool strong{font-size:14px}
  #caption{font-size:13px}
 }
 @media(max-height:559px),(max-width:374px){#caption{font-size:12px}.meter{gap:4px}}
+
+.meter.grime i{background:linear-gradient(90deg,#c39a4d,#7b4a24);transition:width .2s}#wipeBtn{color:#fff3c9;white-space:nowrap}
+#wipeBtn{grid-column:1/-1}

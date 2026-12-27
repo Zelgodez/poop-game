@@ -29,3 +29,9 @@ export const LEVELS=[
  {name:'Containment breach',room:'space',kind:'damage',text:'Break 7 cargo props. Recoil and ricochets are encouraged.',x:240,y:500,target:1040,ty:550,goal:7,time:95,par:40},
  {name:'The final flush',room:'space',kind:'final',text:'Break 3 props, deliver 5 pieces into the toilet, then land on it to escape.',x:260,y:480,target:1030,ty:530,goal:9,time:120,par:55}
 ];
+
+// Grime: a dirty butt drags, wobbles off its aim and veers toward its messier side.
+export const WIPES=4,WIPE_POWER=45;
+export const GRIME={diarrhea:.9,bloody:1.4,corn:1,regular:1,rainbow:.6,hard:.4,pellets:.12,snake:.3};
+export function flightPenalty(grime,side=0,time=0){const g=clamp(grime,0,100)/100;return {drag:.25+g*1.3,aim:g*(Math.sin(time*2.1)*11+Math.sin(time*5.3)*4),pull:g*55*clamp(side,-1,1)};}
+export function insideBody(p,b){return ((p.x-b.x)/(b.r*1.45))**2+((p.y-b.y)/(b.r*.95))**2<1;}

@@ -17,6 +17,8 @@ Serve `dist/` with an HTTP static server. No build step, package install, accoun
 - Regular, hard, pellet, snake, diarrhea, cartoon red-streaked, corn, and rainbow stool.
 - Directional exhaust and recoil; adjustable duration, power, and elasticity.
 - Anchored/free-flight sandbox, locally saved mess, body materials and food modifiers.
+- Grime: messy stool and falling poop dirty the body, adding drag, aim wobble and sideways pull. Four wipes per trial, unlimited in the sandbox (W key).
+- Green gas clouds, impact splashes and cel-shaded cartoon body.
 - Destructible props, tank bursts, slippery stains, connected snake segments, and persistent debris.
 - Eight-second recorded-state slow-motion replay; incident photo export.
 - Local hot-seat duel, medals, field records, keyboard/touch/mouse and gamepad bindings.

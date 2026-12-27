@@ -1,4 +1,4 @@
-import {drawAnus} from './anatomy.mjs?v=43';
+import {drawAnus} from './anatomy.mjs?v=45';
 const $=s=>document.getElementById(s), canvas=$('canvas'),stage=$('stage');
 const gl=canvas.getContext('webgl',{alpha:true,antialias:true});
 let master, audio,muted=false,started=false,count=0,mode='stretch',rubber=.7,held=-1,pointer=null,last=0,time=0,captionTimer,gasCooldown=0,revealShown=0;
