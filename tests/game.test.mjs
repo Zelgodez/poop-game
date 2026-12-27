@@ -24,3 +24,4 @@ for(let i=0;i<8;i++){a.state.ended=false;a.state.grime=90;a.wipe();advance(.8);}
 a.loadLevel(1);assert.equal(a.state.wipes,physics.WIPES,'new trial refills wipes');assert.equal(a.state.grime,0);
 a.begin('sandbox');a.clean();a.selectStool('regular');a.state.aim=270;a.state.power=.4;a.poop();advance(5);assert(a.state.bodySplats.length>2&&a.state.grime>3,'upward stool falls back on the body');
 a.state.grime=90;a.wipe();assert.equal(a.state.wipes,physics.WIPES,'sandbox wipes are unlimited');console.log('Grime, fallback and wipe checks passed.');
+a.begin('sandbox');a.toggleGas();advance(1);assert(Math.abs(a.state.springs[5].y)>.05,'gas makes the body wobble');a.stopGas();advance(12);assert(Math.abs(a.state.springs[5].y)<1,'wobble settles');console.log('Jiggle checks passed.');
