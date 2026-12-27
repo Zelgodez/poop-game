@@ -6,11 +6,12 @@
 // while the skin was pulled. That read as a 2-D sticker that merely got bigger,
 // never as tissue that belongs to the body.
 //
-// This version grows the anatomy out of the skin instead, laid out as a five-armed
-// rosette in the manner of a starfish oral disc:
-//   * five radiating arms, each a soft raised lobe with an ambulacral groove down
-//     its middle, separated from its neighbours by a radial sulcus
-//   * a central five-lobed opening whose outline echoes the arms
+// This version grows the anatomy out of the skin instead, as an anatomically
+// plausible perianal region:
+//   * a feathered perianal zone whose tones are drawn from the cheek gradient
+//   * short radiating perianal folds (natural rugose wrinkles, not starfish arms)
+//   * a realistic vertical cleft opening that puckers when clenched and distends
+//     when emitting
 //   * every point is pushed through the caller's map(), so the whole region follows
 //     the soft-body springs and skews with the stretch instead of scaling as a layer
 //   * nothing has a hard outline. Each edge is a feathered gradient that fades into
@@ -41,12 +42,12 @@ const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${clamp(a, 0
  * @param ctx    2D context to paint into (already transformed by the caller).
  * @param o.x    centre of the region, in the caller's local units.
  * @param o.y    ditto.
- * @param o.r    scale of the region; the rosette and folds are fractions of it.
+ * @param o.r    scale of the region; the folds and opening are fractions of it.
  * @param o.map  (dx, dy) => {x, y}. Maps a local offset to destination space.
  *               The caller supplies its own deform()/warp here so the anatomy
  *               follows the same springs as the flesh around it.
  * @param o.open 0..1 how revealed the anatomy is (replaces the old hard scale).
- * @param o.clench 0..1 sphincter squeeze: puckers the opening, tightens the arms.
+ * @param o.clench 0..1 sphincter squeeze: puckers the opening, tightens the folds.
  * @param o.emit  0..1 passage in progress: distends the opening, stretches skin.
  * @param o.gas   0..1 sustained gas: adds a slow breathing pulse to the skin.
  * @param o.time  seconds, drives the pulse.
@@ -108,7 +109,7 @@ export function drawAnus(ctx, o) {
   }
 
   // B. Intergluteal cleft. Soft occlusion where the cheeks meet, running up from
-  //    the rosette; it grounds the anatomy in the body instead of floating.
+  //    the opening; it grounds the anatomy in the body instead of floating.
   {
     const top = P(0, -2.1), bottom = P(0, -0.55);
     const g = ctx.createLinearGradient(top.x, top.y, bottom.x, bottom.y);
@@ -125,79 +126,57 @@ export function drawAnus(ctx, o) {
     blob(0, -1.5, 0.42, 1.5, fold, 0.16 * t);
   }
 
-  // C. Starfish rosette. Five radiating arms around a central opening, like the
-  //    oral disc of a starfish. The radial sulci (grooves between arms) are drawn
-  //    first so the raised arms sit on top of them.
-  const arms = 5, rot0 = (hash(seed) - 0.5) * TAU;
-  const armLen = (0.62 + 0.10 * t) * (1 - 0.18 * clench) * (1 + 0.10 * emit);
+  // C. Perianal folds. Natural radiating wrinkles around the opening: short,
+  //    softly curved creases that fade at both ends into the skin. Deliberately
+  //    NOT starfish arms - real perianal skin is rugose, not radial-petalled.
+  const rot0 = (hash(seed) - 0.5) * TAU;
+  const folds = 14;
   ctx.lineCap = 'round';
-  for (let k = 0; k < arms; k++) {
-    const a = rot0 + ((k + 0.5) / arms) * TAU;
-    const ca = Math.cos(a), sa = Math.sin(a);
-    const p0 = P(ca * 0.30, sa * 0.30);
-    const p2 = P(ca * (0.30 + armLen), sa * (0.30 + armLen));
+  for (let i = 0; i < folds; i++) {
+    const a = rot0 + (i / folds) * TAU + (hash(seed + i) - 0.5) * 0.22;
+    const ca = Math.cos(a), sa = Math.sin(a) * 1.05;
+    const inner = 0.30 + 0.05 * hash(seed * 7 + i);
+    const len = (0.22 + 0.26 * hash(seed * 3 + i)) * (1 - 0.22 * clench) * (1 + 0.14 * emit);
+    const bend = (hash(seed * 11 + i) - 0.5) * 0.30;
+    const p0 = P(ca * inner, sa * inner);
+    const p2 = P(ca * (inner + len), sa * (inner + len));
+    const pm = P(ca * (inner + len * 0.55) - sa * bend, sa * (inner + len * 0.55) + ca * bend);
     const g = ctx.createLinearGradient(p0.x, p0.y, p2.x, p2.y);
-    g.addColorStop(0, css(fold, 0.34 * t));
-    g.addColorStop(0.6, css(fold, 0.18 * t));
+    g.addColorStop(0, css(fold, 0));
+    g.addColorStop(0.3, css(fold, 0.22 * t));
+    g.addColorStop(0.7, css(fold, 0.14 * t));
     g.addColorStop(1, css(fold, 0));
     ctx.strokeStyle = g;
-    ctx.lineWidth = Math.max(1, r * 0.16);
+    ctx.lineWidth = Math.max(0.6, r * 0.05);
     ctx.beginPath();
     ctx.moveTo(p0.x, p0.y);
-    ctx.lineTo(p2.x, p2.y);
+    ctx.quadraticCurveTo(pm.x, pm.y, p2.x, p2.y);
+    ctx.stroke();
+    // A faint raised ridge beside each crease catches the light.
+    const hx = -sa * r * 0.04, hy = ca * r * 0.04;
+    const g2 = ctx.createLinearGradient(p0.x, p0.y, p2.x, p2.y);
+    g2.addColorStop(0, css(sheen, 0));
+    g2.addColorStop(0.5, css(sheen, 0.07 * t));
+    g2.addColorStop(1, css(sheen, 0));
+    ctx.strokeStyle = g2;
+    ctx.lineWidth = Math.max(0.5, r * 0.028);
+    ctx.beginPath();
+    ctx.moveTo(p0.x + hx, p0.y + hy);
+    ctx.quadraticCurveTo(pm.x + hx, pm.y + hy, p2.x + hx, p2.y + hy);
     ctx.stroke();
   }
-  // Arms: tapering raised lobes with a lighter ridge and an ambulacral groove.
-  for (let k = 0; k < arms; k++) {
-    const a = rot0 + (k / arms) * TAU;
-    const ca = Math.cos(a), sa = Math.sin(a), px = -sa, py = ca;
-    const w = 0.30, r0 = 0.24, r1 = 0.28 + armLen;
-    const s0 = P(ca * r0 + px * w, sa * r0 + py * w);
-    const s1 = P(ca * r0 - px * w, sa * r0 - py * w);
-    const tip = P(ca * r1, sa * r1);
-    const midR = (r0 + r1) * 0.52;
-    const mL = P(ca * midR + px * w * 1.15, sa * midR + py * w * 1.15);
-    const mR = P(ca * midR - px * w * 1.15, sa * midR - py * w * 1.15);
-    ctx.beginPath();
-    ctx.moveTo(s0.x, s0.y);
-    ctx.quadraticCurveTo(mL.x, mL.y, tip.x, tip.y);
-    ctx.quadraticCurveTo(mR.x, mR.y, s1.x, s1.y);
-    ctx.closePath();
-    // Cross-arm gradient: light centre, shaded edges, so each lobe reads as a
-    // rounded raised ridge like a starfish arm.
-    const e0 = P(ca * midR + px * w, sa * midR + py * w);
-    const e1 = P(ca * midR - px * w, sa * midR - py * w);
-    const lg = ctx.createLinearGradient(e0.x, e0.y, e1.x, e1.y);
-    lg.addColorStop(0, css(fold, 0.10 * t));
-    lg.addColorStop(0.5, css(sheen, 0.16 * t));
-    lg.addColorStop(1, css(fold, 0.10 * t));
-    ctx.fillStyle = lg;
-    ctx.fill();
-    // Ambulacral groove down the middle of the arm.
-    const g0 = P(ca * (r0 + 0.06), sa * (r0 + 0.06));
-    const g1 = P(ca * (r1 - 0.12), sa * (r1 - 0.12));
-    const gg = ctx.createLinearGradient(g0.x, g0.y, g1.x, g1.y);
-    gg.addColorStop(0, css(fold, 0.20 * t));
-    gg.addColorStop(1, css(fold, 0));
-    ctx.strokeStyle = gg;
-    ctx.lineWidth = Math.max(0.6, r * 0.045);
-    ctx.beginPath();
-    ctx.moveTo(g0.x, g0.y);
-    ctx.lineTo(g1.x, g1.y);
-    ctx.stroke();
-  }
-  // Rugose texture comes from the sulci and arm ridges above; no extra spokes.
 
-  // D. The opening. A central five-lobed cleft whose outline echoes the arms, so
-  //    the rosette reads as one organism. Built point by point through map() so it
+  // D. The opening. A realistic vertical cleft: taller than wide at rest, puckering
+  //    to a small rounded slit when clenched, distending when emitting. Mild
+  //    irregularity only - no star lobes. Built point by point through map() so it
   //    genuinely deforms with the body.
-  const apW = (0.20 + 0.05 * t) * (1 - 0.30 * clench) * (1 + 0.10 * emit);
-  const apH = apW * lerp(1.18, 0.92, clench) * (1 + 0.22 * emit);
+  const apW = (0.15 + 0.05 * t) * (1 - 0.34 * clench) * (1 + 0.12 * emit);
+  const apH = apW * lerp(1.65, 1.0, clench) * (1 + 0.30 * emit);
   const ph1 = seed * 1.7, ph3 = seed * 5.1;
   const rim = [], harm = [];
   for (let i = 0; i < 72; i++) {
     const th = (i / 72) * TAU;
-    const k = 1 + 0.11 * Math.cos(5 * (th - rot0)) + 0.045 * Math.sin(3 * th + ph1) + 0.03 * Math.sin(7 * th + ph3);
+    const k = 1 + 0.06 * Math.sin(3 * th + ph1) + 0.04 * Math.sin(5 * th + ph3) + 0.03 * Math.sin(2 * th + seed * 7.7);
     harm.push(k);
     rim.push(P(Math.cos(th) * k * apW, Math.sin(th) * k * apH));
   }
