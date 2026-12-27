@@ -66,6 +66,11 @@ for (const st of D.STAGES) { const r = make({ stage: st.id }), met = []; for (le
 for (const k in D.STATS) assert.equal(Object.values(D.TYPES).filter(t => t.stats?.includes(k)).length, 1, `${k} has one colour group`);
 for (const x of [...D.PASSIVES, ...D.DEALS, ...D.BOOSTS]) assert(D.TYPES[x.type || D.typeOf(x.mods)], x.id); for (const b of D.BOOSTS) assert(b.short || Object.keys(b.mods).length, b.id);
 assert.equal(D.typeOf(D.byId(D.PASSIVES, 'cheeks').mods), 'health'); assert.equal(D.typeOf(D.byId(D.PASSIVES, 'fiber').mods), 'damage');
+// Beaten bosses return small and weaker, one at a time, and never count as boss kills.
+for (const st of D.STAGES) { const r = make({ stage: st.id }); r.eventAt = r.goblinAt = r.dealAt = r.eliteAt = r.hordeAt = 1e9; r.weapons = []; let real = 0, minis = 0;
+  for (let i = 0; i < 715 * 20; i++) { r.p.hp = r.s.hp; r.pending = null; r.queue = []; r.drops = []; r.enemies = r.enemies.filter(e => e.boss); r.update(.05, {}); r.events.length = 0; const m = r.enemies.filter(e => e.mini && !e.dead), b = r.enemies.filter(e => e.boss && !e.mini && !e.dead); assert(m.length <= 1, 'one at a time');
+    for (const e of b) { r.hurt(e, 1e9, {}); real++; } for (const e of m) { assert(e.max < e.slot.hp * r.s.foeHp * .5 && e.r < e.def.r && r.beaten.some(q => q.def === e.def)); e.age = (e.age || 0) + 1; if (e.age > 100) { r.hurt(e, 1e9, {}); minis++; } } }
+  assert.equal(real, 3, st.id); assert.equal(r.bossKills, 3); assert(minis >= 5 && minis <= 13, `${st.id}: ${minis} returns`); }
 // The runner: a Golden Roach can be caught, and leaves by itself.
 { const r = make(), e = r.spawn(D.GOBLIN, 90, 0); e.left = 15; r.hurt(e, 1e6); assert.equal(r.goblins, 1); const q = r.spawn(D.GOBLIN, 90, 0); q.left = .05; for (let i = 0; i < 10; i++) r.update(1 / 60, {}); assert(q.dead); assert.equal(r.goblins, 1); }
 console.log('Content, weapon, evolution, effect, deal and enemy checks passed.');

@@ -15,7 +15,7 @@ export class Run {
     this.rng = rng; this.butt = byId(BUTTS, butt) || BUTTS[0]; this.stage = byId(STAGES, stage) || STAGES[0]; this.heat = heat; this.perms = perms;
     this.t = 0; this.level = 1; this.xp = 0; this.kills = 0; this.coins = 0; this.over = false; this.won = false; this.endless = false;
     this.p = { x: 0, y: 0, vx: 0, vy: 0, hp: 100, fx: 1, fy: 0, hurt: 0, dash: 0, dashCd: 0, moving: false, air: 0, hop: 0, rush: 0, turn: 0, clock: 0, calm: 0, far: 0, walked: 0, lunge: 0 };
-    this.met = 0; this.beating = 0; this.kickAt = 0;
+    this.beaten = []; this.rematchAt = Infinity; this.met = 0; this.beating = 0; this.kickAt = 0;
     this.weapons = []; this.passives = []; this.deals = []; this.effects = []; this.banned = new Set();
     this.enemies = []; this.shots = []; this.foeShots = []; this.zones = []; this.mines = []; this.drops = []; this.blasts = []; this.bolts = []; this.waves = [];
     this.events = []; this.queue = []; this.pending = null; this.grid = new Map(); this.nextId = 1; this.viewR = 560; this.dealt = {};
@@ -159,7 +159,12 @@ export class Run {
     if (this.rng() < this.s.boom) this.blasts.push({ x: e.x, y: e.y, r: 75, dmg: 22 * this.might, at: this.t + .08 });
     const drop = (kind, extra) => this.drops.push({ kind, x: e.x + (this.rng() - .5) * 26, y: e.y + (this.rng() - .5) * 26, ...extra });
     if (e.def.ai === 'flee') { this.goblins++; for (let i = 0; i < 12; i++) drop('coin', { value: 2 }); drop('boost', { boost: BOOSTS[Math.floor(this.rng() * BOOSTS.length)] }); this.events.push({ e: 'banner', text: 'Golden Roach caught!' }); return; }
+    if (e.mini) {
+      this.rematchAt = this.t + 45; for (let i = 0; i < 6; i++) drop('coin', { value: 2 }); drop('gem', { value: Math.round(e.slot.xp * .35) }); drop('food', { x: e.x + 30, y: e.y }); drop('boost', { x: e.x - 30, y: e.y, boost: BOOSTS[Math.floor(this.rng() * BOOSTS.length)] });
+      this.events.push({ e: 'banner', text: `Little ${e.def.name.replace(/^The /, '')} beaten again` }); return;
+    }
     if (e.boss) {
+      if (!this.beaten.some(b => b.def === e.def)) this.beaten.push({ def: e.def }); for (const b of this.beaten) b.slot = e.slot; this.rematchAt = this.t + 45;
       this.bossKills++; for (let i = 0; i < 14; i++) drop('coin', { value: 4 }); drop('gem', { value: e.slot.xp }); drop('chest', { x: e.x - 55, y: e.y }); drop('food', { x: e.x + 55, y: e.y }); if (e.def.reward) drop(e.def.reward, { x: e.x, y: e.y + 72 });
       this.events.push({ e: 'bossdown', name: e.def.name, last: e.def.last });
       if (e.final && !this.won) { this.won = true; this.queue.push('win'); }
@@ -220,10 +225,10 @@ export class Run {
   }
 
   // ---- Spawning ----------------------------------------------------------
-  spawn(def, x, y, { elite = null, child = false, boss = null, final = false } = {}) {
+  spawn(def, x, y, { elite = null, child = false, boss = null, final = false, mini = false } = {}) {
     if (!boss && !elite && def.ai !== 'flee' && this.enemies.length >= MAX_ENEMIES) return null;
-    const m = this.t / 60, k = (1 + m * .2 + m * m * .035 + (this.endless ? Math.max(0, m - 12) ** 2 * .12 : 0)) * this.s.foeHp, hp = (boss ? boss.hp * this.s.foeHp * (this.endless ? 1 + Math.max(0, m - 11) * .5 : 1) : def.hp * k) * (elite?.hp || 1) * (child ? .35 : 1);
-    const e = { id: this.nextId++, def, x, y, hp, max: hp, r: def.r * (elite ? 1.55 : child ? .65 : 1), dmg: (boss ? boss.dmg : def.dmg) * (elite ? 1.4 : 1), speed: def.speed * (elite?.speed || 1) * (.9 + this.rng() * .2), kx: 0, ky: 0, hit: {}, flash: 0, elite, child, boss: !!boss, slot: boss, final, clock: 1 + this.rng() * 2, wob: this.rng() * TAU, move: 0, mode: '' };
+    const m = this.t / 60, k = (1 + m * .2 + m * m * .035 + (this.endless ? Math.max(0, m - 12) ** 2 * .12 : 0)) * this.s.foeHp, hp = (boss ? boss.hp * this.s.foeHp * (this.endless ? 1 + Math.max(0, m - 11) * .5 : 1) : def.hp * k) * (elite?.hp || 1) * (child ? .35 : 1) * (mini ? .28 : 1);
+    const e = { id: this.nextId++, def, x, y, hp, max: hp, r: def.r * (elite ? 1.55 : child ? .65 : mini ? .62 : 1), mini, dmg: (boss ? boss.dmg * (mini ? .65 : 1) : def.dmg) * (elite ? 1.4 : 1), speed: def.speed * (elite?.speed || 1) * (.9 + this.rng() * .2), kx: 0, ky: 0, hit: {}, flash: 0, elite, child, boss: !!boss, slot: boss, final, clock: 1 + this.rng() * 2, wob: this.rng() * TAU, move: 0, mode: '' };
     this.enemies.push(e); return e;
   }
   rim(a = this.rng() * TAU, r = this.viewR + 40) { return [this.p.x + Math.cos(a) * r, this.p.y + Math.sin(a) * r]; }
@@ -242,6 +247,12 @@ export class Run {
     const slot = BOSS_SLOTS[this.bossIndex];
     if (slot && this.t >= slot.at) { const def = byId(BOSSES, this.stage.bosses[this.bossIndex]), final = ++this.bossIndex === BOSS_SLOTS.length; this.spawn(def, ...this.rim(), { boss: slot, final }); this.events.push({ e: 'boss', name: def.name, def, final }); }
     else if (!slot && this.endless && this.t >= (this.nextBoss ??= this.t + 90)) { this.nextBoss = this.t + 100; const b = BOSSES[Math.floor(this.rng() * BOSSES.length)]; this.spawn(b, ...this.rim(), { boss: BOSS_SLOTS[3] }); this.events.push({ e: 'boss', name: b.name, def: b }); }
+    // Beaten bosses come back small and weaker, one at a time, and stay out of the way of the real ones.
+    if (this.t >= this.rematchAt) {
+      const next = BOSS_SLOTS[this.bossIndex], busy = this.enemies.some(e => e.boss && !e.dead) || (next && next.at - this.t < 25);
+      if (busy) this.rematchAt = this.t + 10;
+      else { this.rematchAt = Infinity; const list = this.beaten.length > 1 ? this.beaten.filter(b => b.def !== this.lastBack) : this.beaten, b = list[Math.floor(this.rng() * list.length)]; this.lastBack = b.def; this.spawn(b.def, ...this.rim(), { boss: b.slot, mini: true }); this.events.push({ e: 'rematch', def: b.def }); }
+    }
     this.hazards(dt);
   }
   /** Floor patch under a point, if the stage has them. */
@@ -264,7 +275,7 @@ export class Run {
     if (move === 'ring') { const n = 14 + e.move; for (let i = 0; i < n; i++) this.foeShot(e, i / n * TAU + e.move, 145, 10); }
     if (move === 'aimed') for (let i = -2; i <= 2; i++) this.foeShot(e, a + i * .17, 235, 9);
     if (move === 'spiral') for (let i = 0; i < 24; i++) this.foeShot(e, i * .55, 90 + i * 7, 10);
-    if (move === 'summon') { const open = this.foes.filter(f => f.from <= this.t / 60).map(f => f.def).filter(d => d.ai !== 'nest'); for (let i = 0; i < 7; i++) this.spawn(open[Math.floor(this.rng() * open.length)], e.x + Math.cos(i) * 70, e.y + Math.sin(i) * 70); }
+    if (move === 'summon') { const open = this.foes.filter(f => f.from <= this.t / 60).map(f => f.def).filter(d => d.ai !== 'nest'); for (let i = 0; i < (e.mini ? 3 : 7); i++) this.spawn(open[Math.floor(this.rng() * open.length)], e.x + Math.cos(i) * 70, e.y + Math.sin(i) * 70); }
     if (move === 'wall') { const gap = Math.floor(this.rng() * 9) - 4, c = Math.cos(a), q = Math.sin(a); for (let i = -7; i <= 7; i++) if (Math.abs(i - gap) > 1) { this.foeShot({ ...e, x: e.x - q * i * 34, y: e.y + c * i * 34 }, a, 150, 10); } }
     if (move === 'mines') for (let i = 0; i < 6; i++) { const b = i / 6 * TAU + this.rng(), d = i ? 50 + this.rng() * 150 : 0; this.warn(this.p.x + Math.cos(b) * d, this.p.y + Math.sin(b) * d, 62, 1.1 + i * .08, e.dmg * .9, { ail: e.def.ail }); }
     if (move === 'blink') { const b = this.rng() * TAU; this.waves.push({ x: e.x, y: e.y, r: 90, life: .3, max: .3, kind: 'blink' }); e.x = this.p.x + Math.cos(b) * 250; e.y = this.p.y + Math.sin(b) * 250; e.clock = 1.1; for (let i = 0; i < 10; i++) this.foeShot(e, i / 10 * TAU, 140, 9); }
@@ -386,7 +397,7 @@ export class Run {
         if (ai === 'nest' && e.clock <= 0) { e.clock = 2.8; this.spawn(byId(ENEMIES, 'fly'), e.x, e.y, { child: true }); }
         if (ai === 'flee') { const turn = Math.sin(e.wob * .5) * .9; vx = -Math.cos(a + turn) * v; vy = -Math.sin(a + turn) * v; if (d > 330) { vx = -dy / d * v; vy = dx / d * v; } }
         if (e.pull > 0) { e.pull -= dt; vx = vy = 0; if (p.dash <= 0 && d > 60) { p.x -= dx / d * 88 * dt; p.y -= dy / d * 88 * dt; } }
-        else if (e.boss && e.clock <= 0) this.bossAct(e, a);
+        else if (e.boss && e.clock <= 0) { this.bossAct(e, a); if (e.mini) e.clock *= 1.5; }
       }
       // Personal space keeps a horde readable.
       const cell = this.grid.get(Math.floor(e.x / CELL) * 73856093 ^ Math.floor(e.y / CELL) * 19349663);
