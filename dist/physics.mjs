@@ -29,3 +29,38 @@ export const LEVELS=[
  {name:'Containment breach',room:'space',kind:'damage',text:'Break 7 cargo props. Recoil and ricochets are encouraged.',x:240,y:500,target:1040,ty:550,goal:7,time:95,par:40},
  {name:'The final flush',room:'space',kind:'final',text:'Break 3 props, deliver 5 pieces into the toilet, then land on it to escape.',x:260,y:480,target:1030,ty:530,goal:9,time:120,par:55}
 ];
+
+// Invert the rubber displacement in world coordinates before testing the two lobes.
+export function returnHit(p,b,aim,springs){
+ if(p.spent||p.settled)return;
+ const theta=(aim-90)*Math.PI/180,co=Math.cos(theta),si=Math.sin(theta);
+ const dx=p.x-b.x,dy=p.y-b.y;
+ if(Math.hypot(dx,dy)>b.r*2.5){p.clear=true;return;}
+ let x=dx,y=dy;
+ for(let pass=0;pass<3;pass++){
+   let sx=0,sy=0;
+   for(const n of springs){
+     if(Math.abs(n.x)+Math.abs(n.y)<.05)continue;
+     const spread=b.r*.65+Math.hypot(n.x,n.y)*1.15;
+     const local=(x*co+y*si)/b.r;
+     const t=Math.min(1,Math.abs(local)*1.65);
+     const attach=n.side?.22+t*t*(3-2*t)*(n.side===Math.sign(local)?.78:-.22):1;
+     const w=attach*Math.exp(-((x-n.px)**2+(y-n.py)**2)/(spread*spread));
+     sx+=n.x*w;sy+=n.y*w;
+   }
+   x=dx-sx;y=dy-sy;
+ }
+ const u=(x*co+y*si)/b.r,v=(y*co-x*si)/b.r;
+ const side=u<0?-1:1,mid=side*(.68+.07*v);
+ const dist=Math.hypot((u-mid)/Math.max(.5,.79+.06*v),v/1.04);
+ if(dist>1.05+p.r/b.r){p.clear=true;return;}
+ if(!p.clear||p.vy<=0||p.vy-b.vy<10||dist>1+p.r/b.r)return;
+ p.spent=true;
+ const scale=Math.min(1,.76/Math.max(dist,.01));
+ return {u:mid+(u-mid)*scale,v:v*scale,side};
+}
+
+export function trueAim(s){
+ const f=(s.soil||0)/100;
+ return s.aim+f*(10+8*Math.sin(s.elapsed*2.3)+3*Math.sin(s.elapsed*5.1));
+}
