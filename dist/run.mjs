@@ -102,7 +102,7 @@ let hero = null, bannerLock = 0;
 let intros = [], introEnd = 0, introFrom = 0, pauseNext = false;
 function showIntro(e) {
   const d = e.def, boss = e.e === 'boss', name = d.name, el = $('#rsIntro'), strip = `<div class="ri-strip"><span>${(boss ? (e.final ? 'FINAL BOSS /// WARNING /// ' : 'WARNING /// BOSS /// ') : 'NEW ENEMY /// ').repeat(boss ? 14 : 26)}</span></div>`, ail = d.ail && byId(AILMENTS, d.ail);
-  screen = 'intro'; introFrom = performance.now(); introEnd = introFrom + (boss ? 3900 : 1900); dashQueued = false;
+  screen = 'intro'; introFrom = performance.now(); introEnd = introFrom + (boss ? 3900 : 2600); dashQueued = false;
   el.className = boss ? 'boss' : ''; el.style.setProperty('--c', d.color);
   el.innerHTML = `${strip}<div class="ri-mid"><div class="ri-slash"></div><canvas width="560" height="560"></canvas><div class="ri-text"><small>${boss ? (e.final ? 'Final boss' : 'Boss') : 'New enemy'}</small><h2 aria-label="${name}">${name.split(' ').map((w, j, all) => { const at = all.slice(0, j).join(' ').length; return `<span>${[...w].map((l, i) => `<i style="animation-delay:${(boss ? 900 : 260) + (at + i) * (boss ? 45 : 24)}ms">${l}</i>`).join('')}</span>`; }).join(' ')}</h2>${boss ? `<q>${d.quote}</q>` : `<p>${AI_TEXT[d.ai]}${ail ? `. Can cause ${pic(ail.icon)} ${ail.name}` : ''}</p>`}</div></div>${strip}<em>Tap to skip</em>`;
   foePortrait(el.querySelector('canvas'), d); el.hidden = false; play(boss ? 'alarm' : 'warn', 1, 0);
