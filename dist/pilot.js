@@ -1,5 +1,5 @@
 import {W,H,FLOOR,clamp,exhaust,spring,bounceBall,hitRect,landing,STOOLS,LEVELS,WIPES,WIPE_POWER,GRIME,flightPenalty,insideBody} from './physics.mjs';
-import {Sound} from './audio.mjs?v=62';
+import {Sound} from './audio.mjs?v=63';
 import {Renderer} from './render.mjs?v=45';
 import {pic} from './run-view.mjs';
 import {openRun,runRecord} from './run.mjs?v=62';
