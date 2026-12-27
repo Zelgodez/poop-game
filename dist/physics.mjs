@@ -6,14 +6,14 @@ export function bounceBall(b,dt,gravity,floor=FLOOR){b.vy+=gravity*dt;b.x+=b.vx*
 export function hitRect(b,p){let x=clamp(b.x,p.x-p.w/2,p.x+p.w/2),y=clamp(b.y,p.y-p.h/2,p.y+p.h/2);return Math.hypot(b.x-x,b.y-y)<b.r;}
 export function landing(body,target){return Math.abs(body.x-target.x)<target.w*.5+12&&body.y+body.r>=target.y-18&&body.y+body.r<=target.y+35&&body.vy>0;}
 export const STOOLS=[
- {id:'regular',name:'REGULAR',tag:'THE CLASSIC',color:'#80502e',light:'#b88950',r:13,mass:1,bounce:.15,count:3,icon:'💩',desc:'The reliable classic. Moderate weight, reliable splat.'},
- {id:'hard',name:'HARD STOOL',tag:'HEAVY IMPACT',color:'#593b25',light:'#9c7751',r:16,mass:2.5,bounce:.42,count:3,icon:'🪨',desc:'Dense, chunky projectiles. Big prop damage and satisfying bounces.'},
- {id:'pellets',name:'PELLETS',tag:'SCATTERSHOT',color:'#68432b',light:'#b59160',r:7,mass:.5,bounce:.65,count:15,icon:'🟤',desc:'A scattershot of little troublemakers. Bouncy and difficult to contain.'},
- {id:'snake',name:'SNAKEY',tag:'BENDY NOODLE',color:'#875b30',light:'#bc9258',r:9,mass:1.2,bounce:.12,count:16,icon:'〰️',desc:'A connected, floppy stool snake. It bends, coils, and stays where it lands.'},
- {id:'diarrhea',name:'DIARRHEA',tag:'LIQUID DISASTER',color:'#807030',light:'#c6aa53',r:5,mass:.3,bounce:0,count:45,icon:'💦',desc:'A sustained spray. Makes puddles, slippery floors, and extremely poor decisions.'},
- {id:'bloody',name:'BLOODY',tag:'RED-STREAKED',color:'#803d31',light:'#be6753',r:12,mass:1,bounce:.12,count:5,icon:'🩸',desc:'Cartoon red-streaked stool with crimson splashes. Optional in Settings.'},
- {id:'corn',name:'CORN',tag:'TEXTURED CLASSIC',color:'#896033',light:'#c99a53',r:14,mass:1.2,bounce:.25,count:4,icon:'🌽',desc:'The chunky classic with bright corn bits. Every collision leaves evidence.'},
- {id:'rainbow',name:'RAINBOW',tag:'PARTY FOUL',color:'#b875b7',light:'#edb2e5',r:11,mass:.8,bounce:.35,count:8,icon:'🌈',desc:'Absurd multicolor stool and confetti-like stains. Surprisingly festive.'}
+ {id:'regular',name:'REGULAR',tag:'THE CLASSIC',color:'#80502e',light:'#b88950',r:13,mass:1,bounce:.15,count:3,icon:'poop',desc:'The reliable classic. Moderate weight, reliable splat.'},
+ {id:'hard',name:'HARD STOOL',tag:'HEAVY IMPACT',color:'#593b25',light:'#9c7751',r:16,mass:2.5,bounce:.42,count:3,icon:'rock',desc:'Dense, chunky projectiles. Big prop damage and satisfying bounces.'},
+ {id:'pellets',name:'PELLETS',tag:'SCATTERSHOT',color:'#68432b',light:'#b59160',r:7,mass:.5,bounce:.65,count:15,icon:'nugget',desc:'A scattershot of little troublemakers. Bouncy and difficult to contain.'},
+ {id:'snake',name:'SNAKEY',tag:'BENDY NOODLE',color:'#875b30',light:'#bc9258',r:9,mass:1.2,bounce:.12,count:16,icon:'snake',desc:'A connected, floppy stool snake. It bends, coils, and stays where it lands.'},
+ {id:'diarrhea',name:'DIARRHEA',tag:'LIQUID DISASTER',color:'#807030',light:'#c6aa53',r:5,mass:.3,bounce:0,count:45,icon:'drops',desc:'A sustained spray. Makes puddles, slippery floors, and extremely poor decisions.'},
+ {id:'bloody',name:'BLOODY',tag:'RED-STREAKED',color:'#803d31',light:'#be6753',r:12,mass:1,bounce:.12,count:5,icon:'drop:red',desc:'Cartoon red-streaked stool with crimson splashes. Optional in Settings.'},
+ {id:'corn',name:'CORN',tag:'TEXTURED CLASSIC',color:'#896033',light:'#c99a53',r:14,mass:1.2,bounce:.25,count:4,icon:'corn',desc:'The chunky classic with bright corn bits. Every collision leaves evidence.'},
+ {id:'rainbow',name:'RAINBOW',tag:'PARTY FOUL',color:'#b875b7',light:'#edb2e5',r:11,mass:.8,bounce:.35,count:8,icon:'rainbow',desc:'Absurd multicolor stool and confetti-like stains. Surprisingly festive.'}
 ];
 export const LEVELS=[
  {name:'First flight',room:'lab',kind:'land',text:'Fly right and land on the glowing toilet. Aim gas down-left; tap gas again to brake.',x:245,y:560,target:970,ty:550,goal:1,time:65,par:22},
