@@ -58,7 +58,7 @@ function lobby() {
 function book() {
   const row = (icon, name, text) => `<li><i>${pic(icon)}</i><div><b>${name}</b>${text}</div></li>`, wrap = d => `<div class="rs-chips">${chips(effectLines(d))}</div>`;
   const part = (title, items) => `<details><summary>${title} <small>${items.length}</small></summary><ul class="rs-book">${items.join('')}</ul></details>`;
-  const foe = f => `<li><canvas data-foe="${f.id}" width="120" height="120"></canvas><div><b>${f.name}</b><p>${STAGES.filter(x => x.foes.includes(f.id) || x.bosses.includes(f.id)).map(x => `<span title="${x.name}">${pic(x.icon)}</span>`).join(' ')}${f.ail ? ` causes ${pic(byId(AILMENTS, f.ail).icon)} ${byId(AILMENTS, f.ail).name}` : ''}</p></div></li>`;
+  const foe = f => `<li><canvas data-foe="${f.id}" width="120" height="120"></canvas><div><b>${f.name}</b><p>${STAGES.filter(x => x.foes.includes(f.id) || x.bosses.includes(f.id)).map(x => `<span title="${x.name}">${pic(x.icon)}</span>`).join(' ')}${f.ail ? ` causes ${pic(byId(AILMENTS, f.ail).icon)} ${byId(AILMENTS, f.ail).name}` : ''}</p>${f.bio ? `<p>${f.bio}</p>` : ''}</div></li>`;
   return `<p>Move to dodge; weapons fire by themselves. Collect gems to level up. You can carry ${SLOTS} weapons and ${SLOTS} items. A level 8 weapon plus its matching item evolves in the next ${pic('gift')}. Beat the boss that arrives at 12:00 to win.</p>`
     + part('Weapons and evolutions', WEAPONS.map(w => row(w.icon, w.name, `<p>${w.text}</p><p>+ ${pic(byId(PASSIVES, w.with).icon)} ${byId(PASSIVES, w.with).name} = ${pic(w.evo.icon)} <b>${w.evo.name}</b>: ${w.evo.text}</p>`)))
     + part('Items', PASSIVES.map(p => row(p.icon, p.name, wrap(p)))) + part('Dubious deals', DEALS.map(p => row(p.icon, p.name, wrap(p))))
@@ -157,7 +157,7 @@ function events() {
     if (e.e === 'take' && e.kind === 'gem') play('boing', .12, 110); if (e.e === 'take' && e.kind !== 'gem') play('boing', .6);
     if (e.e === 'kicked') { banner("You're getting your ass kicked!", 2600, 'kick'); play('slap', 1, 0); }
     if (e.e === 'meet' && save.intros) intros.push(e);
-    if (e.e === 'boss') { if (save.intros) intros.unshift(e); else { banner(`${e.name}: "${e.def.quote}"`, 3500); play('alarm', 1, 0); } } if (e.e === 'bossdown') banner(`${e.name} defeated`, 3000); if (e.e === 'banner') banner(e.text);
+    if (e.e === 'boss') { if (save.intros) intros.unshift(e); else { banner(`${e.name}: "${e.def.quote}"`, 3500); play('alarm', 1, 0); } } if (e.e === 'bossdown') banner(e.last ? `${e.name}: "${e.last}"` : `${e.name} defeated`, 3000); if (e.e === 'banner') banner(e.text);
     if (e.e === 'event') banner(`${pic(e.def.icon)} ${e.def.name}: ${describe(e.def.mods).map(m => m.text).join(', ')}`, 3200); if (e.e === 'combo') { banner(`Combo! ${pic(e.def.icon)} ${e.def.name}: ${describe(e.def.mods).map(m => m.text).join(', ')}`, 3200); play('win', .6); }
     if (e.e === 'boost') banner(`${pic(e.def.icon)} ${e.def.name}: ${effectLines(e.def).map(m => m.text).join(', ')}`); if (e.e === 'ail') banner(`${pic(e.def.icon)} ${e.def.name}: ${effectLines(e.def).map(m => m.text).join(', ')}`); if (e.e === 'revive') banner('Back from the bowl!', 2600);
   }

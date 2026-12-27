@@ -5,6 +5,31 @@ export const moreFoes = ({ INK, oval, ink, circle, box, poly, stroke, star, eyes
   const teeth = (c, x, y, w, n, h = 8, dir = 1) => { for (let i = 0; i < n; i++) { const q = x + i * w / n; poly(c, [q, y], [q + w / n, y], [q + w / n / 2, y + h * dir]); c.fillStyle = '#fff'; c.fill(); } };
   const person = (c, coat, skin = '#efc19b') => { box(c, -38, -8, 76, 60, 18); ink(c, coat); circle(c, 0, -28, 26); ink(c, skin); };
   return {
+    // Teal Cassidy on his trike. turn 0-3 spins the wheels; flip keeps the plate readable when the sprite is mirrored.
+    teal(c, f, turn = 0, flip = false) {
+      c.scale(.87, .87); c.translate(3, 7);
+      const TEAL='#35b3bd',DK='#1f7f8c',MINT='#7fe0cd',CREAM='#f6eedb',SH='#d9cdb2';
+      const wheel=(x,y,r,sp)=>{circle(c,x,y,r);ink(c,'#2b2a35',4);circle(c,x,y,r*.62);ink(c,'#d8dde3',2.5);for(let i=0;i<8;i++){const a=(i+turn/4)*TAU/8+.2;stroke(c,sp,1.6,[x,y],[x+Math.cos(a)*r*.58,y+Math.sin(a)*r*.58]);}circle(c,x,y,r*.18);ink(c,sp,2);for(let i=0;i<12;i++){const a=(i+turn/4)*TAU/12;stroke(c,'#55535f',2.4,[x+Math.cos(a)*r*.8,y+Math.sin(a)*r*.8],[x+Math.cos(a)*r*.93,y+Math.sin(a)*r*.93]);}};
+      const fender=(x,y,r)=>{for(let i=0;i<7;i++){const a=Math.PI+.25+i*(Math.PI-.5)/6,q=r+5;poly(c,[x+Math.cos(a-.13)*q,y+Math.sin(a-.13)*q],[x+Math.cos(a+.13)*q,y+Math.sin(a+.13)*q],[x+Math.cos(a)*(q+10),y+Math.sin(a)*(q+10)]);ink(c,'#e9eef2',2);}c.beginPath();c.arc(x,y,r+7,Math.PI,TAU);c.arc(x,y,r-1,TAU,Math.PI,true);c.closePath();ink(c,MINT,3);};
+      wheel(56,46,20,'#d8434f');fender(56,46,20);
+      stroke(c,INK,12,[52,42],[40,-4]);stroke(c,DK,6,[52,42],[40,-4]);stroke(c,INK,12,[44,36],[-20,36]);stroke(c,DK,6,[44,36],[-20,36]);
+      // far leg, seat, cooler
+      box(c,-34,2,40,12,6);ink(c,'#2b2a35',3);
+      box(c,-62,-4,34,30,5);ink(c,MINT,3.5);box(c,-65,-10,40,10,4);ink(c,'#2f62c9',3.5);stroke(c,INK,2.4,[-54,5],[-38,20]);stroke(c,INK,2.4,[-38,5],[-54,20]);
+      wheel(-58,54,23,'#d8434f');fender(-58,54,23);wheel(10,54,23,'#d8434f');fender(10,54,23);
+      // plate
+      box(c,-47,38,46,24,3);ink(c,MINT,3.5);c.font='900 11px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=2.6;c.save();c.translate(-24,51);if(flip)c.scale(-1,1);c.strokeText('BAD ASS',0,0,40);c.fillText('BAD ASS',0,0,40);c.restore();
+      // leg: track pants with stripes, sneaker
+      for(const [q,w] of [[INK,25],[TEAL,18]])stroke(c,q,w,[-12,2],[22,6],[28,28]);for(const o of [-3,2])stroke(c,'#fff',2.2,[-8,2+o],[21+o,5+o],[27+o,27]);c.beginPath();c.ellipse(34,36,12,6.5,.1,0,TAU);ink(c,'#fffdf4',3);
+      // jacket
+      c.beginPath();c.moveTo(-32,2);c.bezierCurveTo(-42,-24,-34,-44,-14,-46);c.bezierCurveTo(8,-46,14,-26,8,4);c.closePath();ink(c,CREAM,4);box(c,-33,-3,42,8,4);ink(c,SH,3);stroke(c,SH,3,[-24,-34],[-28,-12]);stroke(c,SH,2.5,[-6,-40],[-4,-6]);
+      // arm and bars
+      stroke(c,INK,9,[32,-16],[50,-10]);stroke(c,'#2b2a35',5,[32,-16],[50,-10]);for(const [q,w] of [[INK,21],[CREAM,14]])stroke(c,q,w,[-6,-32],[14,-16],[34,-16]);circle(c,38,-15,8);ink(c,'#2b2a35',3);
+      // head: bandana, shades, hat
+      circle(c,-6,-54,17);ink(c,'#e3ab82',4);c.save();circle(c,-6,-54,15.5);c.clip();c.fillStyle=TEAL;c.fillRect(-26,-51,42,24);c.restore();poly(c,[-20,-44],[8,-44],[-4,-28]);ink(c,TEAL,3);for(const [x,y] of [[-12,-46],[0,-47],[-5,-39]])oval(c,x,y,1.6,1.6,'#fff');
+      for(const s of [-1,1]){box(c,-5+s*8-7,-62,14,9,3.5);ink(c,'#17131f',2);}stroke(c,'#fff',1.8,[-15,-60],[-11,-60]);stroke(c,'#fff',1.8,[1,-60],[5,-60]);
+      c.translate(0,-7);c.beginPath();c.ellipse(-6,-66,34,8.5,-.08,0,TAU);ink(c,TEAL,4);c.beginPath();c.moveTo(-23,-68);c.bezierCurveTo(-22,-90,-13,-88,-6,-84);c.bezierCurveTo(3,-90,11,-88,12,-70);c.quadraticCurveTo(-6,-62,-23,-68);c.closePath();ink(c,TEAL,4);c.beginPath();c.moveTo(-23,-71);c.quadraticCurveTo(-6,-65,12,-73);c.strokeStyle=DK;c.lineWidth=5;c.stroke();c.translate(0,7);
+    },
     rat(c, f) { c.beginPath(); c.moveTo(34, 20); c.quadraticCurveTo(64, 26, 58, -8); c.strokeStyle = INK; c.lineWidth = 12; c.stroke(); c.strokeStyle = '#f0a5a5'; c.lineWidth = 6; c.stroke(); for (const s of [-1, 1]) { circle(c, s * 22 - 6, -26, 14); ink(c, '#f0b0ac'); } c.beginPath(); c.ellipse(0, 8, 40, 33, 0, 0, TAU); ink(c, f); oval(c, -6, 22, 20, 14, '#cbb9ac'); eyes(c, -6, 0, 13, 8); oval(c, -6, 15, 6, 5, '#e2475b'); teeth(c, -11, 21, 10, 2, 9); },
     sock(c, f) { c.beginPath(); c.moveTo(-26, -52); c.lineTo(14, -52); c.lineTo(16, 6); c.quadraticCurveTo(48, 12, 46, 32); c.quadraticCurveTo(42, 48, 14, 46); c.lineTo(-8, 44); c.quadraticCurveTo(-30, 38, -27, 14); c.closePath(); ink(c, f); c.fillStyle = '#e2475b'; c.fillRect(-26, -46, 40, 8); c.fillRect(-26, -32, 40, 8); oval(c, 36, 32, 9, 11, '#d9cfb4'); eyes(c, -5, -4, 11, 8); mouth(c, 20, 8); },
     flake(c, f) { for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a), y = Math.sin(a); for (const [q, w] of [[INK, 17], ['#fff', 8]]) { stroke(c, q, w, [0, 0], [x * 50, y * 50]); stroke(c, q, w - 2, [x * 33, y * 33], [x * 33 + Math.cos(a + 1) * 15, y * 33 + Math.sin(a + 1) * 15]); stroke(c, q, w - 2, [x * 33, y * 33], [x * 33 + Math.cos(a - 1) * 15, y * 33 + Math.sin(a - 1) * 15]); } } circle(c, 0, 0, 25); ink(c, f); eyes(c, 0, -2, 10, 7); mouth(c, 14, 6, 4); },
