@@ -1,5 +1,5 @@
 // Butt Survivors screens and input. Rules live in run-sim.mjs, drawing in run-view.mjs.
-import { BUTTS, WEAPONS, PASSIVES, DEALS, STYLES, AI_TEXT, BOOSTS, AILMENTS, ENEMIES, BOSSES, STAGES, COMBOS, EVENTS, GOALS, PERMS, OPEN_STAGES, UNLOCK_TIME, MAX_HEAT, SLOTS, describe, heatMods, byId } from './run-data.mjs';
+import { TYPES, typeOf, BUTTS, WEAPONS, PASSIVES, DEALS, STYLES, AI_TEXT, BOOSTS, AILMENTS, ENEMIES, BOSSES, STAGES, COMBOS, EVENTS, GOALS, PERMS, OPEN_STAGES, UNLOCK_TIME, MAX_HEAT, SLOTS, describe, heatMods, byId } from './run-data.mjs';
 import { Run, xpNeeded } from './run-sim.mjs';
 import { RunView, portrait, foePortrait, preview, pic } from './run-view.mjs';
 
@@ -26,15 +26,15 @@ const UP = { dmg: v => `+${v} damage`, n: v => `+${v} projectile${v > 1 ? 's' : 
 function card(o) {
   if (o.kind === 'weapon') {
     const w = byId(WEAPONS, o.id), mate = byId(PASSIVES, w.with);
-    return { icon: w.icon, name: w.name, tag: o.level === 1 ? 'New weapon' : `Level ${o.level}`, text: o.level === 1 ? w.text : '', pair: COMBOS.find(c => o.level === 1 && c.needs.includes(o.id) && c.needs.some(id => id !== o.id && run.weapons.some(x => x.id === id))), lines: o.level > 1 ? Object.entries(w.up[o.level - 2]).map(([k, v]) => ({ text: UP[k](v), good: true })) : [], hint: `Evolves with ${pic(mate.icon)} ${mate.name}` };
+    return { type: 'weapon', icon: w.icon, name: w.name, tag: o.level === 1 ? 'New weapon' : `Level ${o.level}`, text: o.level === 1 ? w.text : '', pair: COMBOS.find(c => o.level === 1 && c.needs.includes(o.id) && c.needs.some(id => id !== o.id && run.weapons.some(x => x.id === id))), lines: o.level > 1 ? Object.entries(w.up[o.level - 2]).map(([k, v]) => ({ text: UP[k](v), good: true })) : [], hint: `Evolves with ${pic(mate.icon)} ${mate.name}` };
   }
-  if (o.kind === 'evo') { const w = byId(WEAPONS, o.id); return { icon: w.evo.icon, name: w.evo.name, tag: 'Evolution!', text: w.evo.text, lines: [], evo: true }; }
-  if (o.kind === 'passive') { const p = byId(PASSIVES, o.id), mate = WEAPONS.find(w => w.with === p.id && run.weapons.some(x => x.id === w.id && !x.evo)); return { icon: p.icon, name: p.name, tag: o.level === 1 ? 'New item' : `Level ${o.level}`, lines: describe(p.mods), hint: mate ? `Evolves ${pic(mate.icon)} ${mate.name}` : '' }; }
-  if (o.kind === 'deal') { const d = byId(DEALS, o.id); return { icon: d.icon, name: d.name, tag: 'Lasts all run', lines: describe(d.mods) }; }
-  if (o.kind === 'heal') return { icon: 'burrito', name: 'Suspicious Burrito', tag: 'Snack', lines: [{ text: 'Heal 40 health', good: true }] };
-  return { icon: 'coin', name: 'Pocket Change', tag: 'Coins', lines: [{ text: 'A few extra coins', good: true }] };
+  if (o.kind === 'evo') { const w = byId(WEAPONS, o.id); return { type: 'weapon', icon: w.evo.icon, name: w.evo.name, tag: 'Evolution!', text: w.evo.text, lines: [], evo: true }; }
+  if (o.kind === 'passive') { const p = byId(PASSIVES, o.id), mate = WEAPONS.find(w => w.with === p.id && run.weapons.some(x => x.id === w.id && !x.evo)); return { type: typeOf(p.mods), icon: p.icon, name: p.name, tag: o.level === 1 ? 'New item' : `Level ${o.level}`, lines: describe(p.mods), hint: mate ? `Evolves ${pic(mate.icon)} ${mate.name}` : '' }; }
+  if (o.kind === 'deal') { const d = byId(DEALS, o.id); return { type: typeOf(d.mods), icon: d.icon, name: d.name, tag: 'Lasts all run', lines: describe(d.mods) }; }
+  if (o.kind === 'heal') return { type: 'health', icon: 'burrito', name: 'Suspicious Burrito', tag: 'Snack', lines: [{ text: 'Heal 40 health', good: true }] };
+  return { type: 'loot', icon: 'coin', name: 'Pocket Change', tag: 'Coins', lines: [{ text: 'A few extra coins', good: true }] };
 }
-const cardHtml = (o, i) => { const k = card(o); return `<button class="rs-card ${o.kind}" data-pick="${i}"><i>${pic(k.icon)}</i><div><small>${k.tag}</small><b>${k.name}</b>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(k.lines)}</div>${k.pair ? `<em>Combo: ${pic(k.pair.icon)} ${k.pair.name}</em>` : ''}${k.hint ? `<em>${k.hint}</em>` : ''}</div></button>`; };
+const cardHtml = (o, i) => { const k = card(o); return `<button class="rs-card ${o.kind}" data-pick="${i}" style="--t:${TYPES[k.type].color};--i:${i}"><i>${pic(k.icon)}</i><div><small><span class="rs-type">${TYPES[k.type].name}</span> ${k.tag}</small><b>${k.name}</b>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(k.lines)}</div>${k.pair ? `<em>Combo: ${pic(k.pair.icon)} ${k.pair.name}</em>` : ''}${k.hint ? `<em>${k.hint}</em>` : ''}</div></button>`; };
 
 // ---- Screens ---------------------------------------------------------------
 function show(name, html, wide = false) { screen = name; readyAt = performance.now() + 280; const p = $('#rsPanel'); p.hidden = false; p.className = name + (wide ? ' wide' : ''); $('#rsBody').innerHTML = html; $('#rsBody').scrollTop = 0; p.focus({ preventScroll: true }); stick.id = null; stick.x = stick.y = 0; keys.clear(); $('#rsStick').hidden = true; }
@@ -71,11 +71,21 @@ function loadout() {
   return `<ul class="rs-book">${run.weapons.map(w => { const d = byId(WEAPONS, w.id), k = w.evo ? d.evo : d, share = Math.round((run.dealt[w.id] || 0) / dealt * 100); return `<li><i>${pic(k.icon)}</i><div><b>${k.name}</b> <small>${w.evo ? 'Evolved' : 'Level ' + w.level}</small><div class="rs-share"><u style="width:${share}%"></u></div><small>${share}% of damage</small></div></li>`; }).join('')}</ul>${run.passives.length ? `<p class="rs-icons">${run.passives.map(p => `<span title="${byId(PASSIVES, p.id).name}">${pic(byId(PASSIVES, p.id).icon)}${p.level}</span>`).join('')}</p>` : ''}${run.combos.length ? `<p>Combos: ${run.combos.map(c => pic(c.icon) + ' ' + c.name).join(', ')}</p>` : ''}${run.deals.length ? `<p>Deals: ${run.deals.map(id => pic(byId(DEALS, id).icon) + ' ' + byId(DEALS, id).name).join(', ')}</p>` : ''}`;
 }
 function pause() { if (!run || run.over || screen) return; show('pause', `<h2>Paused</h2><p>${clock(run.t)} · level ${run.level} · ${run.kills} kills</p>${loadout()}<div class="rs-row"><button class="go" data-act="resume">Resume</button><button data-act="shake">Shake: ${view.shakeOn ? 'on' : 'off'}</button><button data-act="intros">Intros: ${save.intros ? 'on' : 'off'}</button><button data-act="quit">End run</button></div>`); }
+// Levelling up: a quick ring bursts out of your butt before the cards slide in.
+// Picking one makes it flash while the rest drop away. Both are skipped with reduced motion.
+let burstEnd = 0, closeAt = 0, closedAt = -1e9;
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+function burst(now) { const el = $('#rsBurst'); screen = 'burst'; burstEnd = now + 420; el.innerHTML = `<i></i><i></i><b>Level ${run.level}</b>`; el.hidden = false; }
+function picked(el) {
+  play('boing', .5); if (calm.matches) { closedAt = performance.now(); hide(); return; }
+  screen = 'picked'; closeAt = performance.now() + 240; $('#rsPanel').classList.add('closing'); el.classList.add('chosen');
+}
 function pendingScreen() {
+  $('#rsBurst').hidden = true;
   const p = run.pending;
   if (p.type === 'level') { show('level', `<h2>Level ${run.level}</h2><div class="rs-cards">${p.options.map(cardHtml).join('')}</div><div class="rs-row"><button data-act="reroll" ${run.rerolls ? '' : 'disabled'}>${pic('dice')} Reroll ${run.rerolls}</button><button data-act="banish" ${run.banishes ? '' : 'disabled'}>${pic('nope')} Banish ${run.banishes}</button><button data-act="skip">Skip for ${pic('coin')}</button></div>`); }
   if (p.type === 'deal') show('deal', `<h2>The suspicious stall</h2><p>A voice offers you something. There is always a catch.</p><div class="rs-cards">${p.options.map(cardHtml).join('')}</div><div class="rs-row"><button data-act="skip">Back away slowly</button></div>`);
-  if (p.type === 'chest') { play('win', .8); show('chest', `<h2>${p.results.length > 1 ? 'Jackpot!' : 'Something in the box'}</h2><div class="rs-cards">${p.results.map(o => { const k = card(o); return `<div class="rs-card ${k.evo ? 'evo' : ''}"><i>${pic(k.icon)}</i><div><small>${k.tag}</small><b>${k.name}</b>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(k.lines)}</div></div></div>`; }).join('')}</div><div class="rs-row"><button class="go" data-act="take">Take it</button></div>`); }
+  if (p.type === 'chest') { play('win', .8); show('chest', `<h2>${p.results.length > 1 ? 'Jackpot!' : 'Something in the box'}</h2><div class="rs-cards">${p.results.map((o, i) => { const k = card(o); return `<div class="rs-card ${k.evo ? 'evo' : ''}" style="--t:${TYPES[k.type].color};--i:${i}"><i>${pic(k.icon)}</i><div><small><span class="rs-type">${TYPES[k.type].name}</span> ${k.tag}</small><b>${k.name}</b>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(k.lines)}</div></div></div>`; }).join('')}</div><div class="rs-row"><button class="go" data-act="take">Take it</button></div>`); }
   if (p.type === 'win') { play('win'); show('win', `<h2>${byId(BOSSES, run.stage.bosses.at(-1)).name} is down</h2><p>${clock(run.t)}, ${run.kills} kills. You may retire with dignity, or keep going until something finally gets you.</p>${loadout()}<div class="rs-row"><button class="go" data-act="quit">Claim victory</button><button data-act="endless">Keep going</button></div>`); }
 }
 // Can run twice for one run (tab hidden, then resumed), so it only ever adds the difference.
@@ -93,7 +103,7 @@ function finish() {
   show('over', `<h2>${run.won ? 'Flushed with success' : 'Wiped out'}</h2><p class="rs-big">${clock(run.t)}</p><p>${pic(run.stage.icon)} ${run.stage.name} · level ${run.level} · ${run.kills} kills · <b>+${pic('coin')} ${n}</b></p>${opened ? `<p class="rs-news">New stage: ${pic(next.icon)} ${next.name}</p>` : ''}${fresh.length ? `<div class="rs-goals">${fresh.map(g => `<p class="rs-news">${pic('flag')} ${g.name} +${pic('coin')} ${g.pay}</p>`).join('')}</div>` : ''}${loadout()}<div class="rs-row"><button class="go" data-act="start">Run again</button><button data-act="lobby">${opened ? 'Pick a stage' : 'Butts and stages'}</button></div>`); if (opened) tab = 'stages';
 }
 
-function start() { run = new Run({ butt: save.butt, stage: save.stage, heat: save.heat, perms: save.perms }); banked = false; paid = counted = 0; fresh = []; run.viewR = view.size(); view.reset(); hide(); $('#rsHud').hidden = false; intros = []; pauseNext = false; bannerLock = 0; $('#rsIntro').hidden = true; banner(`${pic(run.stage.icon)} ${run.stage.name}`); drawHud(); }
+function start() { run = new Run({ butt: save.butt, stage: save.stage, heat: save.heat, perms: save.perms }); banked = false; paid = counted = 0; fresh = []; run.viewR = view.size(); view.reset(); hide(); $('#rsHud').hidden = false; intros = []; pauseNext = false; $('#rsBurst').hidden = true; bannerLock = 0; $('#rsIntro').hidden = true; banner(`${pic(run.stage.icon)} ${run.stage.name}`); drawHud(); }
 function banner(text, ms = 2200, kind = '') { const b = $('#rsBanner'); if (performance.now() < bannerLock && !kind) return; bannerLock = kind ? performance.now() + ms : 0; b.className = kind; b.innerHTML = text; b.hidden = false; bannerUntil = performance.now() + ms; }
 
 let hero = null, bannerLock = 0;
@@ -113,9 +123,10 @@ let banishing = false;
 function click(e) {
   const el = e.target.closest('button'); if (!el || !root.contains(el)) return; const d = el.dataset;
   // Ignore the tail end of frantic tapping when a panel pops up mid-fight.
+  if (screen === 'picked') return;
   if (performance.now() < readyAt && ['level', 'deal', 'chest', 'win', 'over'].includes(screen)) return;
   sound?.unlock();
-  if (d.pick !== undefined) { if (banishing) { banishing = false; run.banish(+d.pick); pendingScreen(); return; } run.choose(+d.pick); play('boing', .5); hide(); return; }
+  if (d.pick !== undefined) { if (banishing) { banishing = false; run.banish(+d.pick); pendingScreen(); return; } run.choose(+d.pick); picked(el); return; }
   if (d.tab) { tab = d.tab; lobby(); return; }
   if (d.butt || d.stage || d.heat) { const y = $('.rs-scroll').scrollTop; if (d.butt) save.butt = d.butt; if (d.stage && stageOpen(STAGES.findIndex(x => x.id === d.stage))) save.stage = d.stage; if (d.heat) save.heat = Math.max(0, Math.min(MAX_HEAT, save.heat + +d.heat)); persist(); lobby(); $('.rs-scroll').scrollTop = d.butt ? 0 : y; return; }
   if (d.perm) { const p = byId(PERMS, d.perm), c = price(p); if (save.coins >= c && (save.perms[p.id] || 0) < p.max) { save.coins -= c; save.perms[p.id] = (save.perms[p.id] || 0) + 1; persist(); play('win', .5); const y = $('.rs-scroll').scrollTop; lobby(); $('.rs-scroll').scrollTop = y; } return; }
@@ -169,8 +180,10 @@ function frame(now) {
   if (!screen) {
     const move = input(); let left = dt; while (left > 1e-4 && !run.pending && !run.over) { const step = Math.min(1 / 60, left); run.update(step, move); move.dash = false; left -= step; }
     events(); hud += dt; if (hud > .1) { hud = 0; drawHud(); }
-    if (run.over) { drawHud(); play('impact'); finish(); } else if (run.pending) { drawHud(); banishing = false; pendingScreen(); }
+    if (run.over) { drawHud(); play('impact'); finish(); } else if (run.pending) { drawHud(); banishing = false; if (run.pending.type === 'level' && !calm.matches && now - closedAt > 300) burst(now); else pendingScreen(); }
   }
+  if (screen === 'burst' && now > burstEnd) pendingScreen();
+  if (screen === 'picked' && now > closeAt) { closedAt = now; hide(); }
   if (now > bannerUntil) $('#rsBanner').hidden = true;
   if (screen === 'intro' && now > introEnd) endIntro();
   if (!screen && !run.pending && !run.over && intros.length) showIntro(intros.shift());
@@ -180,7 +193,7 @@ function frame(now) {
 // ---- Setup -----------------------------------------------------------------
 function build() {
   root = document.createElement('section'); root.id = 'run'; root.setAttribute('aria-label', 'Butt Survivors');
-  root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsBoss" hidden><b></b><div><i></i></div></div><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsIntro" role="alert" hidden></div><div id="rsPanel" tabindex="-1" hidden><div id="rsBody"></div></div>`;
+  root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsBoss" hidden><b></b><div><i></i></div></div><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsBurst" hidden></div><div id="rsIntro" role="alert" hidden></div><div id="rsPanel" tabindex="-1" hidden><div id="rsBody"></div></div>`;
   document.body.append(root); view = new RunView($('#rsCanvas')); root.addEventListener('click', click);
   new ResizeObserver(() => { if (!open) return; const r = view.size(); if (run) run.viewR = r; }).observe(root);
   $('#rsIntro').addEventListener('pointerdown', skipIntro);

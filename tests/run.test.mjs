@@ -62,6 +62,10 @@ for (const st of D.STAGES) { const r = make({ stage: st.id }), met = []; for (le
   { const { r, e, go } = fight(); r.zones.push({ x: 60, y: 0, r: 40, life: 9, max: 9, kind: 'spill', seed: 1 }); e.move = 0; r.bossAct(e, Math.PI); go(1.6); assert(e.stun > 1.5 && e.say.text === 'Not the paint!', 'spins out in a puddle'); assert(!r.zones.some(z => z.kind === 'spill')); }
   { const { r, e, go } = fight(), near = []; e.hp = e.max * .45; const seen = new Set(); go(6, () => { seen.add(e.mode); if (e.mode === 'lap') near.push(Math.hypot(e.x - r.p.x, e.y - r.p.y)); }); assert(seen.has('lap') && seen.has('rush'), 'laps, then charges'); assert(Math.min(...near) > 110, `keeps clear while lapping: ${Math.min(...near) | 0}`); seen.clear(); go(2, () => seen.add(e.mode)); assert(!seen.has('lap'), 'only one lap'); }
   { const { r, e } = fight(); r.hurt(e, 1e9, {}); const d = r.drops.find(d => d.kind === 'cooler'); assert(d); r.p.hp = 20; const c = r.coins; r.take(d); assert(r.p.hp >= 60 && r.coins >= c + 40); } }
+// Every upgrade and pickup has a colour group, and every stat belongs to exactly one.
+for (const k in D.STATS) assert.equal(Object.values(D.TYPES).filter(t => t.stats?.includes(k)).length, 1, `${k} has one colour group`);
+for (const x of [...D.PASSIVES, ...D.DEALS, ...D.BOOSTS]) assert(D.TYPES[x.type || D.typeOf(x.mods)], x.id); for (const b of D.BOOSTS) assert(b.short || Object.keys(b.mods).length, b.id);
+assert.equal(D.typeOf(D.byId(D.PASSIVES, 'cheeks').mods), 'health'); assert.equal(D.typeOf(D.byId(D.PASSIVES, 'fiber').mods), 'damage');
 // The runner: a Golden Roach can be caught, and leaves by itself.
 { const r = make(), e = r.spawn(D.GOBLIN, 90, 0); e.left = 15; r.hurt(e, 1e6); assert.equal(r.goblins, 1); const q = r.spawn(D.GOBLIN, 90, 0); q.left = .05; for (let i = 0; i < 10; i++) r.update(1 / 60, {}); assert(q.dead); assert.equal(r.goblins, 1); }
 console.log('Content, weapon, evolution, effect, deal and enemy checks passed.');

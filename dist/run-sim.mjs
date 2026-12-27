@@ -160,7 +160,7 @@ export class Run {
     const drop = (kind, extra) => this.drops.push({ kind, x: e.x + (this.rng() - .5) * 26, y: e.y + (this.rng() - .5) * 26, ...extra });
     if (e.def.ai === 'flee') { this.goblins++; for (let i = 0; i < 12; i++) drop('coin', { value: 2 }); drop('boost', { boost: BOOSTS[Math.floor(this.rng() * BOOSTS.length)] }); this.events.push({ e: 'banner', text: 'Golden Roach caught!' }); return; }
     if (e.boss) {
-      this.bossKills++; for (let i = 0; i < 14; i++) drop('coin', { value: 4 }); drop('gem', { value: e.slot.xp }); drop('chest'); drop('food'); if (e.def.reward) drop(e.def.reward, { x: e.x, y: e.y + 62 });
+      this.bossKills++; for (let i = 0; i < 14; i++) drop('coin', { value: 4 }); drop('gem', { value: e.slot.xp }); drop('chest', { x: e.x - 55, y: e.y }); drop('food', { x: e.x + 55, y: e.y }); if (e.def.reward) drop(e.def.reward, { x: e.x, y: e.y + 72 });
       this.events.push({ e: 'bossdown', name: e.def.name, last: e.def.last });
       if (e.final && !this.won) { this.won = true; this.queue.push('win'); }
       return;

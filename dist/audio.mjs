@@ -26,15 +26,16 @@ export class Sound{
  effect(kind,force=1){if(!this.ctx||this.muted)return;const c=this.ctx,t=c.currentTime;if(kind==='impact'&&t-this.lastImpact<.08)return;if(kind==='impact')this.lastImpact=t;
   if(kind==='wet'){if(t-(this.lastWet||0)<.04)return;this.lastWet=t;this.burst(t,.16+Math.random()*.1,1500,260,1.6,Math.min(.5,force*.6));for(let i=0;i<3;i++)this.bubble(t+.02+Math.random()*.12,Math.min(.12,force*.13));return;}
   if(kind==='slap'){this.burst(t,.07,2600,900,.8,.8);this.burst(t+.006,.13,420,150,1.2,.9);return;}
-  // Boss: a two-tone siren with a boom on the reveal. New enemy: a short sneaky tune.
-  if(kind==='alarm'||kind==='warn'){const boss=kind==='alarm',beep=(type,at,from,to,len,level)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(from,at);o.frequency.exponentialRampToValueAtTime(to,at+len);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+.012);g.gain.setValueAtTime(level,at+len*.75);g.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(g);g.connect(this.master);o.start(at);o.stop(at+len);o.onended=()=>g.disconnect();};
-   if(!boss){
-    // Start, pitch and length of each note, with a quiet bass line under it. Mostly above 500 Hz so phone speakers can play it.
-    const note=(at,f,len,level,type)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(level,t+at+.02);g.gain.exponentialRampToValueAtTime(level*.45,t+at+len*.6);g.gain.exponentialRampToValueAtTime(.0001,t+at+len);o.connect(g);g.connect(this.master);o.start(t+at);o.stop(t+at+len);o.onended=()=>g.disconnect();};
-    for(const [at,f,len] of [[0,587,.2],[.17,698,.2],[.34,880,.26],[.6,831,.2],[.77,698,.2],[.94,587,.24],[1.18,880,.75]]){note(at,f,len,.15,'triangle');note(at,f*2,len*.7,.035,'sine');}
-    for(const [at,f] of [[0,294],[.34,349],[.6,277],[1.18,294]])note(at,f,.4,.08,'triangle');
-    return;}
-   for(let i=0;i<8;i++){beep('sawtooth',t+i*.36,i%2?430:640,i%2?400:600,.33,.13);beep('square',t+i*.36,i%2?215:320,i%2?200:300,.33,.06);}
-   beep('sine',t+.8,190,42,.9,.36);this.burst(t+.8,.7,900,120,.7,.45);return;}
+  // New enemy: a short sneaky tune. Boss: the same tune played by a siren, with a boom on the reveal.
+  if(kind==='alarm'||kind==='warn'){
+    // Start, pitch and length of each note; a second pitch makes it slide. Mostly above 500 Hz so phone speakers can play it.
+    const note=(at,f,len,level,type,to=f)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t+at);o.frequency.exponentialRampToValueAtTime(to,t+at+len*.8);g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(level,t+at+.02);g.gain.exponentialRampToValueAtTime(level*(to===f?.45:.8),t+at+len*.6);g.gain.exponentialRampToValueAtTime(.0001,t+at+len);o.connect(g);g.connect(this.master);o.start(t+at);o.stop(t+at+len);o.onended=()=>g.disconnect();};
+    if(kind==='warn'){
+      for(const [at,f,len] of [[0,587,.2],[.17,698,.2],[.34,880,.26],[.6,831,.2],[.77,698,.2],[.94,587,.24],[1.18,880,.75]]){note(at,f,len,.15,'triangle');note(at,f*2,len*.7,.035,'sine');}
+      for(const [at,f] of [[0,294],[.34,349],[.6,277],[1.18,294]])note(at,f,.4,.08,'triangle');
+      return;}
+    for(const [at,f,len,to] of [[0,587,.36,880],[.36,880,.36,587],[.72,587,.36,880],[1.08,880,.36,554],[1.44,587,.18],[1.6,698,.18],[1.76,880,.24],[2,1047,.18],[2.16,932,.18],[2.32,880,.9,1175]]){note(at,f,len,.18,'triangle',to);note(at,f,len,.035,'square',to);}
+    for(const [at,f] of [[0,294],[.36,277],[.72,294],[1.08,277],[1.44,294],[1.76,349],[2,233],[2.32,294]])note(at,f,.42,.1,'triangle');
+    note(.8,190,.9,.28,'sine',42);this.burst(t+.8,.7,900,120,.7,.34);return;}
   const dur=kind==='win'?.6:kind==='wet'?.23:kind==='boing'?.35:.15;const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type=kind==='win'?'triangle':kind==='wet'?'sawtooth':'sine';o.frequency.setValueAtTime(kind==='win'?330:kind==='boing'?260:kind==='wet'?110:260,t);o.frequency.exponentialRampToValueAtTime(kind==='win'?880:70,t+dur);f.type='lowpass';f.frequency.value=kind==='wet'?1100:1600;f.Q.value=kind==='wet'?5:1;o.connect(f);f.connect(g);g.connect(this.master);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.min(.2,force*.12),t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.start();o.stop(t+dur);let n=c.createBufferSource();n.buffer=this.noise(dur);let ng=c.createGain();ng.gain.value=kind==='wet'?.65:.14;n.connect(ng);ng.connect(f);n.start();o.onended=()=>{g.disconnect();f.disconnect();ng.disconnect();};}
 }

@@ -1,6 +1,6 @@
 // Butt Survivors artwork. Everything is drawn by code: each creature is painted once
 // to a small canvas in the sandbox's ink-outline cartoon style, then reused.
-import { STYLES, BUTTS, WEAPONS, ENEMIES, BOSSES, GOBLIN, PATCHES, PATCH_CELL, patchIn, mix, byId } from './run-data.mjs';
+import { TYPES, typeOf, describe, STYLES, BUTTS, WEAPONS, ENEMIES, BOSSES, GOBLIN, PATCHES, PATCH_CELL, patchIn, mix, byId } from './run-data.mjs';
 import { hasIcon, paintIcon } from './run-art.mjs';
 import { moreFoes, moreDeco } from './run-cast.mjs';
 const TAU = Math.PI * 2, INK = '#2b2033';
@@ -178,6 +178,7 @@ export class RunView {
     if (e.e === 'hit') { if (e.crit || Math.random() < .5) this.text(e.x, e.y, e.n + (e.crit ? '!' : ''), e.crit ? '#ffe25e' : '#fff', e.crit ? 21 : 14); }
     if (e.e === 'kill') { for (let i = 0; i < 5; i++) this.bits.push({ x: e.x, y: e.y, vx: (Math.random() - .5) * 230, vy: (Math.random() - .5) * 230, r: 2 + Math.random() * 4, color: e.color, life: .5 }); if (this.bits.length > 260) this.bits.splice(0, this.bits.length - 260); this.stains.push({ x: e.x, y: e.y, r: e.r * (.6 + Math.random() * .5), color: e.color, seed: Math.random() * 9 }); if (this.stains.length > 130) this.stains.shift(); }
     if (e.e === 'ouch') { this.shake = 9; this.text(run.p.x, run.p.y - 45, '-' + e.n, '#ff6b72', 20); }
+    if (e.e === 'take' && (e.kind === 'food' || e.kind === 'cooler')) this.text(run.p.x, run.p.y - 50, e.kind === 'food' ? '+25 health' : '+50% health', '#a6f58f', 20);
     if (e.e === 'dodge') this.text(e.x, e.y, 'Dodged', '#a8f3ff', 16);
     if (e.e === 'dash' || e.e === 'clap') this.squash = 1; if (e.e === 'land') this.squash = .6; if (e.e === 'kicked') this.shake = 20;
     if (e.e === 'boss' || e.e === 'bossdown' || e.e === 'revive') this.shake = 16;
@@ -206,6 +207,7 @@ export class RunView {
     const ducks = run.weapons.find(o => o.id === 'ducks'); if (ducks) { const n = run.stat(ducks).n; for (let i = 0; i < n; i++) { const q = run.duck(i, n); c.drawImage(duckSprite(), q.x - 17, q.y - 17 + Math.sin(t * 6 + i) * 3, 34, 34); } }
     const beam = run.weapons.find(o => o.id === 'bidet'); if (beam) { const st = run.stat(beam), len = 175 * st.area, wide = 13 * Math.sqrt(st.area); for (let i = 0; i < st.n; i++) { const a = beam.angle + i / st.n * TAU, ex = p.x + Math.cos(a) * len, ey = p.y + Math.sin(a) * len; stroke(c, '#4cbde477', wide * 2, [p.x, p.y], [ex, ey]); stroke(c, '#dff8ff', wide * .8, [p.x, p.y], [ex, ey]); for (let j = 0; j < 3; j++) { const q = (t * 2.2 + j / 3) % 1; oval(c, p.x + Math.cos(a) * len * q, p.y + Math.sin(a) * len * q, wide * .5, wide * .5, '#fff'); } } }
     for (const b of run.shots) if (seen(b)) { const z = b.r * (b.kind === 'bubble' ? 2.7 : b.kind === 'swarm' ? 5 : 3.6), spin = b.kind === 'plunger' || b.kind === 'swarm' || (b.kind === 'lob' && b.evo) ? Math.atan2(b.vy, b.vx) : b.rot; c.save(); c.translate(b.x, b.y); c.rotate(spin); c.drawImage(shotSprite(b), -z / 2, -z / 2, z, z); c.restore(); }
+    for (const o of run.drops) if (o.kind !== 'gem' && o.kind !== 'coin' && seen(o)) this.dropLabel(c, o);
     this.player(c, run); // On top, so you never lose yourself in the crowd.
     for (const b of run.foeShots) if (seen(b)) { oval(c, b.x, b.y, b.r + 3, b.r + 3, '#8d1c3c'); oval(c, b.x, b.y, b.r, b.r, '#ff5f7c'); oval(c, b.x - 2, b.y - 2, b.r * .4, b.r * .4, '#fff'); }
     for (const q of run.waves) if (q.kind === 'swing') { const u = q.life / q.max; c.beginPath(); c.arc(q.x, q.y, q.r, q.a - q.half, q.a + q.half); c.arc(q.x, q.y, q.r * (.45 + .3 * (1 - u)), q.a + q.half, q.a - q.half, true); c.closePath(); c.globalAlpha = u; c.fillStyle = '#e9f6ff'; c.fill(); c.strokeStyle = '#5a8fd0'; c.lineWidth = 4; c.stroke(); c.globalAlpha = 1; } else { const a = q.life / q.max, r = q.r * (1 - a * .6); c.globalAlpha = a * .8; circle(c, q.x, q.y, r); c.strokeStyle = WAVE[q.kind] || '#fff'; c.lineWidth = 5 + a * 9; c.stroke(); c.globalAlpha = a * .25; c.fillStyle = WAVE[q.kind] || '#fff'; c.fill(); c.globalAlpha = 1; }
@@ -247,8 +249,25 @@ export class RunView {
     const y = o.y + Math.sin(t * 4 + o.x) * 2.5;
     if (o.kind === 'gem') { const r = o.value >= 20 ? 11 : o.value >= 4 ? 8 : 6, f = o.value >= 20 ? '#ff7ad1' : o.value >= 4 ? '#63e07b' : '#58cfff'; c.save(); c.translate(o.x, y); poly(c, [0, -r * 1.25], [r, 0], [0, r * 1.25], [-r, 0]); ink(c, f, 2); poly(c, [0, -r * .8], [r * .3, 0], [-r * .5, 0]); c.fillStyle = '#fff9'; c.fill(); c.restore(); return; }
     if (o.kind === 'coin') { circle(c, o.x, y, 7); ink(c, '#ffd24a', 2); oval(c, o.x - 2, y - 2, 2, 3, '#fff6c8'); return; }
-    const big = ['chest', 'deal', 'cooler'].includes(o.kind), r = big ? 23 : 17; c.globalAlpha = .35 + .15 * Math.sin(t * 5); circle(c, o.x, y, r * 1.35); c.fillStyle = o.kind === 'deal' ? '#c86bff' : o.kind === 'food' ? '#ff8c8c' : '#fff27a'; c.fill(); c.globalAlpha = 1;
-    c.drawImage(picture(o.kind === 'chest' ? 'gift' : o.kind === 'deal' ? 'door' : o.kind === 'food' ? 'burrito' : o.kind === 'cooler' ? 'cooler' : o.boost.icon, 64), o.x - r, y - r, r * 2, r * 2);
+    // Everything else stands on a coloured disc in a beam of light, with a label saying what it does.
+    const look = this.dropLook(o), big = ['chest', 'deal', 'cooler'].includes(o.kind), r = big ? 25 : 20, beam = c.createLinearGradient(0, o.y - 95, 0, o.y + 12); beam.addColorStop(0, look.color + '00'); beam.addColorStop(1, look.color + 'aa');
+    c.beginPath(); c.moveTo(o.x - r * .75, o.y - 95); c.lineTo(o.x + r * .75, o.y - 95); c.lineTo(o.x + r, o.y + r * .7); c.lineTo(o.x - r, o.y + r * .7); c.closePath(); c.fillStyle = beam; c.fill();
+    const u = (t * .9 + o.x * .01) % 1; c.beginPath(); c.ellipse(o.x, o.y + r * .8, r * (.9 + u * .9), r * (.35 + u * .35), 0, 0, TAU); c.globalAlpha = 1 - u; c.strokeStyle = look.color; c.lineWidth = 4; c.stroke(); c.globalAlpha = 1;
+    circle(c, o.x, y, r); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = INK; c.lineWidth = 6; c.stroke(); c.strokeStyle = look.color; c.lineWidth = 4; c.stroke();
+    const z = r * 1.45; c.drawImage(picture(look.icon, 64), o.x - z / 2, y - z / 2, z, z);
+    if (look.heal) { const x = o.x + r * .75, q = y - r * .7; circle(c, x, q, 9); ink(c, look.color, 3); c.fillStyle = '#fff'; c.fillRect(x - 5, q - 1.7, 10, 3.4); c.fillRect(x - 1.7, q - 5, 3.4, 10); }
+  }
+  dropLook(o) {
+    if (o.kind === 'food') return { icon: 'burrito', color: TYPES.health.color, text: '+25 health', heal: true };
+    if (o.kind === 'cooler') return { icon: 'cooler', color: TYPES.health.color, text: '+50% health', heal: true };
+    if (o.kind === 'chest') return { icon: 'gift', color: TYPES.weapon.color, text: 'Free upgrade' };
+    if (o.kind === 'deal') return { icon: 'door', color: TYPES.effect.color, text: 'Risky deal' };
+    const b = o.boost; return { icon: b.icon, color: TYPES[b.type || typeOf(b.mods)].color, text: b.short || describe(b.mods)[0].text };
+  }
+  /** Names float over the crowd, so you can read them from a distance. */
+  dropLabel(c, o) {
+    const { text, color } = this.dropLook(o); c.font = '800 13px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const w = c.measureText(text).width + 16, y = o.y + 38; box(c, o.x - w / 2, y - 11, w, 22, 11); c.fillStyle = '#14202fe6'; c.fill(); c.strokeStyle = color; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.fillText(text, o.x, y + .5);
   }
   enemy(c, e, t) {
     const z = e.r * SCALE * FOE_SIZE * 1.12, hop = e.def.ai === 'hop' ? (e.air || 0) * 24 : Math.abs(Math.sin(e.wob * 1.1)) * 4; oval(c, e.x, e.y + e.r * .9, e.r * .9, e.r * .3, '#0f203044');

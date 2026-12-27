@@ -16,6 +16,19 @@ export const STATS = {
   foeHp: ['enemy health', 'pct', -1], foeSpeed: ['enemy speed', 'pct', -1], spawn: ['enemy numbers', 'pct', -1],
   rage: ['damage while badly hurt', 'pct', 1],
 };
+/** Colour groups for upgrades and pickups. An upgrade belongs to the group of its first helpful stat. */
+export const TYPES = {
+  weapon: { name: 'Weapon', color: '#ff9a3d' },
+  damage: { name: 'Damage', color: '#ff5c6c', stats: ['might', 'crit', 'critDmg', 'rage', 'thorns', 'area', 'cd', 'proj', 'dur', 'amount', 'pierce', 'knock'] },
+  health: { name: 'Health', color: '#6fe05a', stats: ['hp', 'regen', 'leech', 'revive'] },
+  defense: { name: 'Defense', color: '#56a8ff', stats: ['armor', 'dodge', 'taken', 'size', 'foeHp', 'foeSpeed', 'spawn'] },
+  speed: { name: 'Speed', color: '#ff8fd6', stats: ['speed', 'dash'] },
+  loot: { name: 'Loot', color: '#ffd23f', stats: ['gold', 'luck', 'xp', 'magnet'] },
+  effect: { name: 'Effect', color: '#b98aff', stats: ['burn', 'chill', 'poison', 'stun', 'boom'] },
+};
+export function typeOf(mods) {
+  const good = Object.entries(mods).find(([k, v]) => v * STATS[k][2] > 0); return good ? Object.keys(TYPES).find(t => TYPES[t].stats?.includes(good[0])) : 'effect';
+}
 export const BASE = { hp: 100, regen: 0, armor: 0, speed: 1, might: 1, area: 1, cd: 1, proj: 1, dur: 1, amount: 0, pierce: 0, magnet: 1, luck: 1, xp: 1, gold: 1, crit: .05, critDmg: 2, dodge: 0, thorns: 0, leech: 0, knock: 1, burn: 0, chill: 0, poison: 0, stun: 0, boom: 0, taken: 1, dash: 1, revive: 0, size: 1, foeHp: 1, foeSpeed: 1, spawn: 1, rage: 0 };
 /** Describe a modifier set as [{text, good}], so descriptions can never disagree with the numbers. */
 export function describe(mods, times = 1) {
@@ -206,11 +219,11 @@ export const BOOSTS = [
   { id: 'fang', name: 'Vampire Teeth', icon: 'fangs', time: 14, mods: { leech: 12 } },
   { id: 'chain', name: 'Chain Reaction', icon: 'chain', time: 10, mods: { boom: .45 } },
   { id: 'mini', name: 'Travel Size', icon: 'suitcase', time: 12, mods: { size: -.4, speed: .2 } },
-  { id: 'suck', name: 'Mega Suction', icon: 'magnet', time: 0, text: 'Pulls in every gem, coin and snack', mods: {}, now: 'vacuum' },
-  { id: 'flush', name: 'Emergency Flush', icon: 'wave', time: 0, text: 'Blasts everything nearby', mods: {}, now: 'flush' },
-  { id: 'freeze', name: 'Cold Seat', icon: 'coldface', time: 0, text: 'Freezes everything nearby', mods: {}, now: 'freeze' },
-  { id: 'levelup', name: 'Eureka Moment', icon: 'bulb', time: 0, text: 'One free level', mods: {}, now: 'level' },
-  { id: 'burst', name: 'Pinata Butt', icon: 'pinata', time: 0, text: 'Showers you in coins', mods: {}, now: 'coins' },
+  { id: 'suck', name: 'Mega Suction', icon: 'magnet', time: 0, text: 'Pulls in every gem, coin and snack', mods: {}, now: 'vacuum', type: 'loot', short: 'Grab everything' },
+  { id: 'flush', name: 'Emergency Flush', icon: 'wave', time: 0, text: 'Blasts everything nearby', mods: {}, now: 'flush', type: 'damage', short: 'Blast' },
+  { id: 'freeze', name: 'Cold Seat', icon: 'coldface', time: 0, text: 'Freezes everything nearby', mods: {}, now: 'freeze', type: 'effect', short: 'Freeze enemies' },
+  { id: 'levelup', name: 'Eureka Moment', icon: 'bulb', time: 0, text: 'One free level', mods: {}, now: 'level', type: 'loot', short: 'Free level' },
+  { id: 'burst', name: 'Pinata Butt', icon: 'pinata', time: 0, text: 'Showers you in coins', mods: {}, now: 'coins', type: 'loot', short: 'Coin shower' },
 ];
 
 // Timed debuffs inflicted by enemies. Same rules as boosts, just rude.
