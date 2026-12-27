@@ -1,7 +1,10 @@
-'use strict';
+import {drawAnus} from './anatomy.mjs?v=43';
 const $=s=>document.getElementById(s), canvas=$('canvas'),stage=$('stage');
 const gl=canvas.getContext('webgl',{alpha:true,antialias:true});
-let master, audio,muted=false,started=false,count=0,mode='stretch',rubber=.7,held=-1,pointer=null,last=0,time=0,captionTimer,gasCooldown=0;
+let master, audio,muted=false,started=false,count=0,mode='stretch',rubber=.7,held=-1,pointer=null,last=0,time=0,captionTimer,gasCooldown=0,revealShown=0;
+// Cheek gradient used by the lab body, shared with the perianal renderer so the
+// anatomy is always derived from the same flesh tones that are on screen.
+const LAB_TONE=['#eeb494','#d99679','#8f5540'];
 const nodes=Array.from({length:8},()=>({p:[0,0,0],d:[0,0,0],v:[0,0,0],active:false}));
 function unlock(){started=true;$('boot').classList.add('hidden');try{audio ||= new(window.AudioContext||window.webkitAudioContext)();audio.resume();if(!master){master=audio.createGain();master.connect(audio.destination);}master.gain.value=muted?0:1;}catch(e){$('toast').textContent='Audio unavailable in this browser.';}}
 const playing=new Set();
@@ -79,11 +82,16 @@ function effects(now){
  const dt=Math.min((now-(effectLast||now))/1000,.04);effectLast=now;
  let r=stage.getBoundingClientRect(),cx=r.width/2,cy=r.height/2,unit=scale;
  mx.clearRect(0,0,r.width,r.height);
- let outward=0,shiftX=0,shiftY=0;
- for(const n of nodes)if(n.active){outward+=Math.max(0,Math.sign(n.p[0])*n.d[0]);let w=Math.exp(-(n.p[0]**2+(n.p[1]+.4)**2)*3.4);shiftX+=n.d[0]*w*.2;shiftY+=n.d[1]*w*.2;}
- let reveal=Math.max(0,Math.min(1,(outward-.14)/.45));if(emission)reveal=1;
- const ax=cx+shiftX*unit,ay=cy+(.42-shiftY-Math.sin(time*1.4)*.025)*unit;
- if(reveal>.01){mx.save();mx.translate(ax,ay);mx.scale(reveal,1);const size=Math.max(8,unit*.095);let g=mx.createRadialGradient(0,0,1,0,0,size*1.9);g.addColorStop(0,'#733d39');g.addColorStop(.48,'#ba7568');g.addColorStop(1,'#c7866b00');mx.fillStyle=g;mx.beginPath();mx.ellipse(0,0,size*1.9,size*1.7,0,0,7);mx.fill();mx.strokeStyle='#794039';mx.lineWidth=Math.max(1,size*.12);mx.lineCap='round';for(let k=0;k<8;k++){let a=k*Math.PI/4;mx.beginPath();mx.moveTo(Math.cos(a)*size*.2,Math.sin(a)*size*.2);mx.quadraticCurveTo(Math.cos(a+.1)*size*.55,Math.sin(a+.1)*size*.55,Math.cos(a)*size,Math.sin(a)*size);mx.stroke();}mx.fillStyle='#57302e';mx.beginPath();mx.ellipse(0,0,size*.25,size*.3,0,0,7);mx.fill();mx.restore();}
+ let outward=0;
+ for(const n of nodes)if(n.active)outward+=Math.max(0,Math.sign(n.p[0])*n.d[0]);
+ const target=Math.max(0,Math.min(1,(outward-.14)/.45));
+ revealShown+=((emission?1:target)-revealShown)*Math.min(1,dt*12);
+ // Anatomy-local offsets (x right, y down from the body centre, in body units) are
+ // warped through the same spring field that deforms the mesh, so the perianal
+ // region moves and skews with the skin instead of being a layer scaled on top.
+ const map=(lx,ly)=>{let wx=lx,wy=-ly;for(const n of nodes)if(n.active){const ds=(wx-n.p[0])**2+(wy-n.p[1])**2,width=.52+Math.hypot(...n.d)*.95,w=Math.exp(-ds/(width*width));wx+=n.d[0]*w;wy+=n.d[1]*w+n.d[2]*w*.3;}return {x:cx+wx*unit,y:cy-(wy+Math.sin(time*1.4)*.025)*unit};};
+ const origin=map(0,.42),ax=origin.x,ay=origin.y;
+ if(revealShown>.004)drawAnus(mx,{x:0,y:.42,r:.30,map,open:revealShown,clench:0,emit:emission?1:0,gas:now<gasEnd?1:0,time,seed:5,tone:LAB_TONE});
  if(now<gasEnd){$('toot').disabled=true;$('toot').textContent='Still going… '+Math.ceil((gasEnd-now)/1000)+'s';if(now-lastPuff>220){lastPuff=now;let el=document.createElement('div');el.className='gas';el.style.cssText=`width:150px;height:150px;left:${ax+(Math.random()-.5)*50}px;top:${ay}px`;stage.append(el);setTimeout(()=>el.remove(),2900);for(const side of [-1,1]){let i=addNode([side*.35,-.5,.5]);nodes[i].v=[side*1.8,.5,.5];}}}else{$('toot').disabled=false;$('toot').innerHTML='Release the gas <small>[F]</small>';}
  if(emission){if(now>emission.end)emission=null;else if(now>emission.next){let hard=emission.type==='hard';emission.next=now+(hard?520:65);sound(hard?'clunk':'wet',hard?.9:.42);for(let i=0;i<(hard?1:4);i++)particles.push({x:(ax-cx)/unit,y:(ay-cy)/unit,vx:(Math.random()-.5)*(hard?.6:2.6),vy:hard?.25:2.6+Math.random()*2,r:hard?.075+Math.random()*.03:.025+Math.random()*.045,hard,rot:Math.random()*6,spin:(Math.random()-.5)*5,bounces:0});}}
  $('hard').disabled=$('liquid').disabled=!!emission;

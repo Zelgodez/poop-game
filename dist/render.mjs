@@ -1,4 +1,5 @@
 import {W,H,FLOOR,clamp,exhaust,LEVELS} from './physics.mjs';
+import {drawAnus,BODY_TONES} from './anatomy.mjs?v=43';
 const palettes={lab:{wall:'#52bacb',dark:'#256987',tile:'#a6ecda',floor:'#54a9b9',light:'#d6e1c8',accent:'#d8f978'},office:{wall:'#a79d82',dark:'#695f4b',tile:'#d3c6a4',floor:'#82765f',light:'#f0e2bc',accent:'#e5bd73'},space:{wall:'#5f7988',dark:'#2c4658',tile:'#9ab2b9',floor:'#405b69',light:'#b9d9d5',accent:'#7ae9df'}};
 function rr(c,x,y,w,h,r=8){c.beginPath();c.roundRect(x,y,w,h,r);}
 function ellipse(c,x,y,rx,ry,fill){c.beginPath();c.ellipse(x,y,Math.max(.01,rx),Math.max(.01,ry),0,0,Math.PI*2);c.fillStyle=fill;c.fill();}
@@ -63,7 +64,23 @@ export class Renderer{
   ellipse(c,-.42,-.4,.15,.09,'#ffe2c9');c.restore();
  }
  for(let i=0;i<35;i++){let a=Math.sin(i*42.7+side)*r*.8,yy=Math.cos(i*29.3)*r;let p=deform(side*r*.62+a,yy);ellipse(c,p.x,p.y,r*.009,r*.009,'#a63e3e35');}c.restore();}
- const outward=s.springs.reduce((a,n)=>a+Math.max(0,n.x*Math.sign(n.px)),0),reveal=clamp((outward-r*.15)/(r*.5),0,1);if(s.settings.anatomy&&(reveal>.01||s.emission)){const p=deform(0,r*.47),size=r*.11;c.save();c.translate(p.x,p.y);c.rotate(ang);c.scale(s.emission?1:reveal,1);ellipse(c,0,0,size*1.7,size*1.5,'#bd8068');for(let i=0;i<8;i++){let a=i*Math.PI/4;line(c,Math.cos(a)*size*.2,Math.sin(a)*size*.2,Math.cos(a)*size,Math.sin(a)*size,'#7d463c',Math.max(1,size*.11));}ellipse(c,0,0,size*.22,size*.3,'#603c33');c.restore();}
+ // Perianal anatomy. The reveal is smoothed instead of hard-scaled, and the whole
+ // region is clipped to the body silhouette, so it can only read as tissue that
+ // belongs to the butt rather than a flat layer sitting on top of it.
+ const outward=s.springs.reduce((a,n)=>a+Math.max(0,n.x*Math.sign(n.px)),0);
+ const target=s.settings.anatomy?(s.emission?1:clamp((outward-r*.15)/(r*.5),0,1)):0;
+ const now=performance.now(),step=clamp((now-(this.anusAt??now))/1000,0,.05);this.anusAt=now;const ease=1-Math.exp(-step*11);
+ this.anusOpen=(this.anusOpen??0)+(target-(this.anusOpen??0))*ease;
+ this.anusClench=(this.anusClench??0)+((s.clench?1:0)-(this.anusClench??0))*ease;
+ this.anusEmit=(this.anusEmit??0)+((s.emission?1:0)-(this.anusEmit??0))*ease;
+ c.save();
+ // Clip the anatomy to the body silhouette so it can never read as a layer sitting
+ // on top. The second cheek is traced in reverse so both wind the same way and the
+ // union fills correctly under the nonzero rule.
+ for(const [oi,rev] of [[0,false],[1,true]]){const points=outlines[oi],n=points.length,at=i=>points[rev?n-1-i:i];if(oi===0)c.beginPath();c.moveTo(at(0).x,at(0).y);for(let i=1;i<=n;i++){const p=at(i%n),nx=at((i+1)%n);c.quadraticCurveTo(p.x,p.y,(p.x+nx.x)/2,(p.y+nx.y)/2);}c.closePath();}
+ c.clip();
+ if(this.anusOpen>.004)drawAnus(c,{x:0,y:r*.5,r:r*.62,map:(dx,dy)=>deform(dx,dy),open:this.anusOpen,clench:this.anusClench,emit:this.anusEmit,gas:s.gas?1:0,time:s.elapsed,seed:s.skinSeed??19,tone:BODY_TONES[s.material]||BODY_TONES.rubber});
+ c.restore();
  if(s.clench){c.strokeStyle='#d8fa7088';c.lineWidth=2;c.setLineDash([4,5]);c.beginPath();c.ellipse(0,0,r*1.6,r*1.2,0,0,Math.PI*2);c.stroke();c.setLineDash([]);}c.restore();}
  arrows(c,s){const b=s.body,d=exhaust(s.aim),n={x:b.x+d.x*b.r*.47,y:b.y+d.y*b.r*.47};function arrow(dx,dy,len,color,label){const x=n.x+dx*len,y=n.y+dy*len;c.save();c.strokeStyle=color;c.fillStyle=color;c.lineWidth=2;c.setLineDash([5,5]);c.beginPath();c.moveTo(n.x,n.y);c.lineTo(x,y);c.stroke();c.setLineDash([]);const a=Math.atan2(dy,dx);c.beginPath();c.moveTo(x,y);c.lineTo(x-Math.cos(a-.5)*10,y-Math.sin(a-.5)*10);c.lineTo(x-Math.cos(a+.5)*10,y-Math.sin(a+.5)*10);c.fill();text(c,label,x+8,y-3,10,color);c.restore();}if(s.anchored){let dist=b.r*1.12;const a=Math.atan2(d.y,d.x);c.save();c.translate(b.x+d.x*dist,b.y+d.y*dist);c.rotate(a);c.beginPath();c.moveTo(-6,-13);c.lineTo(12,0);c.lineTo(-6,13);c.lineWidth=9;c.strokeStyle='#123651';c.stroke();c.lineWidth=5;c.strokeStyle='#dbff61';c.stroke();c.restore();return;}arrow(d.x,d.y,95,'#d8f978','GAS');arrow(-d.x,-d.y,125,'#b0e8ec','FLIGHT');if(!s.gas){for(let i=1;i<8;i++){let t=i*.12,vel=160+this.state.power*340,g=s.room==='space'?70:300;let x=n.x+d.x*vel*t,y=n.y+d.y*vel*t+.5*g*t*t;if(y>FLOOR||x<20||x>W-20)break;ellipse(c,x,y,2,2,'#efd29b66');}}}
 }
