@@ -1,6 +1,6 @@
 // Butt Survivors artwork. Everything is drawn by code: each creature is painted once
 // to a small canvas in the sandbox's ink-outline cartoon style, then reused.
-import { BUTTS, WEAPONS, ENEMIES, BOSSES, GOBLIN, PATCHES, PATCH_CELL, patchIn, mix, byId } from './run-data.mjs';
+import { STYLES, BUTTS, WEAPONS, ENEMIES, BOSSES, GOBLIN, PATCHES, PATCH_CELL, patchIn, mix, byId } from './run-data.mjs';
 import { hasIcon, paintIcon } from './run-art.mjs';
 import { moreFoes, moreDeco } from './run-cast.mjs';
 const TAU = Math.PI * 2, INK = '#2b2033';
@@ -56,6 +56,49 @@ function paintButt(c, def, r) {
   c.fillStyle = line; c.fill(smooth(crease)); if (!CLIPPED.includes(def.deco)) DECO[def.deco]?.(c, r, body); c.restore();
 }
 const buttSprite = def => sprite('butt' + def.id, 320, c => paintButt(c, def, 78));
+/** How a butt holds itself right now. p needs: moving, clock, air, turn, rush, lunge, vx, fx, fy. */
+function pose(kind, p, t) {
+  const on = p.moving, run = Math.sin(t * 13), o = { y: on ? -Math.abs(run) * 3 : -Math.sin(t * 3), rot: p.vx * .00035, sx: on ? 1 + Math.sin(t * 26) * .04 : 1 + Math.sin(t * 3) * .015, legs: on ? run : 0, stance: .5, show: true };
+  const beat = n => Math.abs(Math.sin(p.clock / n * Math.PI));
+  if (kind === 'bounce' || kind === 'leap') { const big = kind === 'leap' ? 62 : 34; o.y = -p.air * big * (p.low || 1); o.sx = p.air ? 1 - .16 * p.air : on ? 1.22 : o.sx; o.legs = 0; o.tuck = p.air; }
+  if (kind === 'stomp') { const u = beat(.55); o.y = on ? -u * 9 : 0; o.sx = on ? 1.1 - u * .12 : 1; o.rot = on ? Math.sin(p.clock / .55 * Math.PI) * .1 : 0; o.legs = on ? Math.sin(p.clock / .55 * Math.PI) * 1.7 : 0; o.stance = .62; }
+  if (kind === 'float') { o.y = -15 - Math.sin(t * 2.4) * 5; o.rot = p.vx * .0016 + Math.sin(t * 1.7) * .06; o.sx = 1; o.dangle = Math.sin(t * 3); }
+  if (kind === 'roll' || kind === 'wheel') { o.rot = p.turn; o.y = 5; o.sx = 1; o.show = !on && Math.abs(p.vx) + Math.abs(p.vy || 0) < 40; if (o.show) { o.rot = 0; o.y = 0; } }
+  if (kind === 'skate') { o.y = 0; o.rot = p.vx * .0014; o.sx = 1; o.legs = 0; o.stance = on ? .5 + Math.sin(t * 5) * .32 : .5; }
+  if (kind === 'panic') { o.y = -Math.abs(Math.sin(t * 24)) * 5; o.rot = Math.sin(t * 24) * .13; o.legs = Math.sin(t * 24) * 1.5; o.stance = .6; }
+  if (kind === 'march') { const q = Math.sign(Math.sin(t * 11)); o.y = on ? -(q + 1) * 2 : 0; o.rot = 0; o.sx = 1; o.legs = on ? q * 1.3 : 0; }
+  if (kind === 'waddle') { o.rot = on ? Math.sin(t * 8) * .22 : 0; o.legs = on ? Math.sin(t * 8) : 0; o.stance = .65; }
+  if (kind === 'lurch') { const q = Math.max(0, Math.sin(p.clock * 6.5)); o.rot = on ? (p.fx < 0 ? -1 : 1) * (q * .3 - .06) : .05; o.legs = on ? Math.sin(p.clock * 6.5) : 0; o.y = on ? q * 3 : 0; }
+  if (kind === 'stroll') { o.y = on ? -Math.abs(Math.sin(t * 7)) * 3 : 0; o.legs = on ? Math.sin(t * 7) * .8 : 0; o.rot = Math.sin(t * 3.5) * .05; }
+  if (kind === 'buzz') { o.y = -13 - Math.sin(t * 9) * 4; o.rot = p.vx * .0013; o.show = false; o.wings = Math.sin(t * 60); }
+  if (kind === 'strut') { o.y = on ? -Math.abs(Math.sin(t * 6)) * 6 : 0; o.rot = on ? Math.sin(t * 6) * .13 : 0; o.legs = on ? Math.sin(t * 6) * 1.5 : 0; o.stance = .36; o.carpet = true; }
+  if (kind === 'warp') { const u = on ? Math.min(1, p.clock / .14) : 1; o.y = -8 - Math.sin(t * 4) * 3; o.sx = .35 + .65 * u; o.rot = 0; o.show = false; }
+  if (kind === 'stampede') { const q = t * (9 + p.rush * 9); o.y = on ? -Math.abs(Math.sin(q)) * (3 + p.rush * 7) : 0; o.rot = on ? Math.sin(q) * (.05 + p.rush * .14) : 0; o.legs = on ? Math.sin(q) * 1.4 : 0; }
+  if (kind === 'surge') { o.show = false; o.y = p.lunge ? -7 : 6; o.rot = p.lunge ? p.vx * .0011 : Math.sin(t * 5) * .08; o.sx = p.lunge ? 1.26 : 1; o.water = true; }
+  if (kind === 'tiptoe') { o.y = -7 - (on ? Math.abs(Math.sin(t * 6)) * 2 : 0); o.legs = on ? Math.sin(t * 6) * .9 : 0; o.stance = .24; o.rot = Math.sin(t * 3) * .05; }
+  if (kind === 'dance') { const n = Math.floor(t * 2), u = Math.abs(Math.sin(t * 2 * Math.PI)); o.y = -u * 7; o.rot = (n % 2 ? 1 : -1) * u * .24; o.sx = 1.06 - u * .1; o.legs = (n % 2 ? 1 : -1) * u * 1.5; o.stance = .55; }
+  return o;
+}
+/** Draw a butt on the move, legs, wings and all, centred on p.x, p.y. */
+function walker(c, def, p, r, t, squash = 0) {
+  const o = pose(def.move, p, t), [, base, , ink3] = def.tones, z = r / 78 * 320, q = squash * .28;
+  if (o.carpet) { box(c, p.x - r * 1.5, p.y + r * 1.12, r * 3, r * .5, r * .2); c.fillStyle = '#c4304e'; c.fill(); c.strokeStyle = '#ffd84f'; c.lineWidth = 2; c.stroke(); }
+  if (o.wings) for (const s of [-1, 1]) { c.beginPath(); c.ellipse(p.x + s * r * 1.05, p.y - r * .7 + o.y, r * .85, r * .38, s * (-.5 + o.wings * .45), 0, TAU); ink(c, '#e3f6ffcc', r * .07); }
+  if (o.show) for (const s of [-1, 1]) {
+    const lift = Math.max(0, o.legs * s) * r * .28 + (o.tuck || 0) * r * .35 - Math.min(0, o.dangle === undefined ? 0 : -4), high = o.dangle !== undefined || o.tuck ? o.y : 0, x = p.x + s * r * o.stance + (o.dangle || 0) * s * 2, y = p.y + r * 1.25 - lift + high, top = p.y + r * .5 + high;
+    stroke(c, ink3, r * .34, [p.x + s * r * Math.min(.5, o.stance), top], [x, y]); stroke(c, base, r * .2, [p.x + s * r * Math.min(.5, o.stance), top], [x, y]); c.beginPath(); c.ellipse(x + p.fx * r * .1, y + r * .06, r * .3, r * .17, 0, 0, TAU); ink(c, def.move === 'skate' ? '#8fd4f2' : '#fffdf4', r * .06);
+    if (def.move === 'skate') stroke(c, '#e9f6ff', r * .09, [x - r * .3, y + r * .28], [x + r * .36, y + r * .28]);
+  }
+  c.save(); c.translate(p.x, p.y + o.y); c.rotate(o.rot); c.scale(o.sx + q, 2 - o.sx - q > .4 ? Math.min(1.2, 2 - o.sx - q) : .4); c.drawImage(buttSprite(def), -z / 2, -z / 2, z, z); c.restore();
+  if (o.water) for (let i = 0; i < 3; i++) { const u = (t * 1.6 + i / 3) % 1; c.beginPath(); c.ellipse(p.x, p.y + r * .95, r * (1 + u * .8), r * (.26 + u * .2), 0, 0, Math.PI); c.strokeStyle = `rgba(190,235,255,${1 - u})`; c.lineWidth = 3; c.stroke(); }
+}
+/** The lobby preview: the chosen butt moving the way it does in a run. */
+export function preview(canvas, def, t) {
+  const c = canvas.getContext('2d'), s = canvas.width, m = STYLES[def.move], u = t % 5, moving = m.restless || u < 3.8, dir = Math.floor(t / 5) % 2 ? -1 : 1, hop = m.hop ? (t / m.hop.time) % 1 : 0, surge = m.surge && moving && t % m.surge.every < m.surge.time ? 1 : 0, rush = m.rush ? Math.min(1, u / m.rush.time) * moving : 0;
+  c.clearRect(0, 0, s, s); c.save(); c.translate(s / 2, s / 2 + (m.hop ? 58 : 8)); c.scale(m.hop ? 2.5 : 3, m.hop ? 2.5 : 3); c.lineCap = c.lineJoin = 'round';
+  const x = m.warp && moving ? [-12, 12, 0][Math.floor(t / m.warp.every) % 3] : surge * dir * 8, p = { x, y: 0, vx: moving ? dir * 150 * (1 + surge) : 0, vy: 0, fx: dir, fy: 0, moving, clock: m.warp ? t % m.warp.every : t, air: m.hop && moving && hop < m.hop.up ? Math.sin(hop / m.hop.up * Math.PI) : 0, turn: moving ? dir * t * (3 + rush * 4) : 0, rush, lunge: surge };
+  p.low = .6; oval(c, x, 38, 32, 8, '#0f203044'); walker(c, def, p, 27, t); c.restore();
+}
 /** Draw a butt portrait on a card's canvas. */
 export function portrait(canvas, def, dark) { const c = canvas.getContext('2d'), s = canvas.width; c.clearRect(0, 0, s, s); if (dark) c.filter = 'brightness(.6)'; c.drawImage(buttSprite(def), -s * .09, -s * .05, s * 1.18, s * 1.18); c.filter = 'none'; }
 
@@ -113,8 +156,8 @@ const SHOTS = {
 const shotSprite = b => { const k = b.evo && SHOTS[b.kind + 'E'] ? b.kind + 'E' : b.kind; return sprite('s' + k, 72, SHOTS[k]); };
 const gas = i => sprite('gas' + i, 128, c => { for (let k = 0; k < 12; k++) { const a = k * 2.4 + i, d = 8 + k * 13 % 30, g = c.createRadialGradient(Math.cos(a) * d, Math.sin(a) * d, 0, Math.cos(a) * d, Math.sin(a) * d, 26); g.addColorStop(0, '#8fdc4d66'); g.addColorStop(1, '#4fae3a00'); c.fillStyle = g; c.fillRect(-64, -64, 128, 128); } });
 const duckSprite = () => sprite('duck', 72, c => { c.beginPath(); c.ellipse(-3, 10, 22, 15, 0, 0, TAU); ink(c, '#ffd53d', 3); circle(c, 8, -8, 12); ink(c, '#ffd53d', 3); poly(c, [18, -9], [32, -5], [18, -1]); ink(c, '#ff8a2a', 2.5); oval(c, 11, -11, 3, 3, INK); });
-const WAVE = { boom: '#ffb04d', clap: '#ffd9c4', thunder: '#fff27a', fart: '#9be24f', pop: '#ffe27a', soda: '#ffb3e6', steam: '#ffffff', sludge: '#a7e04c', meteor: '#ff9a4d', fire: '#ff6a2a', blink: '#c79bff', heal: '#8dffb0' };
-const ERUPT = { steam: 'steam', sludge: 'hazard', meteor: 'meteor', fire: 'flame' };
+const WAVE = { boom: '#ffb04d', clap: '#ffd9c4', thunder: '#fff27a', fart: '#9be24f', pop: '#ffe27a', soda: '#ffb3e6', steam: '#ffffff', sludge: '#a7e04c', meteor: '#ff9a4d', fire: '#ff6a2a', blink: '#c79bff', heal: '#8dffb0', suds: '#bfe9ff' };
+const ERUPT = { steam: 'steam', sludge: 'hazard', meteor: 'meteor', fire: 'flame', suds: 'bubbles' };
 
 export class RunView {
   constructor(canvas) { this.canvas = canvas; this.c = canvas.getContext('2d', { alpha: false }); this.bits = []; this.texts = []; this.stains = []; this.shake = 0; this.squash = 0; this.shakeOn = true; }
@@ -129,20 +172,21 @@ export class RunView {
       if (kind === 'sand' || kind === 'snow') { for (let i = 0; i < 9; i++) { const x = 30 + mix(i) * 170, y = 20 + mix(i + 40) * 215; c.beginPath(); c.moveTo(x - 24, y); c.quadraticCurveTo(x - 10, y - 9, x + 4, y); c.quadraticCurveTo(x + 18, y + 9, x + 32, y); c.strokeStyle = i % 2 ? b : stage.line + '88'; c.lineWidth = 4; c.stroke(); } for (let i = 0; i < 50; i++) oval(c, mix(i + 9) * 256, mix(i + 200) * 256, 1.6, 1.6, kind === 'snow' ? '#fff' : stage.line); }
     });
   }
-  reset() { this.bits = []; this.texts = []; this.stains = []; this.shake = 0; }
+  reset() { this.eye = this.lag = null; this.bits = []; this.texts = []; this.stains = []; this.shake = 0; }
   text(x, y, t, color = '#fff', size = 15) { if (this.texts.length > 70) this.texts.shift(); this.texts.push({ x: x + (Math.random() - .5) * 16, y, t, color, size, life: .7 }); }
   event(e, run) {
     if (e.e === 'hit') { if (e.crit || Math.random() < .5) this.text(e.x, e.y, e.n + (e.crit ? '!' : ''), e.crit ? '#ffe25e' : '#fff', e.crit ? 21 : 14); }
     if (e.e === 'kill') { for (let i = 0; i < 5; i++) this.bits.push({ x: e.x, y: e.y, vx: (Math.random() - .5) * 230, vy: (Math.random() - .5) * 230, r: 2 + Math.random() * 4, color: e.color, life: .5 }); if (this.bits.length > 260) this.bits.splice(0, this.bits.length - 260); this.stains.push({ x: e.x, y: e.y, r: e.r * (.6 + Math.random() * .5), color: e.color, seed: Math.random() * 9 }); if (this.stains.length > 130) this.stains.shift(); }
     if (e.e === 'ouch') { this.shake = 9; this.text(run.p.x, run.p.y - 45, '-' + e.n, '#ff6b72', 20); }
     if (e.e === 'dodge') this.text(e.x, e.y, 'Dodged', '#a8f3ff', 16);
-    if (e.e === 'dash' || e.e === 'clap') this.squash = 1;
+    if (e.e === 'dash' || e.e === 'clap') this.squash = 1; if (e.e === 'land') this.squash = .6; if (e.e === 'kicked') this.shake = 20;
     if (e.e === 'boss' || e.e === 'bossdown' || e.e === 'revive') this.shake = 16;
   }
   draw(run, dt) {
     const { c, w, h, k, d } = this, p = run.p, t = run.t, s = run.s; this.shake *= Math.exp(-dt * 7); this.squash *= Math.exp(-dt * 6);
     const sx = this.shakeOn ? (Math.random() - .5) * this.shake : 0, sy = this.shakeOn ? (Math.random() - .5) * this.shake : 0;
-    const vx = w / 2 / k, vy = h / 2 / k, ox = p.x + sx, oy = p.y + sy, seen = (o, r = 60) => Math.abs(o.x - ox) < vx + r && Math.abs(o.y - oy) < vy + r;
+    const from = this.eye || p, jump = Math.hypot(p.x - from.x, p.y - from.y); this.lag ||= { x: 0, y: 0 }; if (jump > 45 && jump < 400) { this.lag.x += from.x - p.x; this.lag.y += from.y - p.y; } this.eye = { x: p.x, y: p.y }; const ease = Math.exp(-dt * 11); this.lag.x *= ease; this.lag.y *= ease;
+    const vx = w / 2 / k, vy = h / 2 / k, ox = p.x + sx + this.lag.x, oy = p.y + sy + this.lag.y, seen = (o, r = 60) => Math.abs(o.x - ox) < vx + r && Math.abs(o.y - oy) < vy + r;
     c.setTransform(d * k, 0, 0, d * k, d * w / 2 - ox * d * k, d * h / 2 - oy * d * k); c.lineCap = c.lineJoin = 'round';
     // Floor, fixtures and stains.
     const tile = this.floorTile(run.stage); for (let x = Math.floor((ox - vx) / 256) * 256; x < ox + vx; x += 256) for (let y = Math.floor((oy - vy) / 256) * 256; y < oy + vy; y += 256) c.drawImage(tile, x, y, 256.5, 256.5);
@@ -168,6 +212,7 @@ export class RunView {
     for (const b of run.bolts) if (b.laser) { const [m, n] = b.path, u = b.life / .22; stroke(c, `rgba(255,60,120,${u * .6})`, b.laser * 2.4 * u + 3, [m.x, m.y], [n.x, n.y]); stroke(c, `rgba(255,240,250,${u})`, b.laser * .8 * u + 1, [m.x, m.y], [n.x, n.y]); } else b.path.slice(1).forEach((q, i) => { const o = b.path[i], mx = (o.x + q.x) / 2 + (Math.random() - .5) * 26, my = (o.y + q.y) / 2 + (Math.random() - .5) * 26, hue = (i * 47 + t * 300) % 360; stroke(c, `hsla(${hue},90%,62%,${b.life * 3})`, 8, [o.x, o.y], [mx, my], [q.x, q.y]); stroke(c, `rgba(255,255,255,${b.life * 4})`, 3, [o.x, o.y], [mx, my], [q.x, q.y]); });
     for (const b of this.bits) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; c.globalAlpha = Math.max(0, Math.min(1, b.life * 3)); oval(c, b.x, b.y, b.r, b.r, b.color); } this.bits = this.bits.filter(b => b.life > 0);
     c.textAlign = 'center'; c.strokeStyle = '#1b1530'; for (const q of this.texts) { q.life -= dt; q.y -= 34 * dt; c.globalAlpha = Math.max(0, Math.min(1, q.life * 3)); c.font = `900 ${q.size}px system-ui,sans-serif`; c.lineWidth = 4; c.strokeText(q.t, q.x, q.y); c.fillStyle = q.color; c.fillText(q.t, q.x, q.y); } this.texts = this.texts.filter(q => q.life > 0); c.globalAlpha = 1;
+    for (const e of run.enemies) if (e.say && (e.say.left -= dt) > 0) { c.font = '800 15px system-ui,sans-serif'; const w = c.measureText(e.say.text).width + 24, y = e.y - e.r - 46, x = Math.max(ox - vx + w / 2 + 6, Math.min(ox + vx - w / 2 - 6, e.x)); poly(c, [e.x - 8, y + 12], [e.x + 10, y + 12], [e.x, y + 32]); ink(c, '#fff', 3); box(c, x - w / 2, y - 16, w, 32, 12); ink(c, '#fff', 3); c.fillStyle = '#fff'; c.fillRect(Math.max(x - w / 2 + 10, e.x - 7), y + 9, 14, 6); c.fillStyle = INK; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e.say.text, x, y); }
     // Wind and darkness sit above the fight but below the pointers.
     if (run.wind) { const g = run.wind, fade = Math.min(1, g.left); for (let i = 0; i < 26; i++) { const u = (t * 1.3 + mix(i)) % 1, a = ox + (mix(i + 50) - .5) * vx * 2.4 + g.x * (u - .5) * 420, b = oy + (mix(i + 90) - .5) * vy * 2.4 + g.y * (u - .5) * 420; stroke(c, `rgba(255,255,255,${Math.sin(u * Math.PI) * .6 * fade})`, 3, [a, b], [a + g.x * 46, b + g.y * 46]); } }
     if (run.stage.dark) { const q = 250 + Math.sin(t * 3) * 5, g = c.createRadialGradient(p.x, p.y, q * .5, p.x, p.y, q * 1.25); g.addColorStop(0, '#0d071c00'); g.addColorStop(1, '#0d071ce0'); c.fillStyle = g; c.fillRect(ox - vx - 5, oy - vy - 5, vx * 2 + 10, vy * 2 + 10); for (const e of list) if (Math.hypot(e.x - p.x, e.y - p.y) > q * .8) for (const m of [-1, 1]) oval(c, e.x + m * e.r * .26, e.y - e.r * .1, 3, 4, '#ffe27a'); }
@@ -192,7 +237,8 @@ export class RunView {
     if (z.fuse) { const q = 1 - z.life / (z.max || .9); circle(c, z.x, z.y, z.r); c.fillStyle = `rgba(255,50,70,${.16 + .1 * Math.sin(t * 25)})`; c.fill(); c.strokeStyle = '#ff4d60'; c.lineWidth = 3; c.stroke(); circle(c, z.x, z.y, z.r * Math.max(.02, q)); c.fillStyle = '#ff4d6055'; c.fill(); if (z.erupt) { const up = z.erupt === 'meteor' ? (1 - q) * 300 : 0; c.drawImage(picture(ERUPT[z.erupt], 64), z.x - 17 + up * .3, z.y - 17 - up, 34, 34); } return; }
     if (z.kind === 'skunk') { if (z.on) for (let i = 0; i < 5; i++) { const q = (t * 2.4 + i / 5) % 1, w = 26 + q * z.r * .75; c.globalAlpha = (1 - q) * .9; const a = z.a + Math.sin(i * 9) * .25; c.drawImage(gas(i % 3), z.x + Math.cos(a) * q * z.r - w / 2, z.y + Math.sin(a) * q * z.r - w / 2, w, w); } c.globalAlpha = Math.min(1, z.life * 2); oval(c, z.x, z.y + 15, 15, 5, '#0f203044'); c.drawImage(picture('skunkling', 64), z.x - 18, z.y - 20 + Math.sin(t * 8) * 1.5, 36, 36); c.globalAlpha = 1; return; }
     const a = Math.min(1, z.life * 2, (z.max - z.life) * 6 + .2); c.save(); c.translate(z.x, z.y); c.globalAlpha = a * .8;
-    if (z.kind === 'puddle') { const pts = Array.from({ length: 13 }, (_, i) => { const q = i / 13 * TAU, r = z.r * (.9 + .16 * Math.sin(z.seed + i * 2.6)); return [Math.cos(q) * r, Math.sin(q) * r * .82]; }), path = smooth(pts); c.fillStyle = z.evo ? '#6b4a1e' : '#87702c'; c.fill(path); c.strokeStyle = '#4c3a17'; c.lineWidth = 3; c.stroke(path); for (let i = 0; i < 4; i++) { const q = (t * .8 + i * .27) % 1, u = z.seed + i * 2; circle(c, Math.cos(u) * z.r * .5, Math.sin(u) * z.r * .4, 2 + q * 6); c.strokeStyle = `rgba(222,196,104,${1 - q})`; c.lineWidth = 2; c.stroke(); } }
+    if (z.kind === 'trail') { const u = z.life / z.max; c.globalAlpha = Math.min(1, u * 1.6) * .75; if (z.look === 'ice') { oval(c, 0, 0, z.r, z.r * .6, '#c9f1ff'); stroke(c, '#fff', 2, [-z.r * .5, -2], [z.r * .3, -5]); } else if (z.look === 'fire') { const h = z.r * (1.1 + .25 * Math.sin(t * 16 + z.seed)) * (.5 + u * .5); c.drawImage(picture('flame', 64), -h, -h * 1.3, h * 2, h * 2); } else { const h = z.r * (1.4 - u * .3); c.drawImage(gas(Math.floor(z.seed) % 3), -h, -h, h * 2, h * 2); } }
+    else if (z.kind === 'puddle') { const pts = Array.from({ length: 13 }, (_, i) => { const q = i / 13 * TAU, r = z.r * (.9 + .16 * Math.sin(z.seed + i * 2.6)); return [Math.cos(q) * r, Math.sin(q) * r * .82]; }), path = smooth(pts); c.fillStyle = z.evo ? '#6b4a1e' : '#87702c'; c.fill(path); c.strokeStyle = '#4c3a17'; c.lineWidth = 3; c.stroke(path); for (let i = 0; i < 4; i++) { const q = (t * .8 + i * .27) % 1, u = z.seed + i * 2; circle(c, Math.cos(u) * z.r * .5, Math.sin(u) * z.r * .4, 2 + q * 6); c.strokeStyle = `rgba(222,196,104,${1 - q})`; c.lineWidth = 2; c.stroke(); } }
     else { c.rotate(-t * 4); for (let i = 0; i < 4; i++) { c.beginPath(); for (let q = 0; q <= 14; q++) { const r = z.r * q / 14, u = i * TAU / 4 + q * .24; c.lineTo(Math.cos(u) * r, Math.sin(u) * r); } c.strokeStyle = z.evo ? '#7a4de0' : '#4cbde4'; c.lineWidth = z.r * .16; c.stroke(); } oval(c, 0, 0, z.r * .22, z.r * .22, z.evo ? '#120a26' : '#0f3a5c'); circle(c, 0, 0, z.r); c.strokeStyle = '#dff8ff88'; c.lineWidth = 3; c.stroke(); }
     c.restore();
   }
@@ -215,12 +261,12 @@ export class RunView {
     if (e.elite && !e.boss) { const w = e.r * 2; c.fillStyle = '#1b1530'; c.fillRect(e.x - w / 2 - 1, e.y - e.r * 1.6 - 1, w + 2, 6); c.fillStyle = '#ffd84f'; c.fillRect(e.x - w / 2, e.y - e.r * 1.6, w * Math.max(0, e.hp / e.max), 4); }
   }
   player(c, run) {
-    const p = run.p, t = run.t, r = 23 * run.s.size, step = p.moving ? Math.sin(t * 13) : 0, bob = p.moving ? Math.abs(Math.sin(t * 13)) * 3 : Math.sin(t * 3); oval(c, p.x, p.y + r * 1.35, r * 1.2, r * .32, '#0f203055');
+    const p = run.p, t = run.t, r = 23 * run.s.size, high = 1 - .4 * (p.air || 0); if (p.lunge) for (let i = 1; i < 4; i++) oval(c, p.x - p.vx * .035 * i, p.y - p.vy * .035 * i, r * (1.1 - i * .2), r * (.9 - i * .2), '#dff4ff44');
+    if (p.rush > .65) for (let i = 1; i < 4; i++) { c.globalAlpha = .3 / i; c.drawImage(gas(3 % 3), p.x - p.vx * .06 * i - r, p.y - p.vy * .06 * i - r * .3, r * 2, r * 2); c.globalAlpha = 1; }
+    oval(c, p.x, p.y + r * 1.35, r * 1.2 * high, r * .32 * high, '#0f203055');
     if (p.dash > 0) for (let i = 1; i < 4; i++) { c.globalAlpha = .6 / i; const z = r * 3; c.drawImage(gas(i % 3), p.x - p.vx * .03 * i - z / 2, p.y - p.vy * .03 * i - z / 2, z, z); } c.globalAlpha = 1;
-    // Tiny legs do all the running.
-    for (const s of [-1, 1]) { const lift = Math.max(0, step * s) * r * .28, x = p.x + s * r * .5, y = p.y + r * 1.25 - lift; stroke(c, run.butt.tones[3], r * .34, [x, p.y + r * .5], [x, y]); stroke(c, run.butt.tones[1], r * .2, [x, p.y + r * .5], [x, y]); c.beginPath(); c.ellipse(x + p.fx * r * .1, y + r * .06, r * .3, r * .17, 0, 0, TAU); ink(c, '#fffdf4', r * .06); }
     if (p.hurt > 0 && Math.floor(t * 18) % 2 && !run.over) c.globalAlpha = .45;
-    const q = this.squash * .28, wob = p.moving ? Math.sin(t * 26) * .04 : Math.sin(t * 3) * .015, z = r / 78 * 320; c.save(); c.translate(p.x, p.y - bob); c.rotate(p.vx * .00035); c.scale(1 + q + wob, 1 - q - wob); c.drawImage(buttSprite(run.butt), -z / 2, -z / 2, z, z); c.restore(); c.globalAlpha = 1;
+    walker(c, run.butt, p, r, t, this.squash); c.globalAlpha = 1;
     if (run.s.taken <= 0) { circle(c, p.x, p.y, r * 1.75); c.strokeStyle = '#ffd84f'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#ffd84f33'; c.fill(); }
     const w = 52, y = p.y + r * 1.75; c.fillStyle = '#1b1530'; c.fillRect(p.x - w / 2 - 2, y - 2, w + 4, 9); c.fillStyle = p.hp < run.s.hp * .3 ? '#ff5f6e' : '#8df25f'; c.fillRect(p.x - w / 2, y, w * Math.max(0, p.hp / run.s.hp), 5);
   }

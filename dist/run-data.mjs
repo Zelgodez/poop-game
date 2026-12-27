@@ -30,27 +30,53 @@ export function describe(mods, times = 1) {
 // Playable butts. tones = [base, shade, light, ink]; w/h stretch the shared silhouette;
 // deco picks the costume drawn in run-view.mjs. cost 0 means unlocked from the start.
 export const BUTTS = [
-  { id: 'classic', name: 'Classic', icon: 'butt:classic', weapon: 'lob', cost: 0, tones: ['#ffad8c', '#e67a6c', '#ffd2b0', '#7a2f3b'], deco: 'heart', mods: { might: .1, luck: .1 } },
-  { id: 'jelly', name: 'Wobbles', icon: 'butt:jelly', weapon: 'clap', cost: 0, tones: ['#dc9be0', '#ad63bd', '#f6cdf3', '#4b245e'], deco: 'bubbles', mods: { dodge: .15, area: .15, armor: -1 } },
-  { id: 'stone', name: 'Buns of Granite', icon: 'butt:stone', weapon: 'boulder', cost: 0, w: 1.06, tones: ['#b9bab0', '#85887f', '#dcdcd0', '#3c4140'], deco: 'cracks', mods: { hp: 50, armor: 3, knock: .4, speed: -.18 } },
-  { id: 'balloon', name: 'Hot Air', icon: 'butt:balloon', weapon: 'cloud', cost: 0, h: 1.08, tones: ['#ff9d6b', '#db6547', '#ffd0a4', '#722c2a'], deco: 'knot', mods: { speed: .25, dash: -.35, hp: -30 } },
-  { id: 'cactus', name: 'Prickles', icon: 'butt:cactus', weapon: 'pellets', cost: 0, h: 1.05, tones: ['#8ecb6a', '#569a4c', '#c9ec9c', '#234d31'], deco: 'spikes', mods: { thorns: 18, armor: 1, magnet: -.2 } },
-  { id: 'frost', name: 'Brrr-tocks', icon: 'butt:frost', weapon: 'bidet', cost: 150, tones: ['#a8e2f5', '#62afd6', '#e9fbff', '#22506f'], deco: 'ice', mods: { chill: .22, dur: .2, speed: -.06 } },
-  { id: 'chili', name: 'Ring of Fire', icon: 'butt:chili', weapon: 'spray', cost: 150, tones: ['#ff7a4a', '#d23d31', '#ffc268', '#651b22'], deco: 'flames', mods: { burn: .25, might: .1, regen: -.3 } },
-  { id: 'robot', name: 'Buttron 3000', icon: 'butt:robot', weapon: 'ducks', cost: 250, w: 1.03, tones: ['#9fb6c9', '#637e97', '#dcebf5', '#23384c'], deco: 'panel', mods: { cd: -.18, armor: 1, luck: -.15 } },
-  { id: 'gold', name: 'Bootylicious Bullion', icon: 'butt:gold', weapon: 'corn', cost: 250, tones: ['#ffd24f', '#d99a26', '#fff3a9', '#6e4312'], deco: 'sparkle', mods: { gold: .75, luck: .3, spawn: .12 } },
-  { id: 'zombie', name: 'Rump Roast', icon: 'butt:zombie', weapon: 'snake', cost: 350, tones: ['#a7bf84', '#6f8b5e', '#d5e2ad', '#333f33'], deco: 'stitches', mods: { revive: 1, leech: 2, hp: -15 } },
-  { id: 'peach', name: 'Actual Peach', icon: 'butt:peach', weapon: 'plunger', cost: 350, h: 1.08, w: .96, tones: ['#ffb36b', '#f27c62', '#ffe2a0', '#853a2e'], deco: 'leaf', mods: { regen: 1.2, xp: .12, might: -.08 } },
-  { id: 'bee', name: 'Bumble Bum', icon: 'butt:bee', weapon: 'roll', cost: 450, h: .96, tones: ['#ffd353', '#e09a2c', '#fff0a4', '#3a2a1c'], deco: 'stripes', mods: { poison: .25, crit: .1, speed: .1, hp: -20 } },
-  { id: 'royal', name: 'Royal Heinie', icon: 'butt:royal', weapon: 'rainbow', cost: 550, tones: ['#f3b7a0', '#cb7f86', '#ffe0c6', '#5b2852'], deco: 'crown', mods: { luck: .3, xp: .2, taken: .1 } },
-  { id: 'galaxy', name: 'Uranus', icon: 'butt:galaxy', weapon: 'vortex', cost: 700, tones: ['#6a5cc4', '#3d3489', '#a99bf2', '#191539'], deco: 'stars', mods: { magnet: .8, area: .25, cd: .06 } },
-  { id: 'cow', name: 'Holy Cow', icon: 'butt:cow', weapon: 'bubble', cost: 0, w: 1.04, tones: ['#fbf6ee', '#cfc4bd', '#ffffff', '#3b3038'], deco: 'spots', mods: { hp: 35, regen: .4, cd: .08 } },
-  { id: 'pumpkin', name: 'Jack-o-Rear', icon: 'butt:pumpkin', weapon: 'swarm', cost: 300, h: 1.02, tones: ['#ff9a3c', '#d86a22', '#ffc877', '#5c2a14'], deco: 'pumpkin', mods: { luck: .2, stun: .06, speed: -.05 } },
-  { id: 'donut', name: 'Glazed Donut', icon: 'butt:donut', weapon: 'soda', cost: 400, tones: ['#ff9ccb', '#d96a9f', '#ffd3e8', '#6b2b4c'], deco: 'sprinkles', mods: { amount: 1, hp: -15, might: -.06 } },
-  { id: 'shark', name: 'Shark Tail', icon: 'butt:shark', weapon: 'brush', cost: 450, tones: ['#8aa9bd', '#5b7d95', '#dfeaf0', '#22394b'], deco: 'fin', mods: { leech: 3, crit: .1, regen: -.3 } },
-  { id: 'skunky', name: 'Le Pew', icon: 'butt:skunky', weapon: 'skunk', cost: 500, tones: ['#54505f', '#35323f', '#8b8698', '#15131b'], deco: 'skunk', mods: { area: .2, poison: .15, magnet: -.2 } },
-  { id: 'disco', name: 'Disco Inferno', icon: 'butt:disco', weapon: 'laser', cost: 650, tones: ['#c9d3ec', '#8f9cc6', '#ffffff', '#39345c'], deco: 'disco', mods: { cd: -.1, area: .1, dodge: .06, foeSpeed: .06 } },
+  { id: 'classic', name: 'Classic', icon: 'butt:classic', move: 'run', weapon: 'lob', cost: 0, tones: ['#ffad8c', '#e67a6c', '#ffd2b0', '#7a2f3b'], deco: 'heart', mods: { might: .1, luck: .1 } },
+  { id: 'jelly', name: 'Wobbles', icon: 'butt:jelly', move: 'bounce', weapon: 'clap', cost: 0, tones: ['#dc9be0', '#ad63bd', '#f6cdf3', '#4b245e'], deco: 'bubbles', mods: { dodge: .15, area: .15, armor: -1 } },
+  { id: 'stone', name: 'Buns of Granite', icon: 'butt:stone', move: 'stomp', weapon: 'boulder', cost: 0, w: 1.06, tones: ['#b9bab0', '#85887f', '#dcdcd0', '#3c4140'], deco: 'cracks', mods: { hp: 50, armor: 3, knock: .4, speed: -.18 } },
+  { id: 'balloon', name: 'Hot Air', icon: 'butt:balloon', move: 'float', weapon: 'cloud', cost: 0, h: 1.08, tones: ['#ff9d6b', '#db6547', '#ffd0a4', '#722c2a'], deco: 'knot', mods: { speed: .25, dash: -.35, hp: -30 } },
+  { id: 'cactus', name: 'Prickles', icon: 'butt:cactus', move: 'roll', weapon: 'pellets', cost: 0, h: 1.05, tones: ['#8ecb6a', '#569a4c', '#c9ec9c', '#234d31'], deco: 'spikes', mods: { thorns: 18, armor: 1, magnet: -.2 } },
+  { id: 'frost', name: 'Brrr-tocks', icon: 'butt:frost', move: 'skate', weapon: 'bidet', cost: 150, tones: ['#a8e2f5', '#62afd6', '#e9fbff', '#22506f'], deco: 'ice', mods: { chill: .22, dur: .2, speed: -.06 } },
+  { id: 'chili', name: 'Ring of Fire', icon: 'butt:chili', move: 'panic', weapon: 'spray', cost: 150, tones: ['#ff7a4a', '#d23d31', '#ffc268', '#651b22'], deco: 'flames', mods: { burn: .25, might: .1, regen: -.3 } },
+  { id: 'robot', name: 'Buttron 3000', icon: 'butt:robot', move: 'march', weapon: 'ducks', cost: 250, w: 1.03, tones: ['#9fb6c9', '#637e97', '#dcebf5', '#23384c'], deco: 'panel', mods: { cd: -.18, armor: 1, luck: -.15 } },
+  { id: 'gold', name: 'Bootylicious Bullion', icon: 'butt:gold', move: 'waddle', weapon: 'corn', cost: 250, tones: ['#ffd24f', '#d99a26', '#fff3a9', '#6e4312'], deco: 'sparkle', mods: { gold: .75, luck: .3, spawn: .12 } },
+  { id: 'zombie', name: 'Rump Roast', icon: 'butt:zombie', move: 'lurch', weapon: 'snake', cost: 350, tones: ['#a7bf84', '#6f8b5e', '#d5e2ad', '#333f33'], deco: 'stitches', mods: { revive: 1, leech: 2, hp: -15 } },
+  { id: 'peach', name: 'Actual Peach', icon: 'butt:peach', move: 'stroll', weapon: 'plunger', cost: 350, h: 1.08, w: .96, tones: ['#ffb36b', '#f27c62', '#ffe2a0', '#853a2e'], deco: 'leaf', mods: { regen: 1.2, xp: .12, might: -.08 } },
+  { id: 'bee', name: 'Bumble Bum', icon: 'butt:bee', move: 'buzz', weapon: 'roll', cost: 450, h: .96, tones: ['#ffd353', '#e09a2c', '#fff0a4', '#3a2a1c'], deco: 'stripes', mods: { poison: .25, crit: .1, speed: .1, hp: -20 } },
+  { id: 'royal', name: 'Royal Heinie', icon: 'butt:royal', move: 'strut', weapon: 'rainbow', cost: 550, tones: ['#f3b7a0', '#cb7f86', '#ffe0c6', '#5b2852'], deco: 'crown', mods: { luck: .3, xp: .2, taken: .1 } },
+  { id: 'galaxy', name: 'Uranus', icon: 'butt:galaxy', move: 'warp', weapon: 'vortex', cost: 700, tones: ['#6a5cc4', '#3d3489', '#a99bf2', '#191539'], deco: 'stars', mods: { magnet: .8, area: .25, cd: .06 } },
+  { id: 'cow', name: 'Holy Cow', icon: 'butt:cow', move: 'stampede', weapon: 'bubble', cost: 0, w: 1.04, tones: ['#fbf6ee', '#cfc4bd', '#ffffff', '#3b3038'], deco: 'spots', mods: { hp: 35, regen: .4, cd: .08 } },
+  { id: 'pumpkin', name: 'Jack-o-Rear', icon: 'butt:pumpkin', move: 'leap', weapon: 'swarm', cost: 300, h: 1.02, tones: ['#ff9a3c', '#d86a22', '#ffc877', '#5c2a14'], deco: 'pumpkin', mods: { luck: .2, stun: .06, speed: -.05 } },
+  { id: 'donut', name: 'Glazed Donut', icon: 'butt:donut', move: 'wheel', weapon: 'soda', cost: 400, tones: ['#ff9ccb', '#d96a9f', '#ffd3e8', '#6b2b4c'], deco: 'sprinkles', mods: { amount: 1, hp: -15, might: -.06 } },
+  { id: 'shark', name: 'Shark Tail', icon: 'butt:shark', move: 'surge', weapon: 'brush', cost: 450, tones: ['#8aa9bd', '#5b7d95', '#dfeaf0', '#22394b'], deco: 'fin', mods: { leech: 3, crit: .1, regen: -.3 } },
+  { id: 'skunky', name: 'Le Pew', icon: 'butt:skunky', move: 'tiptoe', weapon: 'skunk', cost: 500, tones: ['#54505f', '#35323f', '#8b8698', '#15131b'], deco: 'skunk', mods: { area: .2, poison: .15, magnet: -.2 } },
+  { id: 'disco', name: 'Disco Inferno', icon: 'butt:disco', move: 'dance', weapon: 'laser', cost: 650, tones: ['#c9d3ec', '#8f9cc6', '#ffffff', '#39345c'], deco: 'disco', mods: { cd: -.1, area: .1, dodge: .06, foeSpeed: .06 } },
 ];
+
+// How each butt gets around. Rules live in Run.travel, the animation in pose().
+//   speed, grip (how fast it turns), hop (leaves the ground), rush (builds speed and rams), beat (pulse while moving),
+//   trail (what it leaves behind), still (bonus for standing), fly (ignores the floor), solid (nothing pushes it).
+export const STYLES = {
+  run: { name: 'Runs', text: 'Two tiny legs and quick turns.' },
+  bounce: { name: 'Bounces', text: 'Hops over enemies. Every landing hurts them.', hop: { time: .62, up: .6, boost: 1.5, r: 62, dmg: 6 } },
+  stomp: { name: 'Stomps', text: 'Every step shakes the floor. Wind, mud and grease do nothing.', grip: 8, solid: true, beat: { every: .55, r: 72, dmg: 7, k: 130 } },
+  float: { name: 'Floats', text: 'Drifts over floor hazards, but wind blows it twice as far.', grip: 3, fly: true, wind: 2 },
+  roll: { name: 'Rolls', text: 'Speeds up in a straight line and spikes whatever it hits.', grip: 5, spin: true, rush: { max: 1.55, time: 1.6, dmg: 14 } },
+  skate: { name: 'Skates', text: 'Fast and slippery. Leaves a trail of ice that slows.', grip: 2.4, speed: 1.2, trail: { look: 'ice', r: 24, dmg: 2, extra: { chill: 1 } } },
+  panic: { name: 'Panics', text: 'Can never stand still. Leaves a trail of fire.', speed: 1.18, grip: 8, restless: true, trail: { look: 'fire', r: 22, dmg: 5, extra: { burn: .3 } } },
+  march: { name: 'Marches', text: 'Eight directions, instant stops. Fires 45% faster while standing still.', grip: 45, eight: true, still: { haste: 1.45 } },
+  waddle: { name: 'Waddles', text: 'A bit slow. Shakes loose a coin every few steps.', speed: .94, coin: 850 },
+  lurch: { name: 'Lurches', text: 'Staggers in bursts, and moves faster the more hurt it is.', lurch: true },
+  stroll: { name: 'Strolls', text: 'Heals 4 health per second while standing still.', speed: .97, still: { heal: 4 } },
+  buzz: { name: 'Flies', text: 'Quick, wobbly and never touches the floor.', speed: 1.06, grip: 5, fly: true },
+  strut: { name: 'Struts', text: 'Enemies that get close slow down to bow.', speed: .96, bow: 135 },
+  warp: { name: 'Teleports', text: 'Does not walk. Blinks from spot to spot and zaps on arrival.', warp: { every: .46, far: 74, r: 58, dmg: 7 } },
+  stampede: { name: 'Stampedes', text: 'Slow to start, hard to stop. Tramples at full speed.', grip: 4, rush: { max: 1.6, time: 2.3, dmg: 26 } },
+  leap: { name: 'Leaps', text: 'Huge slow jumps that end in a heavy slam.', hop: { time: 1.1, up: .62, boost: 1.6, r: 104, dmg: 22 } },
+  wheel: { name: 'Wheels', text: 'Picks up speed fast and drifts around corners.', grip: 2.6, spin: true, rush: { max: 1.6, time: .9, dmg: 9 } },
+  surge: { name: 'Lunges', text: 'Swims in sudden lunges that bite.', surge: { every: 1.25, time: .36, boost: 2.1, dmg: 16 } },
+  tiptoe: { name: 'Tiptoes', text: 'Sneaks along, leaving a cloud of poison stink.', speed: .97, trail: { look: 'stink', r: 34, dmg: 2, extra: { poison: .5 } } },
+  dance: { name: 'Dances', text: 'Moves to the beat. Every beat hits everyone nearby.', beat: { every: .5, r: 80, dmg: 6, k: 60 } },
+};
 
 // Weapons level 1 to 8. `up` is the change at levels 2..8. `with` is the passive that lets a
 // level 8 weapon evolve from a chest; `evo` overrides the finished stats.
@@ -245,26 +271,28 @@ export const ENEMIES = [
   { id: 'gator', name: 'Flushed Gator', hp: 170, dmg: 21, speed: 60, r: 26, xp: 8, ai: 'charge', color: '#5fa052', ail: 'chafed' },
   { id: 'tank', name: 'Armored Bin', hp: 260, dmg: 22, speed: 40, r: 28, xp: 10, ai: 'chase', color: '#6b8a75', ail: 'butter' },
 ];
+/** One line per behaviour, for the introduction screens. */
+export const AI_TEXT = { chase: 'Walks straight at you', weave: 'Weaves from side to side', slide: 'Slides past and turns around', shoot: 'Shoots from a distance', charge: 'Lines up, then charges', split: 'Splits in two', hop: 'Jumps at you', circle: 'Circles around you', phase: 'Turns invisible and untouchable', blink: 'Teleports next to you', bomb: 'Blows up next to you', heal: 'Heals the others', nest: 'Keeps spawning flies' };
 /** The rare one that runs away. Catch it. */
 export const GOBLIN = { id: 'roach', name: 'Golden Roach', hp: 60, dmg: 1, speed: 128, r: 16, xp: 12, ai: 'flee', color: '#ffcf3f' };
 
 // Boss strength comes from the slot they appear in; a boss only brings its style.
 export const BOSS_SLOTS = [{ at: 180, hp: 1500, dmg: 18, xp: 60 }, { at: 360, hp: 4800, dmg: 20, xp: 120 }, { at: 540, hp: 12500, dmg: 24, xp: 200 }, { at: 720, hp: 27000, dmg: 28, xp: 400 }];
 export const BOSSES = [
-  { id: 'janitor', name: 'The Night Janitor', speed: 58, r: 48, color: '#4f7fc0', moves: ['charge', 'ring'], ail: 'soaked' },
-  { id: 'inspector', name: 'The Health Inspector', speed: 62, r: 48, color: '#e4e6ea', moves: ['aimed', 'summon', 'ring'], ail: 'clogged' },
-  { id: 'plumber', name: 'The Rogue Plumber', speed: 68, r: 54, color: '#d8604c', moves: ['charge', 'aimed', 'charge', 'summon'], ail: 'blocked' },
-  { id: 'throne', name: 'The Porcelain God', speed: 60, r: 72, color: '#f2f3ea', moves: ['ring', 'summon', 'aimed', 'charge', 'spiral'], ail: 'dizzy' },
-  { id: 'coach', name: 'Coach Sweatband', speed: 74, r: 52, color: '#f08a3c', moves: ['charge', 'charge', 'wall'], ail: 'cramps' },
-  { id: 'flylord', name: 'Lord of the Flies', speed: 70, r: 56, color: '#5b6b4a', moves: ['summon', 'aimed', 'ring', 'summon'], ail: 'smelly' },
-  { id: 'chef', name: 'Chef Salmonella', speed: 58, r: 54, color: '#fbfbf5', moves: ['mines', 'aimed', 'wall'], ail: 'feverish' },
-  { id: 'sludge', name: 'The Fatberg', speed: 44, r: 74, color: '#c9b98a', moves: ['mines', 'pull', 'ring', 'summon'], ail: 'sticky' },
-  { id: 'kraken', name: 'The Loo Kraken', speed: 54, r: 68, color: '#8a5fc0', moves: ['pull', 'spiral', 'wall'], ail: 'soaked' },
-  { id: 'yeti', name: 'The Abominable Blowman', speed: 62, r: 64, color: '#e2f4ff', moves: ['wall', 'charge', 'ring', 'mines'], ail: 'cold' },
-  { id: 'phantom', name: 'The Phantom Flusher', speed: 66, r: 58, color: '#b9b4ea', moves: ['blink', 'ring', 'blink', 'aimed'], ail: 'spooked' },
-  { id: 'unicorn', name: 'Princess Sparklebutt', speed: 72, r: 60, color: '#ffd9f0', moves: ['charge', 'spiral', 'mines', 'summon'], ail: 'dizzy' },
-  { id: 'devil', name: 'The Lord of Burn', speed: 64, r: 68, color: '#d63a30', moves: ['mines', 'wall', 'spiral', 'charge'], ail: 'feverish' },
-  { id: 'ufo', name: 'The Mothership', speed: 60, r: 72, color: '#9fb4c8', moves: ['pull', 'blink', 'ring', 'aimed', 'summon'], ail: 'reversed' },
+  { id: 'janitor', name: 'The Night Janitor', quote: 'Who made this mess in here?!', speed: 58, r: 48, color: '#4f7fc0', moves: ['mop', 'charge', 'mop', 'ring'], ail: 'soaked', lines: ['Who made this mess in here?!', 'I JUST mopped that!', 'Not on my shift!'] },
+  { id: 'inspector', name: 'The Health Inspector', quote: 'I am shutting this place down.', speed: 62, r: 48, color: '#e4e6ea', moves: ['aimed', 'summon', 'ring'], ail: 'clogged' },
+  { id: 'plumber', name: 'The Rogue Plumber', quote: 'You are the clog.', speed: 68, r: 54, color: '#d8604c', moves: ['charge', 'aimed', 'charge', 'summon'], ail: 'blocked' },
+  { id: 'throne', name: 'The Porcelain God', quote: 'You dare sit upon me?', speed: 60, r: 72, color: '#f2f3ea', moves: ['ring', 'summon', 'aimed', 'charge', 'spiral'], ail: 'dizzy' },
+  { id: 'coach', name: 'Coach Sweatband', quote: 'Drop and give me number two!', speed: 74, r: 52, color: '#f08a3c', moves: ['charge', 'charge', 'wall'], ail: 'cramps' },
+  { id: 'flylord', name: 'Lord of the Flies', quote: 'Something smells delicious.', speed: 70, r: 56, color: '#5b6b4a', moves: ['summon', 'aimed', 'ring', 'summon'], ail: 'smelly' },
+  { id: 'chef', name: 'Chef Salmonella', quote: 'Table for one. You are the special.', speed: 58, r: 54, color: '#fbfbf5', moves: ['mines', 'aimed', 'wall'], ail: 'feverish' },
+  { id: 'sludge', name: 'The Fatberg', quote: 'You flushed me. I came back.', speed: 44, r: 74, color: '#c9b98a', moves: ['mines', 'pull', 'ring', 'summon'], ail: 'sticky' },
+  { id: 'kraken', name: 'The Loo Kraken', quote: 'The bowl goes deeper than you think.', speed: 54, r: 68, color: '#8a5fc0', moves: ['pull', 'spiral', 'wall'], ail: 'soaked' },
+  { id: 'yeti', name: 'The Abominable Blowman', quote: 'Close the door. You are letting the cold out.', speed: 62, r: 64, color: '#e2f4ff', moves: ['wall', 'charge', 'ring', 'mines'], ail: 'cold' },
+  { id: 'phantom', name: 'The Phantom Flusher', quote: 'Did you hear a flush?', speed: 66, r: 58, color: '#b9b4ea', moves: ['blink', 'ring', 'blink', 'aimed'], ail: 'spooked' },
+  { id: 'unicorn', name: 'Princess Sparklebutt', quote: 'Everyone poops glitter eventually.', speed: 72, r: 60, color: '#ffd9f0', moves: ['charge', 'spiral', 'mines', 'summon'], ail: 'dizzy' },
+  { id: 'devil', name: 'The Lord of Burn', quote: 'You should not have ordered the curry.', speed: 64, r: 68, color: '#d63a30', moves: ['mines', 'wall', 'spiral', 'charge'], ail: 'feverish' },
+  { id: 'ufo', name: 'The Mothership', quote: 'Prepare the specimen for probing.', speed: 60, r: 72, color: '#9fb4c8', moves: ['pull', 'blink', 'ring', 'aimed', 'summon'], ail: 'reversed' },
 ];
 
 // Stages. foes are introduced in order at FOE_TIMES; bosses fill the four slots, last one final.
@@ -272,7 +300,7 @@ export const BOSSES = [
 export const FOE_TIMES = [0, .6, 1.4, 2.3, 3.3, 4.3, 5.4, 6.5, 7.7, 9, 10];
 export const STAGES = [
   { id: 'lab', name: 'Sanitation Lab', icon: 'flask', text: 'No hazards.', mods: {}, floor: ['#6fc3c9', '#63b6bf'], line: '#4a9aa8', accent: '#d8f978', decor: ['flask', 'bottle', 'petri'], foes: ['germ', 'fly', 'soap', 'sponge', 'spritz', 'brush', 'glove', 'blob', 'roomba', 'mask', 'tank'], bosses: ['janitor', 'inspector', 'plumber', 'throne'] },
-  { id: 'office', name: 'Executive Washroom', icon: 'briefcase', text: 'No hazards. Tougher enemies and more coins.', mods: { gold: .4, foeHp: .05 }, floor: ['#c9b48b', '#bda67b'], line: '#9b845c', accent: '#ffe28a', decor: ['plant', 'briefcase', 'roll'], foes: ['germ', 'fly', 'soap', 'sponge', 'spritz', 'bathbomb', 'cupcake', 'roomba', 'mask', 'mop', 'tank'], bosses: ['inspector', 'janitor', 'chef', 'throne'] },
+  { id: 'office', name: 'Executive Washroom', icon: 'briefcase', text: 'No hazards. Tougher enemies and more coins.', mods: { gold: .4, foeHp: .05 }, floor: ['#c9b48b', '#bda67b'], line: '#9b845c', accent: '#ffe28a', decor: ['plant', 'briefcase', 'roll'], foes: ['germ', 'fly', 'soap', 'sponge', 'spritz', 'bathbomb', 'cupcake', 'roomba', 'mask', 'mop', 'tank'], bosses: ['janitor', 'inspector', 'chef', 'throne'] },
   { id: 'locker', name: 'Gym Locker Room', icon: 'foe:dumbbell', text: 'Steam jets burst from the floor.', mods: { speed: .05 }, erupt: 'steam', pattern: 'plank', floor: ['#b98658', '#ad7a4e'], line: '#8b5d38', accent: '#ffb35c', decor: ['basketball', 'shorts', 'soda'], foes: ['sock', 'fly', 'towel', 'soap', 'brush', 'spritz', 'glove', 'sponge', 'dumbbell', 'mop', 'dumbbell'], bosses: ['coach', 'janitor', 'plumber', 'coach'] },
   { id: 'porta', name: 'Festival Porta-Potties', icon: 'tent', text: 'Deep mud slows everyone down.', mods: { spawn: .1, xp: .1 }, patch: 'mud', pattern: 'grass', floor: ['#7fae58', '#76a451'], line: '#628b43', accent: '#ff8dc0', decor: ['tent', 'guitar', 'boot'], foes: ['fly', 'sock', 'rat', 'towel', 'spritz', 'mudling', 'nest', 'glove', 'mudling', 'burger', 'tank'], bosses: ['flylord', 'coach', 'plumber', 'flylord'] },
   { id: 'diner', name: 'Greasy Diner', icon: 'foe:burger', text: 'Grease puddles are fast and very hard to steer on.', mods: { hp: 20, gold: .1, foeSpeed: .03 }, patch: 'grease', pattern: 'checker', floor: ['#f1e8dc', '#d9574f'], line: '#a8403c', accent: '#ffd84f', decor: ['salt', 'fork', 'cheese'], foes: ['rat', 'fly', 'soap', 'sponge', 'fries', 'glove', 'bathbomb', 'burger', 'fries', 'nest', 'burger'], bosses: ['chef', 'flylord', 'inspector', 'chef'] },

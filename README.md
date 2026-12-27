@@ -15,6 +15,8 @@ Serve `dist/` with an HTTP static server. No build step, package install, accoun
 The main game mode is a roguelike horde survival run, opened from the sandbox with "Play Butt Survivors". The sandbox is saved and frozen while you play. It replaces the twelve trials and the duel in the menu; their code is still in `pilot.js`.
 
 - 20 butts, 20 weapons that each evolve, 26 items, 50 deals with a benefit and a drawback, 22 timed buffs, 18 timed debuffs, 14 weapon combos, 10 bathroom events, 32 enemies, 4 elite types, 14 bosses, 12 stages, 20 goals, 6 difficulty settings (stink levels) and 16 permanent upgrades.
+- Every butt moves its own way (`STYLES` in `run-data.mjs`, rules in `Run.travel`, animation in `pose()`).
+- New enemies and bosses get a splash screen the moment they first appear in a run; it can be skipped, or turned off from the pause screen.
 - Each stage has its own enemies, four bosses and hazards (steam, mud, grease, geysers, wind, ice, darkness, lava). Three are open; surviving 5:00 opens the next.
 - No emoji: every icon is drawn in code in `run-art.mjs` (short path strings; the format is described at the top). More characters are in `run-cast.mjs`.
 - Move with WASD, arrows, touch drag or left stick; dash with Space, the button or A. Weapons fire themselves. Win by beating the 12:00 boss, then stop or go endless.

@@ -1,10 +1,10 @@
 // Butt Survivors screens and input. Rules live in run-sim.mjs, drawing in run-view.mjs.
-import { BUTTS, WEAPONS, PASSIVES, DEALS, BOOSTS, AILMENTS, ENEMIES, BOSSES, STAGES, COMBOS, EVENTS, GOALS, PERMS, OPEN_STAGES, UNLOCK_TIME, MAX_HEAT, SLOTS, describe, heatMods, byId } from './run-data.mjs';
+import { BUTTS, WEAPONS, PASSIVES, DEALS, STYLES, AI_TEXT, BOOSTS, AILMENTS, ENEMIES, BOSSES, STAGES, COMBOS, EVENTS, GOALS, PERMS, OPEN_STAGES, UNLOCK_TIME, MAX_HEAT, SLOTS, describe, heatMods, byId } from './run-data.mjs';
 import { Run, xpNeeded } from './run-sim.mjs';
-import { RunView, portrait, foePortrait, pic } from './run-view.mjs';
+import { RunView, portrait, foePortrait, preview, pic } from './run-view.mjs';
 
 const KEY = 'butt-survivors-v1';
-let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0, butt: 'classic', stage: 'lab', heat: 0, reached: {}, cleared: {}, goals: [] };
+let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0, butt: 'classic', stage: 'lab', heat: 0, reached: {}, cleared: {}, goals: [], intros: true };
 try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && typeof x === 'object') save = { ...save, ...x, perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: Array.isArray(x.butts) ? x.butts : [] }; } catch {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 const owned = b => !b.cost || save.butts.includes(b.id);
@@ -44,7 +44,7 @@ function lobby() {
   const b = byId(BUTTS, save.butt) || BUTTS[0], has = owned(b), w = byId(WEAPONS, b.weapon);
   const tabs = [['butts', 'Butts'], ['stages', 'Stages'], ['shop', 'Upgrades'], ['goals', 'Goals'], ['book', 'Guide']].map(([id, n]) => `<button data-tab="${id}" aria-pressed="${tab === id}">${n}</button>`).join('');
   let body = '';
-  if (tab === 'butts') body = `<div class="rs-hero"><canvas id="rsHero" width="320" height="320"></canvas><div><h3>${b.name}</h3><div class="rs-chips">${chips(describe(b.mods))}</div><p class="rs-start">${pic(w.icon)} Starts with <b>${w.name}</b></p></div></div>
+  if (tab === 'butts') body = `<div class="rs-hero"><canvas id="rsHero" width="320" height="320"></canvas><div><h3>${b.name}</h3><div class="rs-chips">${chips(describe(b.mods))}</div><p class="rs-start"><b>${STYLES[b.move].name}.</b> ${STYLES[b.move].text}</p><p class="rs-start">${pic(w.icon)} Starts with <b>${w.name}</b></p></div></div>
     <div class="rs-butts">${BUTTS.map(x => `<button data-butt="${x.id}" aria-pressed="${x === b}" class="${owned(x) ? '' : 'locked'}"><canvas width="160" height="160"></canvas><span>${x.name}</span>${owned(x) ? '' : `<small>${pic('coin')} ${x.cost}</small>`}</button>`).join('')}</div>`;
   if (tab === 'stages') body = `<div class="rs-stages">${STAGES.map((x, i) => { const on = stageOpen(i), extra = describe(x.mods); return `<button data-stage="${x.id}" aria-pressed="${save.stage === x.id}" ${on ? '' : 'disabled'} style="--a:${x.floor[0]};--b:${x.floor[1]};--l:${x.line}"><u>${pic(on ? x.icon : 'lock')}</u><div><b>${x.name}${save.cleared[x.id] !== undefined ? ' ' + pic('star') : ''}</b><small>${on ? x.text : `Survive ${clock(UNLOCK_TIME)} in ${STAGES[i - 1].name}`}</small>${on && extra.length ? `<span class="rs-chips">${chips(extra)}</span>` : ''}${save.reached[x.id] ? `<small>Best ${clock(save.reached[x.id])}</small>` : ''}</div></button>`; }).join('')}</div>
     <div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>`;
@@ -52,7 +52,7 @@ function lobby() {
   if (tab === 'shop') body = `<p>Permanent upgrades. They apply to every run and every butt.</p><div class="rs-shop">${PERMS.map(p => { const n = save.perms[p.id] || 0, full = n >= p.max; return `<button data-perm="${p.id}" ${full || save.coins < price(p) ? 'disabled' : ''}><i>${pic(p.icon)}</i><div><b>${p.name}</b><small>${p.text || describe(p.mods).map(m => m.text).join(', ')}</small><span class="rs-pips">${'●'.repeat(n)}${'○'.repeat(p.max - n)}</span></div><strong>${full ? 'Max' : pic('coin') + ' ' + price(p)}</strong></button>`; }).join('')}</div>`;
   if (tab === 'book') body = book();
   show('lobby', `<div class="rs-top"><h2>Butt Survivors</h2><span class="rs-coins">${pic('coin')} ${save.coins}</span><button data-act="exit">Sandbox</button></div><div class="rs-tabs">${tabs}</div><div class="rs-scroll">${body}</div><div class="rs-foot">${has ? `<button class="go" data-act="start">Start in ${byId(STAGES, save.stage).name}</button>` : `<button class="go" data-act="unlock" ${save.coins < b.cost ? 'disabled' : ''}>Unlock ${b.name} · ${pic('coin')} ${b.cost}</button>`}<small>${runRecord()}</small></div>`, true);
-  if (tab === 'butts') { portrait($('#rsHero'), b, !has); root.querySelectorAll('[data-butt]').forEach((el, i) => portrait(el.querySelector('canvas'), BUTTS[i], !owned(BUTTS[i]))); }
+  if (tab === 'butts') { hero = b; $('#rsHero').classList.toggle('locked', !has); root.querySelectorAll('[data-butt]').forEach((el, i) => portrait(el.querySelector('canvas'), BUTTS[i], !owned(BUTTS[i]))); }
   if (tab === 'book') root.querySelectorAll('[data-foe]').forEach(el => foePortrait(el, byId([...ENEMIES, ...BOSSES], el.dataset.foe)));
 }
 function book() {
@@ -70,7 +70,7 @@ function loadout() {
   const dealt = Object.values(run.dealt).reduce((a, b) => a + b, 0) || 1;
   return `<ul class="rs-book">${run.weapons.map(w => { const d = byId(WEAPONS, w.id), k = w.evo ? d.evo : d, share = Math.round((run.dealt[w.id] || 0) / dealt * 100); return `<li><i>${pic(k.icon)}</i><div><b>${k.name}</b> <small>${w.evo ? 'Evolved' : 'Level ' + w.level}</small><div class="rs-share"><u style="width:${share}%"></u></div><small>${share}% of damage</small></div></li>`; }).join('')}</ul>${run.passives.length ? `<p class="rs-icons">${run.passives.map(p => `<span title="${byId(PASSIVES, p.id).name}">${pic(byId(PASSIVES, p.id).icon)}${p.level}</span>`).join('')}</p>` : ''}${run.combos.length ? `<p>Combos: ${run.combos.map(c => pic(c.icon) + ' ' + c.name).join(', ')}</p>` : ''}${run.deals.length ? `<p>Deals: ${run.deals.map(id => pic(byId(DEALS, id).icon) + ' ' + byId(DEALS, id).name).join(', ')}</p>` : ''}`;
 }
-function pause() { if (!run || run.over || screen) return; show('pause', `<h2>Paused</h2><p>${clock(run.t)} · level ${run.level} · ${run.kills} kills</p>${loadout()}<div class="rs-row"><button class="go" data-act="resume">Resume</button><button data-act="shake">Shake: ${view.shakeOn ? 'on' : 'off'}</button><button data-act="quit">End run</button></div>`); }
+function pause() { if (!run || run.over || screen) return; show('pause', `<h2>Paused</h2><p>${clock(run.t)} · level ${run.level} · ${run.kills} kills</p>${loadout()}<div class="rs-row"><button class="go" data-act="resume">Resume</button><button data-act="shake">Shake: ${view.shakeOn ? 'on' : 'off'}</button><button data-act="intros">Intros: ${save.intros ? 'on' : 'off'}</button><button data-act="quit">End run</button></div>`); }
 function pendingScreen() {
   const p = run.pending;
   if (p.type === 'level') { show('level', `<h2>Level ${run.level}</h2><div class="rs-cards">${p.options.map(cardHtml).join('')}</div><div class="rs-row"><button data-act="reroll" ${run.rerolls ? '' : 'disabled'}>${pic('dice')} Reroll ${run.rerolls}</button><button data-act="banish" ${run.banishes ? '' : 'disabled'}>${pic('nope')} Banish ${run.banishes}</button><button data-act="skip">Skip for ${pic('coin')}</button></div>`); }
@@ -93,9 +93,22 @@ function finish() {
   show('over', `<h2>${run.won ? 'Flushed with success' : 'Wiped out'}</h2><p class="rs-big">${clock(run.t)}</p><p>${pic(run.stage.icon)} ${run.stage.name} · level ${run.level} · ${run.kills} kills · <b>+${pic('coin')} ${n}</b></p>${opened ? `<p class="rs-news">New stage: ${pic(next.icon)} ${next.name}</p>` : ''}${fresh.length ? `<div class="rs-goals">${fresh.map(g => `<p class="rs-news">${pic('flag')} ${g.name} +${pic('coin')} ${g.pay}</p>`).join('')}</div>` : ''}${loadout()}<div class="rs-row"><button class="go" data-act="start">Run again</button><button data-act="lobby">${opened ? 'Pick a stage' : 'Butts and stages'}</button></div>`); if (opened) tab = 'stages';
 }
 
-function start() { run = new Run({ butt: save.butt, stage: save.stage, heat: save.heat, perms: save.perms }); banked = false; paid = counted = 0; fresh = []; run.viewR = view.size(); view.reset(); hide(); $('#rsHud').hidden = false; banner(`${pic(run.stage.icon)} ${run.stage.name}`); drawHud(); }
-function banner(text, ms = 2200) { const b = $('#rsBanner'); b.innerHTML = text; b.hidden = false; bannerUntil = performance.now() + ms; }
+function start() { run = new Run({ butt: save.butt, stage: save.stage, heat: save.heat, perms: save.perms }); banked = false; paid = counted = 0; fresh = []; run.viewR = view.size(); view.reset(); hide(); $('#rsHud').hidden = false; intros = []; pauseNext = false; bannerLock = 0; $('#rsIntro').hidden = true; banner(`${pic(run.stage.icon)} ${run.stage.name}`); drawHud(); }
+function banner(text, ms = 2200, kind = '') { const b = $('#rsBanner'); if (performance.now() < bannerLock && !kind) return; bannerLock = kind ? performance.now() + ms : 0; b.className = kind; b.innerHTML = text; b.hidden = false; bannerUntil = performance.now() + ms; }
 
+let hero = null, bannerLock = 0;
+// ---- Introductions ---------------------------------------------------------
+// New enemies get a short splash, bosses a long one. The run waits, and a tap or Space skips it.
+let intros = [], introEnd = 0, introFrom = 0, pauseNext = false;
+function showIntro(e) {
+  const d = e.def, boss = e.e === 'boss', name = d.name, el = $('#rsIntro'), strip = `<div class="ri-strip"><span>${(boss ? (e.final ? 'FINAL BOSS /// WARNING /// ' : 'WARNING /// BOSS /// ') : 'NEW ENEMY /// ').repeat(boss ? 14 : 26)}</span></div>`, ail = d.ail && byId(AILMENTS, d.ail);
+  screen = 'intro'; introFrom = performance.now(); introEnd = introFrom + (boss ? 3900 : 1900); dashQueued = false;
+  el.className = boss ? 'boss' : ''; el.style.setProperty('--c', d.color);
+  el.innerHTML = `${strip}<div class="ri-mid"><div class="ri-slash"></div><canvas width="560" height="560"></canvas><div class="ri-text"><small>${boss ? (e.final ? 'Final boss' : 'Boss') : 'New enemy'}</small><h2 aria-label="${name}">${name.split(' ').map((w, j, all) => { const at = all.slice(0, j).join(' ').length; return `<span>${[...w].map((l, i) => `<i style="animation-delay:${(boss ? 900 : 260) + (at + i) * (boss ? 45 : 24)}ms">${l}</i>`).join('')}</span>`; }).join(' ')}</h2>${boss ? `<q>${d.quote}</q>` : `<p>${AI_TEXT[d.ai]}${ail ? `. Can cause ${pic(ail.icon)} ${ail.name}` : ''}</p>`}</div></div>${strip}<em>Tap to skip</em>`;
+  foePortrait(el.querySelector('canvas'), d); el.hidden = false; play(boss ? 'alarm' : 'warn', 1, 0);
+}
+function endIntro() { screen = ''; $('#rsIntro').hidden = true; last = 0; if (pauseNext) { pauseNext = false; pause(); } }
+function skipIntro() { if (screen === 'intro' && performance.now() - introFrom > 350) endIntro(); }
 let banishing = false;
 function click(e) {
   const el = e.target.closest('button'); if (!el || !root.contains(el)) return; const d = el.dataset;
@@ -109,7 +122,7 @@ function click(e) {
   const act = { start, exit, lobby() { run = null; $('#rsHud').hidden = true; lobby(); }, pause, resume: hide, quit: () => finish(),
     unlock() { const b = byId(BUTTS, save.butt); if (save.coins < b.cost || owned(b)) return; save.coins -= b.cost; save.butts.push(b.id); persist(); play('win'); lobby(); },
     reroll() { run.reroll(); pendingScreen(); }, banish() { banishing = !banishing; $('#rsPanel').classList.toggle('banishing', banishing); el.innerHTML = banishing ? 'Pick one to remove' : `${pic('nope')} Banish ${run.banishes}`; },
-    skip() { banishing = false; run.skip(); hide(); }, take() { run.close(); hide(); }, endless() { run.continueEndless(); hide(); }, shake() { view.shakeOn = !view.shakeOn; el.textContent = `Shake: ${view.shakeOn ? 'on' : 'off'}`; } }[d.act];
+    skip() { banishing = false; run.skip(); hide(); }, take() { run.close(); hide(); }, endless() { run.continueEndless(); hide(); }, shake() { view.shakeOn = !view.shakeOn; el.textContent = `Shake: ${view.shakeOn ? 'on' : 'off'}`; }, intros() { save.intros = !save.intros; persist(); el.textContent = `Intros: ${save.intros ? 'on' : 'off'}`; } }[d.act];
   act?.();
 }
 
@@ -132,7 +145,7 @@ function input() {
 }
 function gamepad() {
   const pad = navigator.getGamepads?.()?.find(Boolean); if (!pad) return; const hit = i => pad.buttons[i]?.pressed && !padWas[i];
-  if (hit(0)) { if (!screen) dashQueued = true; else { const el = root.querySelector('.rs-focus') || $('#rsPanel .go') || $('#rsPanel [data-pick]'); el?.click(); } }
+  if (hit(0)) { if (screen === 'intro') skipIntro(); else if (!screen) dashQueued = true; else { const el = root.querySelector('.rs-focus') || $('#rsPanel .go') || $('#rsPanel [data-pick]'); el?.click(); } }
   if (hit(9)) screen === 'pause' ? hide() : pause();
   if (screen && (hit(12) || hit(13) || hit(14) || hit(15))) { const all = [...$('#rsPanel').querySelectorAll('button:not(:disabled)')], now = all.findIndex(b => b.classList.contains('rs-focus')), next = all[(now + (hit(13) || hit(15) ? 1 : -1) + all.length) % all.length]; all[now]?.classList.remove('rs-focus'); next?.classList.add('rs-focus'); next?.scrollIntoView({ block: 'nearest' }); }
   padWas = pad.buttons.map(b => b.pressed);
@@ -142,29 +155,34 @@ function events() {
     view.event(e, run);
     if (e.e === 'kill') play('wet', .22, 130); if (e.e === 'ouch') play('slap', .8); if (e.e === 'level') play('win', .5, 400); if (e.e === 'dash') play('wet', .8); if (e.e === 'clap') play('slap', .5, 300);
     if (e.e === 'take' && e.kind === 'gem') play('boing', .12, 110); if (e.e === 'take' && e.kind !== 'gem') play('boing', .6);
-    if (e.e === 'boss') { banner(`${e.name} has arrived`, 3500); play('impact', 1); } if (e.e === 'bossdown') banner(`${e.name} defeated`, 3000); if (e.e === 'banner') banner(e.text);
+    if (e.e === 'kicked') { banner("You're getting your ass kicked!", 2600, 'kick'); play('slap', 1, 0); }
+    if (e.e === 'meet' && save.intros) intros.push(e);
+    if (e.e === 'boss') { if (save.intros) intros.unshift(e); else { banner(`${e.name}: "${e.def.quote}"`, 3500); play('alarm', 1, 0); } } if (e.e === 'bossdown') banner(`${e.name} defeated`, 3000); if (e.e === 'banner') banner(e.text);
     if (e.e === 'event') banner(`${pic(e.def.icon)} ${e.def.name}: ${describe(e.def.mods).map(m => m.text).join(', ')}`, 3200); if (e.e === 'combo') { banner(`Combo! ${pic(e.def.icon)} ${e.def.name}: ${describe(e.def.mods).map(m => m.text).join(', ')}`, 3200); play('win', .6); }
     if (e.e === 'boost') banner(`${pic(e.def.icon)} ${e.def.name}: ${effectLines(e.def).map(m => m.text).join(', ')}`); if (e.e === 'ail') banner(`${pic(e.def.icon)} ${e.def.name}: ${effectLines(e.def).map(m => m.text).join(', ')}`); if (e.e === 'revive') banner('Back from the bowl!', 2600);
   }
   run.events.length = 0;
 }
 function frame(now) {
-  if (!open) return; requestAnimationFrame(frame); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (!run) return;
+  if (!open) return; requestAnimationFrame(frame); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby' && tab === 'butts' && hero) preview($('#rsHero'), hero, now / 1000); if (!run) return;
   if (!screen) {
     const move = input(); let left = dt; while (left > 1e-4 && !run.pending && !run.over) { const step = Math.min(1 / 60, left); run.update(step, move); move.dash = false; left -= step; }
     events(); hud += dt; if (hud > .1) { hud = 0; drawHud(); }
     if (run.over) { drawHud(); play('impact'); finish(); } else if (run.pending) { drawHud(); banishing = false; pendingScreen(); }
   }
   if (now > bannerUntil) $('#rsBanner').hidden = true;
+  if (screen === 'intro' && now > introEnd) endIntro();
+  if (!screen && !run.pending && !run.over && intros.length) showIntro(intros.shift());
   if (screen !== 'lobby') view.draw(run, screen ? 0 : dt);
 }
 
 // ---- Setup -----------------------------------------------------------------
 function build() {
   root = document.createElement('section'); root.id = 'run'; root.setAttribute('aria-label', 'Butt Survivors');
-  root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsBoss" hidden><b></b><div><i></i></div></div><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsPanel" tabindex="-1" hidden><div id="rsBody"></div></div>`;
+  root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsBoss" hidden><b></b><div><i></i></div></div><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsIntro" role="alert" hidden></div><div id="rsPanel" tabindex="-1" hidden><div id="rsBody"></div></div>`;
   document.body.append(root); view = new RunView($('#rsCanvas')); root.addEventListener('click', click);
   new ResizeObserver(() => { if (!open) return; const r = view.size(); if (run) run.viewR = r; }).observe(root);
+  $('#rsIntro').addEventListener('pointerdown', skipIntro);
   const cv = $('#rsCanvas'), pad = $('#rsStick');
   cv.addEventListener('pointerdown', e => { if (screen || stick.id !== null) return; stick.id = e.pointerId; cv.setPointerCapture(e.pointerId); const r = root.getBoundingClientRect(); stick.ox = e.clientX; stick.oy = e.clientY; pad.hidden = false; pad.style.left = e.clientX - r.left + 'px'; pad.style.top = e.clientY - r.top + 'px'; pad.firstChild.style.transform = ''; e.preventDefault(); });
   cv.addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; const dx = e.clientX - stick.ox, dy = e.clientY - stick.oy, l = Math.hypot(dx, dy), k = Math.min(1, l / 46); stick.x = l > 6 ? dx / l * k : 0; stick.y = l > 6 ? dy / l * k : 0; pad.firstChild.style.transform = `translate(${stick.x * 46}px,${stick.y * 46}px)`; });
@@ -174,12 +192,13 @@ function build() {
   // Capture phase: the sandbox underneath must not hear the keyboard during a run.
   addEventListener('keydown', e => {
     if (!open) return; e.stopImmediatePropagation(); if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (screen === 'intro') { if (['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) skipIntro(); } else keys.add(e.code); return; }
     if (!screen) { if (e.code === 'Space' || e.code === 'ShiftLeft') { if (!e.repeat) dashQueued = true; } else if (e.code === 'Escape' || e.code === 'KeyP') pause(); else keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); return; }
     if (/^[1-4]$/.test(e.key)) root.querySelector(`button[data-pick="${e.key - 1}"]`)?.click();
     else if ((e.code === 'Escape' || e.code === 'KeyP') && screen === 'pause' && !e.repeat) hide();
   }, true);
   addEventListener('keyup', e => { keys.delete(e.code); if (open) e.stopImmediatePropagation(); }, true);
-  addEventListener('blur', () => { keys.clear(); if (open) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && open) pause(); });
+  addEventListener('blur', () => { keys.clear(); if (open && screen === 'intro') pauseNext = true; else if (open) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && open) { if (screen === 'intro') pauseNext = true; else pause(); } });
   addEventListener('pagehide', () => { if (open && run && !run.over && run.t > 20 && screen !== 'over') bank(); });
 }
 function exit() { open = false; run = null; root.hidden = true; onExit?.(); }
