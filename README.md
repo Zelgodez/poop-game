@@ -11,8 +11,16 @@ A self-contained browser physics comedy game. The original stretch toy remains a
 ## Run
 Serve `dist/` with an HTTP static server. No build step, package install, account, or remote game service is required. Google Fonts are optional; local fallback fonts work if unavailable.
 
+## Butt Survivors
+The main game mode is a roguelike horde survival run, opened from the sandbox with "Play Butt Survivors". The sandbox is saved and frozen while you play. It replaces the twelve trials and the duel in the menu; their code is still in `pilot.js`.
+
+- 14 butts, 14 weapons that each evolve, 20 items, 32 deals with a benefit and a drawback, 13 timed buffs, 10 timed debuffs, 12 enemies, 4 elite types, 4 bosses, 3 stages, 6 difficulty settings (stink levels) and 12 permanent upgrades.
+- Move with WASD, arrows, touch drag or left stick; dash with Space, the button or A. Weapons fire themselves. Win by beating the 12:00 boss, then stop or go endless.
+- `run-data.mjs` holds all content, `run-sim.mjs` the rules (no DOM), `run-view.mjs` the drawing, `run.mjs` the screens and input.
+- Coins, unlocks and records are stored in the browser under `butt-survivors-v1`.
+
 ## Content
-- Twelve selectable trials across sanitation lab, executive washroom, and orbital lavatory.
+- (Not in the menu) Twelve selectable trials across sanitation lab, executive washroom, and orbital lavatory.
 - Landing, target delivery, prop destruction, timed cleanup, noise masking, and combined objectives.
 - Regular, hard, pellet, snake, diarrhea, cartoon red-streaked, corn, and rainbow stool.
 - Directional exhaust and recoil; adjustable duration, power, and elasticity.
@@ -21,12 +29,13 @@ Serve `dist/` with an HTTP static server. No build step, package install, accoun
 - Green gas clouds, impact splashes and cel-shaded cartoon body.
 - Destructible props, tank bursts, slippery stains, connected snake segments, and persistent debris.
 - Eight-second recorded-state slow-motion replay; incident photo export.
-- Local hot-seat duel, medals, field records, keyboard/touch/mouse and gamepad bindings.
+- (Not in the menu) Local hot-seat duel and medals; field records, keyboard/touch/mouse and gamepad bindings.
 - Volume, anatomy, red-streaked stool, and camera-shake settings.
 
 ## Checks
 `node tests/physics.test.mjs`
 `node tests/game.test.mjs`
+`node tests/run.test.mjs`
 
 The integration test runs the game logic against DOM/audio/renderer stubs. It checks all eight payload emissions, storage restoration and cleanup, anchored behavior, waiting for input, directional recoil, an actual first-trial landing trajectory, and all twelve completion predicates. Browser checks cover startup, controls, deposits, replay, and trial switching. Physical controller hardware and Steam Deck are not verified.
 
