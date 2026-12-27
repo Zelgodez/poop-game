@@ -6,6 +6,7 @@ let master, audio,muted=false,started=false,count=0,mode='stretch',rubber=.7,hel
 // anatomy is always derived from the same flesh tones that are on screen.
 const LAB_TONE=['#eeb494','#d99679','#8f5540'];
 const nodes=Array.from({length:8},()=>({p:[0,0,0],d:[0,0,0],v:[0,0,0],active:false}));
+for(const e of ['pointerup','touchend','click','keydown'])addEventListener(e,()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}if(audio&&audio.state!=='running')audio.resume();},true);
 function unlock(){started=true;$('boot').classList.add('hidden');try{audio ||= new(window.AudioContext||window.webkitAudioContext)();audio.resume();if(!master){master=audio.createGain();master.connect(audio.destination);}master.gain.value=muted?0:1;}catch(e){$('toast').textContent='Audio unavailable in this browser.';}}
 const playing=new Set();
 function sound(kind,power=1,seconds){
