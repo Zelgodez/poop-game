@@ -6,6 +6,7 @@ import { Run } from '../dist/run-sim.mjs';
 import { SUPERS, superReady, RUSH_LENGTH } from '../dist/run-powers.mjs';
 import { TUNES, bars, Music } from '../dist/run-music.mjs';
 import { SCORES } from '../dist/run-sounds.mjs';
+import { settle, redeem, POOPONDS } from '../dist/run-rules.mjs';
 import { hasIcon } from '../dist/run-art.mjs';
 import { readFileSync } from 'node:fs';
 const seeded = s => () => ((s = Math.imul(s, 1664525) + 1013904223 | 0) >>> 0) / 4294967296;
@@ -20,7 +21,7 @@ for (const s of L.SECRETS) assert(s.bio.length > 40 && s.hint && s.quote, s.id);
 assert.equal(new Set(foes.map(x => x.id)).size, foes.length, 'no two enemies share an id');
 for (const b of D.BUTTS) { assert(b.sup?.name && b.sup.text && hasIcon(b.sup.icon), b.id); assert(SUPERS[b.id] && SCORES[b.id], `${b.id} super`); }
 assert.equal(new Set(D.BUTTS.map(b => b.sup.name)).size, D.BUTTS.length, 'every super is its own');
-const extras = readFileSync(new URL('../dist/run-extras.mjs', import.meta.url), 'utf8');
+const extras = ['run-extras', 'run-cast2'].map(f => readFileSync(new URL(`../dist/${f}.mjs`, import.meta.url), 'utf8')).join('');
 for (const s of D.STAGES) { assert(L.PROPS[s.id] && SCORES[L.PROPS[s.id].id], `${s.id} object`); assert.equal(L.SECRETS.filter(x => x.stage === s.id).length, 1, `${s.id} secret`); assert(TUNES[s.id], `${s.id} tune`); }
 for (const o of L.OUTFITS) { assert(extras.includes(o.id), `${o.id} is drawn`); assert(o.cost || foes.some(f => f.id === o.boss), `${o.id} can be earned`); }
 for (const s of L.SECRETS) { assert(extras.includes(s.id), `${s.id} is drawn`); assert(L.OUTFITS.some(o => o.boss === s.id), `${s.id} leaves an outfit`); }
@@ -34,6 +35,16 @@ for (const b of D.BUTTS) { const r = make({ butt: b.id }); crowd(r, 70); r.charg
   const hp = () => r.enemies.reduce((a, e) => a + Math.max(0, e.hp), 0), k = r.kills, h = hp(); r.update(1 / 60, { x: 1, y: 0, super: true }); assert(r.charge < 1, b.id); step(r, 9, () => ({ x: 1, y: 0 })); assert(r.kills - k > 8 || hp() < h * .6, `${b.id} super does something (${r.kills - k})`); assert(!r.sup, `${b.id} super ends`); }
 // Stage objects.
 for (const s of D.STAGES) { const r = make({ stage: s.id }); r.t = 300; r.bossIndex = 2; crowd(r); r.p.vx = 100; const hp = () => r.enemies.reduce((a, e) => a + Math.max(0, e.hp), 0), k = hp(); r.props.push({ x: 30, y: 0, def: L.PROPS[s.id], age: 1, seed: 1 }); step(r, 5); assert(r.tally.props === 1 && hp() < k * .97, `${s.id}: ${L.PROPS[s.id].id}`); }
+// House rules. The dice: every total does what it does at a real table.
+{ const at = (a, b, point = 0) => { const r = make({ stage: 'craps' }); r.table = { at: 1e9, point }; const out = settle(r, a, b); return [out, r.table.point, r]; };
+  for (let a = 1; a < 7; a++) for (let b = 1; b < 7; b++) { const n = a + b, [out, p] = at(a, b); assert.equal(out, n === 7 || n === 11 ? 'natural' : [2, 3, 12].includes(n) ? 'craps' : 'point'); assert.equal(p, out === 'point' ? n : 0); }
+  const won = at(4, 2, 6); assert(won[0] === 'made' && won[1] === 0 && won[2].tally.points === 1 && won[2].drops.length > 10); const lost = at(3, 4, 6); assert(lost[0] === 'out' && lost[1] === 0 && lost[2].enemies.length >= 10); assert.deepEqual(at(5, 5, 6).slice(0, 2), ['again', 6]);
+  const r = make({ stage: 'craps' }); r.weapons = []; let n = 0; r.update(1 / 60, {}); const e = step(r, 60); assert(e.rule >= 3, 'the table keeps rolling'); }
+{ const r = make({ stage: 'pool' }); r.t = 51; crowd(r, 30); step(r, 4); assert(r.enemies.filter(e => e.fear > 0).length >= 25, 'adult swim clears the pool'); assert(r.p.hp > 0); const w = r.tally.water; const q = D.patchIn(r.stage, ...[...Array(400)].map((_, i) => [i % 20 - 10, Math.floor(i / 20) - 10]).find(c => D.patchIn(r.stage, ...c))); r.p.x = q.x; r.p.y = q.y; step(r, 1); assert(r.tally.water > w + .8, 'water counts'); }
+{ const r = make({ stage: 'store' }); crowd(r, 40); r.t = 60; for (const e of r.enemies.slice(0, 5)) r.kill(e); assert.equal(r.drops.filter(d => d.kind === 'poopond').length, 1, 'one Poopond at a time'); assert.equal(new Set(POOPONDS.map(p => p.id)).size, POOPONDS.length);
+  for (const d of POOPONDS) { r.drops = r.drops.filter(x => x.kind !== 'poopond'); r.poopondAt = 1e9; r.p.hp = 10; r.events.length = 0; redeem(r, d); assert(r.events.some(e => e.e === 'banner' && e.text.includes(d.name)), d.id); assert(hasIcon(d.icon)); step(r, 2); } assert.equal(r.tally.pooponds, POOPONDS.length); }
+for (const id of ['rattle', 'cash', 'sevenout', 'whistle', 'scan']) assert(SCORES[id], id);
+for (const s of D.STAGES) if (s.after) assert(D.STAGES.findIndex(x => x.id === s.after) < D.STAGES.indexOf(s), `${s.id} opens after an earlier stage`);
 // Secret bosses: arrive with their own splash, leave a chest and a trophy.
 for (const d of L.SECRETS) { const r = make({ stage: d.stage }); r.t = 200; r.bossIndex = 1; r.secretOn = true; r.weapons = []; let e; for (let i = 0; i < 30 && !e; i++) { step(r, .5); e = r.enemies.find(e => e.secret); } assert(e, d.id); assert.equal(e.def.id, d.id); step(r, 12); r.kill(e); assert.equal(r.tally.secret, d.id); step(r, .5); assert(r.drops.some(x => x.kind === 'jackpot') || r.tally.secret, d.id); }
 assert(new Run({ perms: { trophies: 5 } }).s.might > new Run({}).s.might, 'trophies make you stronger');

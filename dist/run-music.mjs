@@ -28,12 +28,18 @@ export const TUNES = {
   // Greasy rockabilly.
   diner: { bpm: 152, root: 52, scale: 'mixo', swing: .2, lead: 'twang', comp: 'piano', bass: 'round', chords: [1, 1, 4, 1], chordsB: [5, 4, 1, 5], groove: 'swing',
     A: '1.3.5.6.|7.6.5.3.|4.6.8.6.|5.3.1---', B: '5-5.7.5.|4-4.6.4.|1.3.5.6.|7---5---', X: '1.1.4.3.|1.1.6.5.|1.1.4.3.|7-5-2---' },
+  // The store radio, on the same tape since 1984.
+  store: { vol: .8, bpm: 118, root: 48, scale: 'major', lead: 'organ', comp: 'uke', bass: 'round', chords: [1, 6, 4, 5], chordsB: [2, 5, 3, 6], groove: 'bossa',
+    A: '3-.5.3.1|8-.6.5--|6-.4.6.8|7-.5.2--', B: '4.4.6-4-|5.7.9-7-|5.5.7-5-|6.8.6---', X: '1.1.5.1.|4.3.1---|1.1.6.5.|7.5.2.5.' },
   // Something is dripping, and it has rhythm.
   sewer: { vol: 0.85, bpm: 94, root: 45, scale: 'minor', lead: 'reed', comp: 'dub', bass: 'sub', chords: [1, 1, 6, 5], chordsB: [4, 1, 6, 5], groove: 'dub',
     A: '1--.3--.|2-1-g---|1--.6--.|4-3-2---', B: '8--.7--.|5-4-3---|6--.8--.|4-2-5---', X: '1.1.2.1.|3.2.1---|1.1.6.4.|3-2-g---' },
   // Surf music from a radio with sand in it.
   beach: { bpm: 136, root: 47, scale: 'major', lead: 'steel', comp: 'uke', bass: 'round', chords: [1, 4, 5, 1], chordsB: [6, 4, 1, 5], groove: 'calypso',
     A: '3.5.5.6.|5.3-1---|4.5.6.5.|3-2-1---', B: '8.8.6.8.|6.5-4---|5.5.3.5.|4-2-5---', X: '1.1.1.2.|3.2.1.g.|1.1.1.5.|4.3.2---' },
+  // Surf guitar, wet towel.
+  pool: { bpm: 148, root: 52, scale: 'mixo', lead: 'twang', comp: 'organ', bass: 'round', chords: [1, 7, 4, 1], chordsB: [4, 1, 7, 5], groove: 'pop',
+    A: '1.1.3.5.|7.5.4.2.|4.4.6.8.|5.3.1---', B: '8.8.6.4.|5.5.3.1.|7.7.9.7.|5-6-7---', X: '1.1.1.2.|3.2.1.e.|1.1.1.4.|5.4.2---' },
   // A music box somebody left out in the snow. Three beats to the bar.
   frozen: { bpm: 126, beats: 3, root: 50, scale: 'dorian', lead: 'box', comp: 'choir', bass: 'round', chords: [1, 4, 1, 5], chordsB: [6, 3, 4, 5], groove: 'waltz',
     A: '5-3-1-|6-4---|5-3-8-|7-5---', B: '8-7-6-|7-5-3-|6-5-4-|5-----', X: '1-1-3-|5---4-|1-1-3-|5---7-' },
@@ -43,6 +49,9 @@ export const TUNES = {
   // Too much sugar.
   candy: { bpm: 160, root: 55, scale: 'major', lead: 'chip', comp: 'chiparp', bass: 'round', chords: [1, 5, 6, 4], chordsB: [4, 5, 3, 6], groove: 'pop',
     A: '3.3.5.8.|7.5.5---|6.6.8.6.|5.3.4---', B: '8.9.8.6.|7.5-7---|5.6.7.5.|6---8---', X: '1.1.3.1.|5.4.3.2.|1.1.3.5.|9.7.5---' },
+  // Small hours at the hot table. The band is paid in chips.
+  craps: { bpm: 140, root: 46, scale: 'dorian', swing: .2, lead: 'brass', comp: 'piano', bass: 'round', chords: [1, 4, 1, 5], chordsB: [4, 1, 2, 5], groove: 'swing',
+    A: '1.3.5-7.|6.4.1---|5.5.3.1.|2-4-5---', B: '8.8.6.4.|5.7.5.3.|4.6.4.2.|5-7-9---', X: '1.1.3.1.|4.3.1---|1.1.5.3.|7.6.5---' },
   // Slow lights, very far from the nearest plumber.
   space: { vol: 0.82, bpm: 108, root: 50, scale: 'lydian', lead: 'theremin', comp: 'arp', bass: 'sub', chords: [1, 2, 6, 5], chordsB: [4, 1, 2, 3], groove: 'float',
     A: '5---8---|7--64---|5---9---|9--7----', B: '3-4-6---|2-3-5---|6-7-9---|5---7---', X: '1.1.1.4.|3.2.1---|1.1.1.7.|7.5.2---' },

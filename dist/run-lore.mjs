@@ -15,6 +15,9 @@ export const SECRETS = [
   { id: 'tooth', stage: 'candy', name: 'The Tooth Fairy', quote: 'That will be all of them.', speed: 76, r: 54, color: '#bff0e6', moves: ['blink', 'spiral', 'charge', 'rain'], ail: 'cramps', rain: 'fangs', hint: 'She respects good care. Go 75 seconds without a scratch.', test: r => r.t - r.tally.lastHit >= 75, bio: 'Used to leave a coin. Then she read the contract again. Owns four million teeth and one enormous necklace.' },
   { id: 'hal', stage: 'space', name: 'H.A.L. Two-Ply', quote: 'I am sorry, I cannot flush that.', speed: 54, r: 60, color: '#d94a4a', moves: ['cross', 'aimed', 'pull', 'spiral'], ail: 'reversed', hint: 'Someone keeps leaving the airlock open. Go and look inside.', test: r => r.tally.airlock > 0, bio: 'Runs the only toilet for two hundred million miles. Has heard everything, and logs it.' },
   { id: 'nana', stage: 'hell', name: 'Nana Beelzebub', quote: 'You look thin. Sit.', speed: 58, r: 56, color: '#8e5fb5', moves: ['rain', 'charge', 'mines', 'ring'], ail: 'swollen', rain: 'chili', hint: 'Burn yourself on the lava six times. Somebody will fuss.', test: r => r.tally.lava >= 6, bio: 'The Lord of Burn\'s grandmother. He is terrified of her. She makes a chili that is illegal in nine circles.' },
+  { id: 'house', stage: 'craps', words: true, name: 'The House', quote: 'I always win.', speed: 46, r: 72, color: '#5b2a86', moves: ['wall', 'rain', 'cross', 'summon', 'pull'], ail: 'broke', rain: 'chip', hint: 'Make your point twice. Somebody upstairs will want a word.', test: r => r.tally.points >= 2, bio: 'Has won every night since 1931. There are no clocks and no windows inside, and nobody has ever found the restroom.' },
+  { id: 'warmspot', stage: 'pool', name: 'The Warm Spot', quote: 'It was like this when you got in.', speed: 62, r: 62, color: '#f2d84a', moves: ['pull', 'mines', 'blink', 'spiral'], ail: 'soaked', hint: 'Stay in the water for 40 seconds in all. It gets warmer.', test: r => r.tally.water >= 40, bio: 'Everybody has swum through it. Nobody has ever said where it came from. It is always near the shallow end, and always near you.' },
+  { id: 'rotisserie', stage: 'store', name: 'The Last Rotisserie Chicken', quote: 'I have been turning since Tuesday.', speed: 66, r: 58, color: '#c9762c', moves: ['spiral', 'charge', 'ring', 'rain'], ail: 'feverish', rain: 'flame', hint: 'Real savers redeem 10 Pooponds. The hot case is watching.', test: r => r.tally.pooponds >= 10, bio: 'Four ninety-nine, every day, for thirty years. Has watched ten thousand friends go home in a plastic dome. Not today.' },
 ];
 
 // The 9:00 boss on these stages brings somebody they cannot stand. [first, second, opening line, reply, last one standing]
@@ -22,6 +25,8 @@ export const RIVALS = {
   beach: ['teal', 'janitor', 'Nice floor. Shame about the tire marks.', 'I JUST MOPPED THAT!', 'Quiet boardwalk now.'],
   office: ['chef', 'inspector', 'He gave me one star!', 'The star was a mistake.', 'Case closed.'],
   sewer: ['plumber', 'sludge', 'Twenty years I chased you.', 'You smell like bleach. Rude.', 'What do I do now?'],
+  store: ['queen', 'manager', 'It says free on ALL of them!', 'It says 2009 on all of them.', 'Store policy.'],
+  pool: ['lifeguard', 'teal', 'No trikes on the deck!', 'Then why is it so flat, sweetheart?', 'Pool is closed.'],
   frozen: ['yeti', 'coach', 'No shorts in my house.', 'It is never too cold for shorts!', 'Walk it off.'],
   candy: ['unicorn', 'devil', 'You burned my glitter!', 'It was an improvement.', 'Mine. All of it.'],
   space: ['ufo', 'kraken', 'Specimen has too many arms.', 'You have none.', 'Signal lost.'],
@@ -40,6 +45,9 @@ export const PROPS = {
   frozen: { id: 'snowball', name: 'Loose snowball', text: 'Rolls, grows, then bursts and freezes everything.' },
   haunted: { id: 'organ', name: 'Haunted organ', text: 'Each chord is worse than the last.' },
   candy: { id: 'gumball', name: 'Gumball machine', text: 'Bursts and sprays gumballs, with a few snacks.' },
+  store: { id: 'carts', name: 'Row of carts', text: 'Give it a shove and the whole train circles you.' },
+  pool: { id: 'board', name: 'Diving board', text: 'Three belly flops land on the crowd.' },
+  craps: { id: 'roulette', name: 'Roulette wheel', text: 'Spins, drags enemies in and flings the ball around.' },
   space: { id: 'airlock', name: 'Airlock', text: 'Opens and sucks everything out into space.' },
   hell: { id: 'bell', name: 'Hell\'s bell', text: 'Rings out in circles of fire.' },
 };
@@ -86,6 +94,13 @@ export const OUTFITS = [
   { id: 'spout', name: 'Whale Spout', slot: 'hat', boss: 'whale' }, { id: 'scoop', name: 'Double Scoop', slot: 'hat', boss: 'icecream' },
   { id: 'mirror', name: 'Mirror Frame', slot: 'wear', boss: 'larry' }, { id: 'necklace', name: 'Tooth Necklace', slot: 'wear', boss: 'tooth' },
   { id: 'eye', name: 'Watchful Eye', slot: 'wear', boss: 'hal' }, { id: 'curlers', name: 'Nana\'s Curlers', slot: 'hat', boss: 'nana' },
+  { id: 'goldchain', name: 'Pit Boss Chain', slot: 'wear', boss: 'pitboss' }, { id: 'clover', name: 'Wilted Clover', slot: 'hat', boss: 'ladyluck' },
+  { id: 'fuzzydice', name: 'Fuzzy Dice', slot: 'wear', boss: 'hardeight' }, { id: 'loghat', name: 'The Little One', slot: 'hat', boss: 'bigone' },
+  { id: 'visor', name: 'Dealer\'s Visor', slot: 'hat', boss: 'house' }, { id: 'whistlecord', name: 'Lifeguard Whistle', slot: 'wear', boss: 'lifeguard' },
+  { id: 'swimcap', name: 'Carl\'s Swim Cap', slot: 'hat', boss: 'carl' }, { id: 'hairclog', name: 'Hair From the Filter', slot: 'hat', boss: 'filter' },
+  { id: 'snorkelset', name: 'Mask and Snorkel', slot: 'wear', boss: 'warmspot' }, { id: 'cleaver', name: 'Cleaver, Stuck', slot: 'hat', boss: 'butcher' },
+  { id: 'poopcrown', name: 'Poopond Crown', slot: 'hat', boss: 'queen' }, { id: 'nametag', name: 'Name Tag', slot: 'wear', boss: 'manager' },
+  { id: 'receipt', name: 'Very Long Receipt', slot: 'wear', boss: 'checkout' }, { id: 'chickenhat', name: 'Chicken Hat', slot: 'hat', boss: 'rotisserie' },
 ];
 
 // Guide entries for everyone else.
@@ -104,6 +119,17 @@ export const BIOS = {
   unicorn: 'Heir to the Powder Room and star of six cartoons. The glitter is real. Do not ask where it comes from.',
   devil: 'Runs the hottest kitchen under the earth. Everything is mild, he says. Everything.',
   ufo: 'Came eleven light years to study us and landed in a car park. Has eight thousand samples and no conclusions.',
+  pitboss: 'Watches forty tables, two exits and you. Has not blinked since the grand opening.',
+  ladyluck: 'Blew on a gambler\'s dice once. He lost a boat. Now people pay her to stand further away.',
+  hardeight: 'Two fours who met on a table in Reno and refuse to be rolled separately.',
+  bigone: 'Weeks in the making. High rollers whisper about it, plumbers have quit over it. The one everybody hopes for at a craps table, and nobody hopes to follow.',
+  lifeguard: 'Has blown the same whistle for eleven summers and never once got wet. Nobody has asked if he can swim.',
+  carl: 'Three-time county champion in displacement. The pool is refilled after every dive.',
+  filter: 'Under the deep end since the pool opened. Has swallowed nine thousand band-aids, a wig and somebody\'s wedding ring.',
+  butcher: 'You take a number. The number is always two. He does not explain the sausages.',
+  queen: 'Left this store with four carts of cat food and eleven dollars in change. She has no cat.',
+  manager: 'Has been summoned 6,000 times and has never been wrong or sorry. Lives in the little office above the freezers.',
+  checkout: 'Replaced nine cashiers and learned all of their complaints. Knows that you typed in "onions".',
   germ: 'Harmless alone. Never alone.', fly: 'Has been to your lunch.', soap: 'Dropped once. Never picked up.', sponge: 'Remembers every dish. Leaves in two pieces.',
   spritz: 'Kills 99.9 percent of germs. You are the rest.', brush: 'Has seen things no brush should see.', glove: 'One of a pair. The other one quit.', blob: 'Nobody spilled it. It arrived.',
   roomba: 'Escaped in March. Has learned stairs.', mask: 'Enforces a rule he will not explain.', tank: 'Full since Tuesday, and proud.', bathbomb: 'Lavender, chamomile and gunpowder.',
@@ -111,6 +137,12 @@ export const BIOS = {
   dumbbell: 'Has skipped every leg day.', rat: 'Pays no rent and wants repairs.', mudling: 'Came home on a boot and liked it.', nest: 'A family home for four thousand.',
   burger: 'Five second rule, eleven days ago.', fries: 'They were yours. You dropped them.', gator: 'Bought as a baby, flushed as a teenager.', flipflop: 'Lost its other half in the surf.',
   crab: 'Walks sideways out of every argument.', gull: 'Ate a wedding cake. Whole.', flake: 'Unique, and will not shut up about it.', snowman: 'Do not ask why he is yellow.',
+  die: 'Always lands on trouble.', chip: 'Worth five dollars and acts like a thousand.', card: 'Up somebody\'s sleeve until a minute ago.', snakeeyes: 'A pair of ones with a very long neck.',
+  stickman: 'Pushes the dice back to you. Would rather push you.', boxcar: 'Double six, and off the rails.', slot: 'Took your coins with one arm. Wants the rest.',
+  armband: 'Its twin floated off in July.', bandage: 'Was on somebody. Now it is on everybody.', meanduck: 'Has been squeezed too many times.', candybar: 'Everybody out of the pool. Now.',
+  noodle: 'Soft, bendy and completely out of control.', snorkel: 'Never comes up. Nobody knows what he is looking for.', flamingo: 'Inflated by mouth, and it shows in the attitude.',
+  expired: 'Was worth 40 cents off in 2009.', egg: 'The one you should have checked before leaving the store.', banana: 'Seventeen lawsuits and counting.', beans: 'Dented, half price and ready to blow.',
+  pricegun: 'Marks everything down. Including you.', cart: 'One bad wheel, and it steers with that one.', lobster: 'Got the rubber bands off last night.', baguette: 'Baked on Monday. Load-bearing by Thursday.',
   ghost: 'Forgot why it is haunting the place. Kept going.', gummy: 'Stuck to the seat since 2009.', alien: 'Here on a work visa.', imp: 'An intern, technically.', roach: 'Won the lottery. Trusts nobody.',
 };
 
@@ -118,6 +150,7 @@ export const BIOS = {
 const pick = (list, r) => list[Math.floor((r.kills * 7 + Math.floor(r.t)) % list.length)];
 const CAUSES = {
   lava: ['Sat in lava. Voluntarily.', 'The floor was lava. It was not a game.'], steam: ['Steamed like a dumpling.'], sludge: ['Geysered by something that had been waiting years.'],
+  dice: ['Hit by a rolling die. The house sends its regards.', 'You crapped out.'],
   fire: ['Caught fire from below. There is a cream for that.'], meteor: ['Hit by a meteor. The odds were one in a trillion.'], cans: ['Taken out by a cold drink.'], suds: ['Slipped on a clean floor. The janitor is thrilled.'],
 };
 const BY_AI = {
@@ -138,6 +171,7 @@ const TITLES = [
   ['Speedrunner, Wrong Direction', r => !r.won && r.t < 45], ['Professional Snoop', r => r.tally.secret], ['Untouchable Cheeks', r => r.won && r.tally.hits < 40],
   ['Employee of the Month', r => r.tally.jobs >= 4], ['Throne Potato', r => r.t > 150 && r.p.walkedAll < r.t * 45], ['Gas Giant', r => r.tally.dash > r.t / 3.6 && r.t > 60], ['Did Not Read the Terms', r => r.deals.length >= 5],
   ['Ate Off the Floor', r => r.tally.food >= 120], ['Drama Queen', r => r.tally.supers >= 12], ['Vandal', r => r.tally.props >= 10], ['Public Health Hazard', r => r.kills >= 8000], ['Filthy Rich', r => r.coins >= 700],
+  ['High Roller', r => r.tally.points >= 3], ['Extreme Pooponder', r => r.tally.pooponds >= 15], ['Pruney', r => r.tally.water >= 90],
   ['Walking Medical Leaflet', r => r.tally.ails >= 22], ['Flushed With Success', r => r.won], ['Exterminator', r => r.kills >= 2500], ['Punching Bag', r => r.tally.hits >= 45], ['Boss Material', r => r.bossKills >= 2],
   ['Early Riser', r => r.t < 150], ['So Close, So Smelly', r => r.t > 560], ['Middle of the Bowl', () => true],
 ];

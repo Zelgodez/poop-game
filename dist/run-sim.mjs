@@ -3,6 +3,9 @@
 import { STYLES, BASE, BUTTS, WEAPONS, PASSIVES, DEALS, BOOSTS, AILMENTS, ENEMIES, BOSSES, BOSS_SLOTS, GOBLIN, STAGES, FOE_TIMES, PERMS, COMBOS, EVENTS, SLOTS, PATCH_CELL, patchIn, RUN_LENGTH, heatMods, byId } from './run-data.mjs';
 import { newTally, stepPowers, useSuper, secretReward, rivals, setupRush, stepRush, RUSH_LENGTH } from './run-powers.mjs';
 import { RIVALS } from './run-lore.mjs';
+import { stepRules, leaves, redeem } from './run-rules.mjs';
+// What each floor patch does to your speed and grip, and which ones slow enemies down.
+const FLOOR_SPEED = { mud: .6, syrup: .6, grease: 1.2, milk: 1.1 }, FLOOR_GRIP = { grease: 1.6, milk: 2, water: 2.8 }, WADE = ['mud', 'syrup', 'water'];
 
 const TAU = Math.PI * 2, CELL = 90, MAX_ENEMIES = 260, MAX_GEMS = 320;
 const FLOORS = { cd: .35, taken: 0, speed: .45, area: .4, proj: .3, size: .5, hp: 20, dash: .3, spawn: .4, knock: 0, might: .2, foeSpeed: .5, foeHp: .4, dur: .3, magnet: .3, crit: 0, gold: .1, xp: .1, luck: .2 };
@@ -178,7 +181,7 @@ export class Run {
       if (e.final && !this.won) { this.won = true; this.queue.push('win'); }
       return;
     }
-    drop('gem', { value: e.child ? 1 : e.def.xp * (e.elite ? 6 : 1) });
+    leaves(this, e); drop('gem', { value: e.child ? 1 : e.def.xp * (e.elite ? 6 : 1) });
     if (e.elite) { drop('chest'); drop('coin', { value: 5 }); return; }
     const r = this.rng(), l = this.s.luck;
     if (r < .009 * l) drop('boost', { boost: BOOSTS[Math.floor(this.rng() * BOOSTS.length)] });
@@ -190,7 +193,7 @@ export class Run {
     if (this.s.taken <= 0) return;
     if (this.rng() < this.s.dodge) { p.hurt = .3; this.events.push({ e: 'dodge', x: p.x, y: p.y - 40 }); return; }
     const n = Math.max(1, (dmg * (1 + this.t / 60 * .05) - this.s.armor)) * this.s.taken;
-    p.hp -= n; p.hurt = .5; this.damageTaken += n; this.killer = cause; this.tally.hits++; this.tally.lastHit = this.t; this.tally.cleanDash = 0; if (cause === 'lava') this.tally.lava++; this.events.push({ e: 'ouch', n: Math.round(n) });
+    p.hp -= n; p.hurt = .5; this.damageTaken += n; this.killer = cause; if (this.stage.floaty) this.near(p.x, p.y, 110, e => { if (e.boss) return; const l = Math.hypot(e.x - p.x, e.y - p.y) || 1; e.kx += (e.x - p.x) / l * 420; e.ky += (e.y - p.y) / l * 420; }); this.tally.hits++; this.tally.lastHit = this.t; this.tally.cleanDash = 0; if (cause === 'lava') this.tally.lava++; this.events.push({ e: 'ouch', n: Math.round(n) });
     this.beating += n / this.s.hp; if (this.beating > .4 && p.hp > 0 && p.hp < this.s.hp * .35 && this.t > this.kickAt) { this.kickAt = this.t + 25; this.events.push({ e: 'kicked' }); }
     if (from && this.s.thorns) this.hurt(from, this.s.thorns * this.might, { k: 200 });
     if (ail && p.hp > 0 && this.rng() < .4) { const def = byId(AILMENTS, ail); this.addEffect(def, true); this.tally.ails++; this.events.push({ e: 'ail', def }); }
@@ -358,7 +361,7 @@ export class Run {
     p.moving = len > .1; if (p.moving) { p.fx = ix / (Math.hypot(ix, iy) || 1); p.fy = iy / (Math.hypot(ix, iy) || 1); }
     if (input.dash && p.dashCd <= 0 && !this.has('nodash')) { const roll = this.style.dash; p.dash = roll?.time || .18; p.dashCd = 2.6 * s.dash; p.vx = p.fx * (roll?.v || 680); p.vy = p.fy * (roll?.v || 680); this.tally.dash++; this.tally.cleanDash++; this.splash(p.x, p.y, 72 * s.area, 12 * this.might, { k: 260, kind: 'fart' }); this.events.push({ e: 'dash' }); }
     const style = this.style, step = this.travel(dt, ix, iy); ix = step.x; iy = step.y;
-    if (p.dash <= 0) { const floor = style.fly || style.solid || p.air > .35 ? null : this.patchAt(p.x, p.y), v = 158 * s.speed * step.speed * (floor === 'mud' || floor === 'syrup' ? .6 : floor === 'grease' ? 1.2 : 1), grip = 1 - Math.exp(-dt * (this.has('slip') || floor === 'grease' ? 1.6 : this.stage.slip ? Math.min(4.5, style.grip || 14) : style.grip || 14)); p.vx += (ix * v - p.vx) * grip; p.vy += (iy * v - p.vy) * grip; if (floor === 'lava') this.hitPlayer(5, null, null, 'lava'); if (this.wind && !style.solid) { const w = 62 * (style.wind || 1) * dt; p.x += this.wind.x * w; p.y += this.wind.y * w; } }
+    if (p.dash <= 0) { const floor = style.fly || style.solid || p.air > .35 ? null : this.patchAt(p.x, p.y), v = 158 * s.speed * step.speed * (FLOOR_SPEED[floor] || 1), grip = 1 - Math.exp(-dt * (this.has('slip') ? 1.6 : FLOOR_GRIP[floor] ? Math.min(FLOOR_GRIP[floor], style.grip || 14) : this.stage.slip ? Math.min(4.5, style.grip || 14) : style.grip || 14)); p.vx += (ix * v - p.vx) * grip; p.vy += (iy * v - p.vy) * grip; if (floor === 'lava') this.hitPlayer(5, null, null, 'lava'); if (this.wind && !style.solid) { const w = 62 * (style.wind || 1) * dt; p.x += this.wind.x * w; p.y += this.wind.y * w; } }
     if (this.over) return;
     if (!this.damageTaken) this.cleanTime = this.t;
     if (input.super) useSuper(this);
@@ -374,7 +377,7 @@ export class Run {
       if (w.id === 'snake') { for (const c of this.coil(w, st)) this.near(c.x, c.y, c.r, e => { if ((e.hit.snake || 0) > this.t) return; e.hit.snake = this.t + st.cd; this.hurt(e, st.dmg, { w, st, k: 90 }); }); continue; }
       if (w.clock <= 0) { const shot = this.fire(w, st) !== false; w.clock = shot ? st.cd : .12; if (shot) this.events.push({ e: 'fire', id: w.id }); }
     }
-    stepPowers(this, dt, { x: ix, y: iy }); this.moveShots(dt); this.moveZones(dt); this.collect(dt);
+    stepPowers(this, dt, { x: ix, y: iy }); stepRules(this); if (this.stage.patch === 'water' && this.patchAt(p.x, p.y)) this.tally.water += dt; this.moveShots(dt); this.moveZones(dt); this.collect(dt);
     this.enemies = this.enemies.filter(e => !e.dead);
   }
   moveEnemies(dt) {
@@ -389,7 +392,7 @@ export class Run {
       const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx);
       if (e.def.ai === 'flee' && (e.left -= dt) <= 0) { e.dead = true; continue; }
       if (d > far) { [e.x, e.y] = this.rim(Math.atan2(p.fy, p.fx) + (this.rng() - .5) * 2.4); continue; }
-      let vx = 0, vy = 0, v = e.speed * s.foeSpeed * (e.chill > 0 ? .5 : 1) * (this.stage.patch && !e.boss && ['mud', 'syrup'].includes(this.patchAt(e.x, e.y)) ? .65 : 1); e.chill -= dt;
+      let vx = 0, vy = 0, v = e.speed * s.foeSpeed * (e.chill > 0 ? .5 : 1) * (this.stage.patch && !e.boss && WADE.includes(this.patchAt(e.x, e.y)) ? .65 : 1); e.chill -= dt;
       if (e.def.trike) {
         if (e.mode === 'rush' && this.t > (e.spunAt || 0)) { const z = this.zones.find(z => z.kind === 'spill' && Math.hypot(z.x - e.x, z.y - e.y) < z.r + 14); if (z) { z.life = 0; e.mode = ''; e.stun = 3; e.immune = 7; e.spunAt = this.t + 8; e.say = { text: 'Not the paint!', left: 2.6 }; this.waves.push({ x: e.x, y: e.y, r: 90, life: .35, max: .35, kind: 'cans' }); this.events.push({ e: 'clap' }); } }
         if (!e.lapped && !e.mode && !(e.stun > 0) && e.hp < e.max / 2) { e.lapped = true; e.mode = 'lap'; e.timer = 4; e.ring = a + Math.PI; e.say = { text: 'Victory lap!', left: 2 }; }
@@ -452,7 +455,7 @@ export class Run {
     const p = this.p, spills = [];
     for (const z of this.zones) {
       z.life -= dt;
-      if (z.fuse) { if (z.life <= 0) { this.waves.push({ x: z.x, y: z.y, r: z.r, life: .3, max: .3, kind: z.erupt || 'boom' }); if (Math.hypot(p.x - z.x, p.y - z.y) < z.r && !(z.erupt && z.erupt !== 'meteor' && (this.style.fly || p.air > .35))) this.hitPlayer(z.dmg, z.ail, null, z.by || z.erupt); if (z.foes) this.near(z.x, z.y, z.r, e => this.hurt(e, 8 + this.t * .06, { plain: true })); if (z.spill) spills.push({ x: z.x, y: z.y, r: 40, life: 9, max: 9, kind: 'spill', seed: this.rng() * 9 }); } continue; }
+      if (z.fuse) { if (z.life <= 0) { this.waves.push({ x: z.x, y: z.y, r: z.r, life: .3, max: .3, kind: z.erupt || 'boom' }); if (Math.hypot(p.x - z.x, p.y - z.y) < z.r && !(z.erupt && !['meteor', 'dice'].includes(z.erupt) && (this.style.fly || p.air > .35))) this.hitPlayer(z.dmg, z.ail, null, z.by || z.erupt); if (z.foes) this.near(z.x, z.y, z.r, e => this.hurt(e, 8 + this.t * .06, { plain: true })); if (z.spill) spills.push({ x: z.x, y: z.y, r: 40, life: 9, max: 9, kind: 'spill', seed: this.rng() * 9 }); } continue; }
       if (z.kind === 'spill') { if (!this.style.fly && !this.style.solid && !(p.air > .35) && !this.has('slip') && Math.hypot(p.x - z.x, (p.y - z.y) / .8) < z.r) { const def = byId(AILMENTS, 'slippery'); this.addEffect({ ...def, time: 1.2 }, true); if (this.t > (this.spillTold || 0)) this.events.push({ e: 'ail', def }); this.spillTold = this.t + 6; } continue; }
       if (z.kind === 'skunk') { z.tick -= dt; if (z.tick <= 0) { z.tick = z.every; const foe = this.closest(z.x, z.y, 1, z.r)[0]; z.on = !!foe; if (foe) { z.a = Math.atan2(foe.y - z.y, foe.x - z.x); this.near(z.x, z.y, z.r, e => { let q = Math.abs(Math.atan2(e.y - z.y, e.x - z.x) - z.a) % TAU; if (q > Math.PI) q = TAU - q; if (q < .5) this.hurt(e, z.dmg, { x: z.x, y: z.y, k: 20, w: z.w, st: z.st }); }); } } continue; }
       if (z.pull) this.near(z.x, z.y, z.r, e => { if (e.boss) return; const d = Math.hypot(z.x - e.x, z.y - e.y); if (d > 8) { e.x += (z.x - e.x) / d * z.pull * dt; e.y += (z.y - e.y) / d * z.pull * dt; } });
@@ -484,6 +487,7 @@ export class Run {
     if (d.kind === 'coin') this.coins += d.value * this.s.gold;
     if (d.kind === 'food') { this.heal(25); this.tally.food++; if (this.style.snack && this.snacks < 20) { this.snacks++; this.recalc(); } }
     if (d.kind === 'lostduck' && this.job) this.job.have++;
+    if (d.kind === 'poopond') redeem(this, d.deal);
     if (d.kind === 'jackpot') this.queue.push('jackpot');
     if (d.kind === 'cooler') { this.heal(this.s.hp * .5); this.coins += 40 * this.s.gold; }
     if (d.kind === 'chest' || d.kind === 'deal') this.queue.push(d.kind);

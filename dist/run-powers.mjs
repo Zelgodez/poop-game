@@ -5,7 +5,7 @@ import { BOSS_SLOTS, BOSSES, BOOSTS, SUPER_LEVEL, byId } from './run-data.mjs';
 import { SECRETS, RIVALS, PROPS, JOBS } from './run-lore.mjs';
 const TAU = Math.PI * 2;
 export const RUSH_LENGTH = 10;
-export const newTally = () => ({ props: 0, food: 0, kinds: {}, dash: 0, cleanDash: 0, still: 0, lastHit: 0, jobs: 0, secret: '', supers: 0, ails: 0, hits: 0, lava: 0, airlock: 0, rivals: 0 });
+export const newTally = () => ({ props: 0, food: 0, kinds: {}, dash: 0, cleanDash: 0, still: 0, lastHit: 0, jobs: 0, secret: '', supers: 0, ails: 0, hits: 0, lava: 0, airlock: 0, points: 0, pooponds: 0, water: 0, rivals: 0 });
 /** Enemy toughness at this point of the run. Supers and objects keep pace with it. */
 const tough = r => { const m = r.t / 60; return 1 + m * .2 + m * m * .045; };
 const unit = r => 18 * r.might * tough(r);
@@ -61,6 +61,8 @@ function stepSuper(r, dt, inp) {
 }
 
 // ---- Things that move by themselves -------------------------------------------
+/** Where cart i of the train is: they follow each other round the player. */
+export const cartAt = (p, e, i) => [p.x + Math.cos(e.a - i * .3) * e.d, p.y + Math.sin(e.a - i * .3) * e.d];
 function stepEnts(r, dt) {
   const p = r.p;
   for (const e of r.ents) {
@@ -76,6 +78,9 @@ function stepEnts(r, dt) {
     if (e.kind === 'airlock') { suck(r, e, 460, 330, dt); r.near(e.x, e.y, 60, f => { if (!f.boss && !f.elite) { f.shrunk = true; r.kill(f); } else r.hurt(f, e.dmg * dt * 4, { plain: true }); }); }
     if (e.kind === 'sludgewall') { const c = Math.cos(e.a), q = Math.sin(e.a); for (let i = -3; i <= 3; i++) touch(r, e, e.x - q * i * 46, e.y + c * i * 46, 40, e.dmg, { k: 420, chill: 3 }); }
     if (e.kind === 'ball') { e.kick = (e.kick || 0) - dt; const v = Math.hypot(e.vx, e.vy); if (e.kick <= 0 && Math.hypot(p.x - e.x, p.y - e.y) < e.r + r.radius) { const l = Math.hypot(p.vx, p.vy), dx = l > 40 ? p.vx / l : (e.x - p.x) / 60, dy = l > 40 ? p.vy / l : (e.y - p.y) / 60; e.vx = dx * 640; e.vy = dy * 640; e.kick = .5; e.hit.clear(); r.events.push({ e: 'prop', id: 'beachball', again: true }); } if (v > 90) touch(r, e, e.x, e.y, e.r, e.dmg * Math.min(1, v / 400), { k: 420 }, .6); const drag = Math.exp(-dt * .75); e.vx *= drag; e.vy *= drag; e.spin = (e.spin || 0) + e.vx * dt / e.r; }
+    if (e.kind === 'roulette') { suck(r, e, 190, 130, dt); touch(r, e, e.x, e.y, 82, e.dmg, { k: 60 }, .28); }
+    if (e.kind === 'diver' && e.life <= 0) { r.splash(e.x, e.y, e.r, e.dmg, { k: 330, kind: 'suds' }); r.near(e.x, e.y, e.r, f => effect(f, { chill: 2.5, stun: .6 })); r.events.push({ e: 'land', big: true }); }
+    if (e.kind === 'carts') { e.a += dt * 3.3; e.d += (175 - e.d) * Math.min(1, dt * 3); e.x = p.x + Math.cos(e.a) * e.d; e.y = p.y + Math.sin(e.a) * e.d; for (let i = 0; i < 5; i++) { const [x, y] = cartAt(p, e, i); touch(r, e, x, y, 34, e.dmg, { k: 330 }, .55); } }
     if (e.kind === 'snow') { e.r = Math.min(84, 26 + e.age * 34); e.spin = (e.spin || 0) + e.vx * dt / e.r; touch(r, e, e.x, e.y, e.r, e.dmg, { k: 260, chill: 2 }, .7); if (e.life <= 0) { ring(r, e.x, e.y, 260, e.dmg * 1.4, { stun: 2.4, chill: 4, look: 'ice' }); r.events.push({ e: 'shatter' }); } }
     e.x += e.vx * dt; e.y += e.vy * dt;
   }
@@ -96,6 +101,9 @@ const USE = {
   organ(r, x, y, u) { volley(r, x, y, 1, 3, .6, i => ring(r, x, y, 190 + i * 80, u * (1 + i * .5), { fear: 2.6, look: 'ghost', k: 120 })); },
   gumball(r, x, y, u) { volley(r, x, y, 13, 2, .22, (i, n) => { for (let j = 0; j < n; j++) shot(r, x, y, (j + i * .5) / n * TAU + r.rng() * .2, 330 + r.rng() * 160, 11, u * 1.5, 'gum' + Math.floor(r.rng() * 5), { pierce: 4, life: 1.6 }); }); r.drops.push({ kind: 'food', x: x + 46, y: y + 30 }); for (let i = 0; i < 4; i++) r.drops.push({ kind: 'coin', value: 1, x: x - 40 + i * 22, y: y + 46 }); },
   airlock(r, x, y, u) { r.tally.airlock++; ent(r, 'airlock', x, y, { life: 2.6, dmg: u }); },
+  roulette(r, x, y, u) { ent(r, 'roulette', x, y, { life: 4.6, dmg: u * .3 }); volley(r, x, y, 3, 20, .2, (i, n) => { for (let j = 0; j < n; j++) shot(r, x, y, j / n * TAU + i * .37, 420, 9, u * .6, 'pearl', { pierce: 2, life: 1.1 }); }); },
+  board(r, x, y, u) { for (let i = 0; i < 3; i++) r.plans.push({ at: r.t + .15 + i * .95, fn: () => { const f = r.closest(r.p.x, r.p.y, 12, 420), e = f.length ? f[Math.floor(r.rng() * f.length)] : r.p; ent(r, 'diver', e.x, e.y, { life: .8, max: .8, r: 150, dmg: u * 5 }); } }); },
+  carts(r, x, y, u) { ent(r, 'carts', x, y, { a: Math.atan2(y - r.p.y, x - r.p.x), d: Math.hypot(x - r.p.x, y - r.p.y), life: 5, dmg: u * 3.6 }); },
   bell(r, x, y, u) { volley(r, x, y, 1, 3, .7, i => ring(r, x, y, 200 + i * 60, u * 1.7, { burn: u * .35, look: 'fire', k: 160 })); },
 };
 function stepProps(r, dt) {
@@ -103,7 +111,7 @@ function stepProps(r, dt) {
   if ((r.propClock -= dt) <= 0) { r.propClock = 38 + r.rng() * 12; if (r.props.length < 3) { const [x, y] = r.rim(undefined, 230 + r.rng() * 150); r.props.push({ x, y, def, age: 0, seed: r.rng() * 9 }); } }
   for (const o of r.props) {
     o.age += dt; const d = Math.hypot(p.x - o.x, p.y - o.y); if (d > 1500) o.gone = true;
-    if (o.age > .5 && d < r.radius + 32) { o.gone = true; r.tally.props++; r.events.push({ e: 'prop', id: def.id, def, x: o.x, y: o.y }); const stay = { porta: 6, cannon: 1.7, organ: 2.2, bell: 2.4, vat: .5, fryer: 1.6, valve: 2, gumball: .9 }[def.id]; if (stay) ent(r, 'wreck', o.x, o.y, { id: def.id, life: stay, max: stay, a: Math.sign(p.fx) || 1 }); USE[def.id](r, o.x, o.y, 15 * (.6 + r.might * .4) * tough(r)); }
+    if (o.age > .5 && d < r.radius + 32) { o.gone = true; r.tally.props++; r.events.push({ e: 'prop', id: def.id, def, x: o.x, y: o.y }); const stay = { porta: 6, cannon: 1.7, organ: 2.2, bell: 2.4, vat: .5, fryer: 1.6, valve: 2, gumball: .9, board: 3 }[def.id]; if (stay) ent(r, 'wreck', o.x, o.y, { id: def.id, life: stay, max: stay, a: Math.sign(p.fx) || 1 }); USE[def.id](r, o.x, o.y, 15 * (.6 + r.might * .4) * tough(r)); }
   }
   r.props = r.props.filter(o => !o.gone);
 }

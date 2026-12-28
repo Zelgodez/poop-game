@@ -121,7 +121,7 @@ export const WEAPONS = [
 // Passives, five levels each. mods apply per level.
 export const PASSIVES = [
   { id: 'fiber', name: 'High-Fiber Diet', icon: 'broccoli', mods: { might: .1 } },
-  { id: 'beans', name: 'Can of Beans', icon: 'beans', mods: { area: .1 } },
+  { id: 'beans', words: true, name: 'Can of Beans', icon: 'beans', mods: { area: .1 } },
   { id: 'prune', name: 'Prune Juice', icon: 'carton', mods: { proj: .12, pierce: .4 } },
   { id: 'yogurt', name: 'Probiotic Yogurt', icon: 'milk', mods: { regen: .4 } },
   { id: 'digestion', name: 'Slow Digestion', icon: 'snail', mods: { dur: .14 } },
@@ -285,6 +285,31 @@ export const ENEMIES = [
   { id: 'mop', name: 'Haunted Mop', hp: 150, dmg: 18, speed: 58, r: 24, xp: 7, ai: 'weave', color: '#b99ee0', ail: 'shrunk' },
   { id: 'gator', name: 'Flushed Gator', hp: 170, dmg: 21, speed: 60, r: 26, xp: 8, ai: 'charge', color: '#5fa052', ail: 'chafed' },
   { id: 'tank', name: 'Armored Bin', hp: 260, dmg: 22, speed: 40, r: 28, xp: 10, ai: 'chase', color: '#6b8a75', ail: 'butter' },
+  // The Craps Table
+  { id: 'die', name: 'Loaded Die', hp: 20, dmg: 9, speed: 80, r: 15, xp: 2, ai: 'hop', color: '#e8443f' },
+  { id: 'chip', name: 'Hot Chip', hp: 30, dmg: 10, speed: 82, r: 16, xp: 2, ai: 'slide', color: '#3f6fd8', ail: 'broke' },
+  { id: 'card', words: true, name: 'Card Shark', hp: 42, dmg: 12, speed: 70, r: 18, xp: 4, ai: 'blink', color: '#fffdf4', ail: 'dizzy' },
+  { id: 'snakeeyes', name: 'Snake Eyes', hp: 44, dmg: 11, speed: 60, r: 19, xp: 4, ai: 'shoot', color: '#5fae4a', ail: 'spooked' },
+  { id: 'stickman', name: 'Stickman', hp: 70, dmg: 14, speed: 66, r: 20, xp: 5, ai: 'circle', color: '#7d2338', ail: 'reversed' },
+  { id: 'boxcar', name: 'Boxcar', hp: 150, dmg: 20, speed: 58, r: 25, xp: 7, ai: 'charge', color: '#b5483a' },
+  { id: 'slot', words: true, name: 'One-Armed Bandit', hp: 230, dmg: 17, speed: 38, r: 27, xp: 10, ai: 'shoot', shots: 3, color: '#d9a02f', ail: 'broke' },
+  // Public Stool
+  { id: 'armband', name: 'Water Wing', hp: 14, dmg: 7, speed: 76, r: 14, xp: 1, ai: 'hop', color: '#ff8a2a' },
+  { id: 'bandage', name: 'Floating Band-Aid', hp: 26, dmg: 8, speed: 70, r: 16, xp: 2, ai: 'slide', color: '#e9b98c', ail: 'sticky' },
+  { id: 'meanduck', name: 'Evil Rubber Duck', hp: 40, dmg: 10, speed: 58, r: 18, xp: 3, ai: 'shoot', color: '#ffd23f', ail: 'soaked' },
+  { id: 'candybar', words: true, name: 'Suspicious Candy Bar', hp: 34, dmg: 20, speed: 78, r: 17, xp: 4, ai: 'bomb', color: '#6b4028' },
+  { id: 'noodle', name: 'Pool Noodle', hp: 62, dmg: 13, speed: 66, r: 20, xp: 4, ai: 'weave', color: '#3fc46a', ail: 'chafed' },
+  { id: 'snorkel', name: 'Snorkeler', hp: 72, dmg: 14, speed: 64, r: 19, xp: 5, ai: 'phase', color: '#2f8fd0', ail: 'spooked' },
+  { id: 'flamingo', name: 'Flamingo Float', hp: 145, dmg: 19, speed: 62, r: 25, xp: 7, ai: 'charge', color: '#ff7fb0', ail: 'swollen' },
+  // The Gross-ery Store
+  { id: 'expired', words: true, name: 'Expired Poopond', hp: 14, dmg: 7, speed: 84, r: 14, xp: 1, ai: 'weave', color: '#fff1a8', ail: 'broke' },
+  { id: 'egg', name: 'Bad Egg', hp: 22, dmg: 9, speed: 76, r: 15, xp: 2, ai: 'hop', color: '#fff6e3', ail: 'smelly' },
+  { id: 'banana', name: 'Slick Banana', hp: 32, dmg: 10, speed: 78, r: 17, xp: 2, ai: 'slide', color: '#ffdb3d', ail: 'slippery' },
+  { id: 'beans', name: 'Bean Can', hp: 40, dmg: 10, speed: 54, r: 18, xp: 4, ai: 'shoot', shots: 2, color: '#3f8fbf', ail: 'cramps' },
+  { id: 'pricegun', words: true, name: 'Price Gun', hp: 68, dmg: 13, speed: 60, r: 19, xp: 5, ai: 'shoot', color: '#ff7a3c', ail: 'shrunk' },
+  { id: 'cart', name: 'Runaway Cart', hp: 74, dmg: 17, speed: 70, r: 22, xp: 5, ai: 'charge', color: '#aab7c4' },
+  { id: 'lobster', name: 'Tank Lobster', hp: 80, dmg: 15, speed: 82, r: 21, xp: 6, ai: 'circle', color: '#d8402f', ail: 'swollen' },
+  { id: 'baguette', name: 'Stale Baguette', hp: 170, dmg: 20, speed: 48, r: 27, xp: 9, ai: 'chase', color: '#d59a4c', ail: 'cramps' },
 ];
 /** One line per behaviour, for the introduction screens. */
 export const AI_TEXT = { chase: 'Walks straight at you', weave: 'Weaves from side to side', slide: 'Slides past and turns around', shoot: 'Shoots from a distance', charge: 'Lines up, then charges', split: 'Splits in two', hop: 'Jumps at you', circle: 'Circles around you', phase: 'Turns invisible and untouchable', blink: 'Teleports next to you', bomb: 'Blows up next to you', heal: 'Heals the others', nest: 'Keeps spawning flies' };
@@ -312,6 +337,17 @@ export const BOSSES = [
   { id: 'unicorn', name: 'Princess Sparklebutt', quote: 'Everyone poops glitter eventually.', speed: 72, r: 60, color: '#ffd9f0', moves: ['charge', 'spiral', 'mines', 'summon'], ail: 'dizzy' },
   { id: 'devil', name: 'The Lord of Burn', quote: 'You should not have ordered the curry.', speed: 64, r: 68, color: '#d63a30', moves: ['mines', 'wall', 'spiral', 'charge'], ail: 'feverish' },
   { id: 'ufo', name: 'The Mothership', quote: 'Prepare the specimen for probing.', speed: 60, r: 72, color: '#9fb4c8', moves: ['pull', 'blink', 'ring', 'aimed', 'summon'], ail: 'reversed' },
+  { id: 'pitboss', name: 'The Pit Boss', quote: 'We do not care for winners here.', speed: 62, r: 52, color: '#2f3a52', moves: ['aimed', 'summon', 'cross', 'charge'], ail: 'broke', last: 'Comp them a buffet.' },
+  { id: 'ladyluck', name: 'Lady Bad Luck', quote: 'Not tonight, darling.', speed: 70, r: 54, color: '#8a3fb0', moves: ['blink', 'rain', 'spiral', 'blink', 'aimed'], ail: 'dizzy', rain: 'dice' },
+  { id: 'hardeight', name: 'The Hard Eight', quote: 'Four and four. The hard way.', speed: 66, r: 60, color: '#d8322f', moves: ['stomp', 'cross', 'stomp', 'wall'], ail: 'chafed' },
+  { id: 'bigone', words: true, name: 'The Big One', quote: 'I have been building up for weeks.', speed: 58, r: 80, color: '#8a5630', moves: ['charge', 'rain', 'stomp', 'ring', 'summon', 'charge', 'mines'], ail: 'clogged', rain: 'poop', charging: 'Here it comes!', last: 'What a relief.' },
+  { id: 'lifeguard', words: true, name: 'The Lifeguard', quote: 'NO RUNNING!', speed: 74, r: 52, color: '#e5383b', moves: ['aimed', 'charge', 'ring', 'summon'], ail: 'soaked', charging: 'I said WALK!', last: 'My shift ends at five.' },
+  { id: 'carl', name: 'Cannonball Carl', quote: 'Everybody back up. Further.', speed: 60, r: 64, color: '#efb68c', moves: ['stomp', 'ring', 'stomp', 'rain', 'stomp'], ail: 'soaked', rain: 'drops', last: 'Did you see that one?' },
+  { id: 'filter', name: 'The Filter', quote: 'I have seen what you people leave in here.', speed: 50, r: 74, color: '#7f97a3', moves: ['pull', 'spiral', 'mines', 'pull', 'ring', 'summon'], ail: 'clogged' },
+  { id: 'butcher', words: true, name: 'The Butcher', quote: 'Now serving number two.', speed: 64, r: 56, color: '#f7f3ea', moves: ['charge', 'rain', 'aimed', 'charge'], ail: 'chafed', rain: 'bone', charging: 'Next!' },
+  { id: 'queen', name: 'The Poopond Queen', quote: 'This one says free.', speed: 68, r: 54, color: '#e06aa8', moves: ['rain', 'aimed', 'summon', 'spiral'], ail: 'broke', rain: 'poopond' },
+  { id: 'manager', words: true, name: 'The Store Manager', quote: 'You asked to see me?', speed: 60, r: 54, color: '#2f8f5b', moves: ['wall', 'summon', 'cross', 'aimed'], ail: 'reversed', last: 'The customer was right.' },
+  { id: 'checkout', name: 'Self-Checkout', quote: 'Unexpected item in the bagging area.', speed: 48, r: 72, color: '#dfe6ec', moves: ['cross', 'aimed', 'spiral', 'wall', 'rain', 'ring'], ail: 'shrunk', rain: 'poopond', last: 'Please wait for assistance.' },
 ];
 
 // Stages. foes are introduced in order at FOE_TIMES; bosses fill the four slots, last one final.
@@ -323,17 +359,20 @@ export const STAGES = [
   { id: 'locker', name: 'Gym Locker Room', icon: 'foe:dumbbell', text: 'Steam jets burst from the floor.', mods: { speed: .05 }, erupt: 'steam', pattern: 'plank', floor: ['#b98658', '#ad7a4e'], line: '#8b5d38', accent: '#ffb35c', decor: ['basketball', 'shorts', 'soda'], foes: ['sock', 'fly', 'towel', 'soap', 'brush', 'spritz', 'glove', 'sponge', 'dumbbell', 'mop', 'dumbbell'], bosses: ['coach', 'janitor', 'plumber', 'coach'] },
   { id: 'porta', name: 'Festival Porta-Potties', icon: 'tent', text: 'Deep mud slows everyone down.', mods: { spawn: .1, xp: .1 }, patch: 'mud', pattern: 'grass', floor: ['#7fae58', '#76a451'], line: '#628b43', accent: '#ff8dc0', decor: ['tent', 'guitar', 'boot'], foes: ['fly', 'sock', 'rat', 'towel', 'spritz', 'mudling', 'nest', 'glove', 'mudling', 'burger', 'tank'], bosses: ['flylord', 'coach', 'plumber', 'flylord'] },
   { id: 'diner', name: 'Greasy Diner', icon: 'foe:burger', text: 'Grease puddles are fast and very hard to steer on.', mods: { hp: 20, gold: .1, foeSpeed: .03 }, patch: 'grease', pattern: 'checker', floor: ['#f1e8dc', '#d9574f'], line: '#a8403c', accent: '#ffd84f', decor: ['salt', 'fork', 'cheese'], foes: ['rat', 'fly', 'soap', 'sponge', 'fries', 'glove', 'bathbomb', 'burger', 'fries', 'nest', 'burger'], bosses: ['chef', 'flylord', 'inspector', 'chef'] },
-  { id: 'sewer', name: 'The Sewers', icon: 'foe:rat', text: 'Sludge geysers burst from the floor.', mods: { luck: .15, foeSpeed: .06, foeHp: .1 }, erupt: 'sludge', pattern: 'brick', floor: ['#6b7a68', '#627160'], line: '#485646', accent: '#a7e04c', decor: ['bone', 'tire', 'fishbone'], foes: ['rat', 'germ', 'fly', 'soap', 'mudling', 'bathbomb', 'blob', 'nest', 'gator', 'mop', 'gator'], bosses: ['plumber', 'flylord', 'kraken', 'sludge'] },
+  { id: 'store', after: 'diner', name: 'The Gross-ery Store', icon: 'cart', text: 'Enemies drop Pooponds, each good for one offer. Spilled milk is slippery.', mods: { gold: .15, hp: 20 }, rule: 'pooponds', patch: 'milk', pattern: 'lino', floor: ['#eef0e6', '#dfe6d6'], line: '#bcc7b4', accent: '#8fd07a', decor: ['cart', 'milk', 'broccoli'], signs: ['AISLE 2', 'SALE', 'WET FLOOR', '10 ITEMS OR LESS'], foes: ['expired', 'egg', 'fly', 'banana', 'beans', 'rat', 'cart', 'pricegun', 'lobster', 'burger', 'baguette'], bosses: ['butcher', 'chef', 'queen', 'checkout'] },
+  { id: 'sewer', after: 'diner', name: 'The Sewers', icon: 'foe:rat', text: 'Sludge geysers burst from the floor.', mods: { luck: .15, foeSpeed: .06, foeHp: .1 }, erupt: 'sludge', pattern: 'brick', floor: ['#6b7a68', '#627160'], line: '#485646', accent: '#a7e04c', decor: ['bone', 'tire', 'fishbone'], foes: ['rat', 'germ', 'fly', 'soap', 'mudling', 'bathbomb', 'blob', 'nest', 'gator', 'mop', 'gator'], bosses: ['plumber', 'flylord', 'kraken', 'sludge'] },
   { id: 'beach', name: 'Public Beach Toilet', icon: 'parasol', text: 'Gusts of wind push everything.', mods: { gold: .2 }, wind: true, pattern: 'sand', floor: ['#efd9a0', '#ead296'], line: '#d6ba7c', accent: '#59c9e8', decor: ['shell', 'parasol', 'bucket'], foes: ['fly', 'towel', 'flipflop', 'soap', 'crab', 'gull', 'fries', 'crab', 'gull', 'burger', 'gator'], bosses: ['teal', 'chef', 'kraken', 'kraken'] },
-  { id: 'frozen', name: 'Frozen Outhouse', icon: 'foe:flake', text: 'Slippery ice and gusts of wind.', mods: { chill: .08, foeHp: .1 }, slip: true, wind: true, pattern: 'snow', floor: ['#dcedf5', '#d2e6f0'], line: '#b3cfdd', accent: '#6fb8e0', decor: ['pine', 'skis', 'mitten'], foes: ['flake', 'sock', 'flake', 'towel', 'rat', 'snowman', 'ghost', 'brush', 'snowman', 'mop', 'tank'], bosses: ['janitor', 'yeti', 'phantom', 'yeti'] },
+  { id: 'pool', after: 'beach', name: 'Public Stool', icon: 'floaty', text: 'You wear a floaty: you drift in water, enemies wade. A whistle clears the pool now and then.', mods: { speed: .04, foeSpeed: .05 }, rule: 'swim', floaty: true, patch: 'water', pattern: 'pool', floor: ['#cfeef2', '#bfe5ec'], line: '#94cdd8', accent: '#3fb6dc', decor: ['floaty', 'parasol', 'whistle'], signs: ['NO DIVING', 'NO RUNNING', 'DEEP END', '9 FT'], foes: ['armband', 'fly', 'towel', 'bandage', 'flipflop', 'meanduck', 'candybar', 'noodle', 'snorkel', 'blob', 'flamingo'], bosses: ['carl', 'kraken', 'lifeguard', 'filter'] },
+  { id: 'frozen', after: 'beach', name: 'Frozen Outhouse', icon: 'foe:flake', text: 'Slippery ice and gusts of wind.', mods: { chill: .08, foeHp: .1 }, slip: true, wind: true, pattern: 'snow', floor: ['#dcedf5', '#d2e6f0'], line: '#b3cfdd', accent: '#6fb8e0', decor: ['pine', 'skis', 'mitten'], foes: ['flake', 'sock', 'flake', 'towel', 'rat', 'snowman', 'ghost', 'brush', 'snowman', 'mop', 'tank'], bosses: ['janitor', 'yeti', 'phantom', 'yeti'] },
   { id: 'haunted', name: 'Haunted Bathroom', icon: 'candle', text: 'Dark. You only see what is close.', mods: { xp: .2, luck: .1 }, dark: true, pattern: 'plank', floor: ['#5d5170', '#554968'], line: '#3f3553', accent: '#b792f0', decor: ['web', 'coffin', 'candle'], foes: ['ghost', 'fly', 'sock', 'rat', 'ghost', 'bathbomb', 'brush', 'blob', 'mop', 'nest', 'mop'], bosses: ['phantom', 'janitor', 'yeti', 'phantom'] },
   { id: 'candy', name: 'Unicorn Powder Room', icon: 'foe:unicorn', text: 'Syrup puddles slow everyone down.', mods: { luck: .25, foeSpeed: .08 }, patch: 'syrup', pattern: 'checker', floor: ['#ffd0e6', '#d6cbff'], line: '#c39fd8', accent: '#fff27a', decor: ['candy', 'bow', 'lolly'], foes: ['gummy', 'fly', 'soap', 'gummy', 'bathbomb', 'cupcake', 'fries', 'blob', 'alien', 'cupcake', 'dumbbell'], bosses: ['chef', 'unicorn', 'ufo', 'unicorn'] },
-  { id: 'space', name: 'Orbital Lavatory', icon: 'rocket', text: 'Low grip and falling meteors.', mods: { xp: .15, knock: .8, spawn: .1 }, slip: true, erupt: 'meteor', pattern: 'metal', floor: ['#55708a', '#4b647d'], line: '#39506a', accent: '#7ae9df', decor: ['satellite', 'nut', 'helmet'], foes: ['germ', 'fly', 'soap', 'sponge', 'alien', 'bathbomb', 'roomba', 'alien', 'mask', 'roomba', 'tank'], bosses: ['inspector', 'ufo', 'plumber', 'ufo'] },
+  { id: 'craps', after: 'candy', name: 'The Craps Table', icon: 'dice', text: 'The table rolls every few seconds: win coins or duck. Dice also fall from above.', mods: { gold: .5, crit: .05 }, rule: 'dice', erupt: 'dice', pattern: 'felt', floor: ['#1f8a5b', '#1c7f54'], line: '#156744', accent: '#ffd84f', decor: ['chip', 'card', 'dice'], signs: ['PASS LINE', 'FIELD', 'COME', "DON'T PASS", 'HARD 8'], foes: ['die', 'fly', 'chip', 'soap', 'card', 'glove', 'snakeeyes', 'stickman', 'bathbomb', 'boxcar', 'slot'], bosses: ['pitboss', 'ladyluck', 'hardeight', 'bigone'] },
+  { id: 'space', after: 'candy', name: 'Orbital Lavatory', icon: 'rocket', text: 'Low grip and falling meteors.', mods: { xp: .15, knock: .8, spawn: .1 }, slip: true, erupt: 'meteor', pattern: 'metal', floor: ['#55708a', '#4b647d'], line: '#39506a', accent: '#7ae9df', decor: ['satellite', 'nut', 'helmet'], foes: ['germ', 'fly', 'soap', 'sponge', 'alien', 'bathbomb', 'roomba', 'alien', 'mask', 'roomba', 'tank'], bosses: ['inspector', 'ufo', 'plumber', 'ufo'] },
   { id: 'hell', name: 'Bathroom of the Damned', icon: 'flame', text: 'Lava pools burn and fire erupts from the floor.', mods: { gold: .6, foeHp: .2, burn: .1 }, patch: 'lava', erupt: 'fire', pattern: 'brick', floor: ['#6d3436', '#622d30'], line: '#431d22', accent: '#ff9a3c', decor: ['skull', 'foe:devil', 'chili'], foes: ['fly', 'rat', 'germ', 'imp', 'bathbomb', 'brush', 'ghost', 'glove', 'gator', 'dumbbell', 'tank'], bosses: ['flylord', 'phantom', 'unicorn', 'devil'] },
 ];
-/** First three are open; each later stage opens after five minutes on the one before it. */
+/** First three are open; each later stage opens after five minutes on the one before it, or on the one named in `after`. */
 export const OPEN_STAGES = 3, UNLOCK_TIME = 300;
-export const PATCHES = { mud: { text: 'Mud: slow', color: '#74502f', edge: '#5a3d24' }, grease: { text: 'Grease: fast, no grip', color: '#f2c84bcc', edge: '#d9a02f' }, syrup: { text: 'Syrup: slow', color: '#ff7fb6cc', edge: '#e45c9b' }, lava: { text: 'Lava: burns', color: '#ff7a2a', edge: '#ffd24a' } };
+export const PATCHES = { water: { text: 'Water: you drift', color: '#5cc8ecdd', edge: '#f4fbff' }, milk: { text: 'Milk: slippery', color: '#fffffff0', edge: '#cfd9e6' }, mud: { text: 'Mud: slow', color: '#74502f', edge: '#5a3d24' }, grease: { text: 'Grease: fast, no grip', color: '#f2c84bcc', edge: '#d9a02f' }, syrup: { text: 'Syrup: slow', color: '#ff7fb6cc', edge: '#e45c9b' }, lava: { text: 'Lava: burns', color: '#ff7a2a', edge: '#ffd24a' } };
 export const mix = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 /** Floor hazard in a map cell, or null. Shared by the rules and the renderer. */
 export const PATCH_CELL = 360;
@@ -395,6 +434,9 @@ export const GOALS = [
   { id: 'stink3', name: 'Acquired Taste', text: 'Win at stink level 3 or higher', pay: 250, test: r => r.won && r.heat >= 3 },
   { id: 'stink5', name: 'Olfactory Legend', text: 'Win at stink level 5', pay: 500, test: r => r.won && r.heat >= 5 },
   { id: 'hell', name: 'Burn Notice', text: 'Win in the Bathroom of the Damned', pay: 400, test: r => r.won && r.stage.id === 'hell' },
+  { id: 'point', name: 'Hot Hand', text: 'Make your point 3 times in one run at the Craps Table', pay: 150, test: r => r.tally.points >= 3 },
+  { id: 'bigone', name: 'What a Relief', text: 'Win at the Craps Table', pay: 300, test: r => r.won && r.stage.id === 'craps' },
+  { id: 'pooponds', name: 'Extreme Savings', text: 'Redeem 20 Pooponds in one run', pay: 120, test: r => r.tally.pooponds >= 20 },
   { id: 'tour', name: 'World Tour', text: 'Win on 6 different stages', pay: 400, test: (r, s) => Object.keys(s.cleared || {}).length >= 6 },
   { id: 'secret', name: 'You Saw Nothing', text: 'Defeat a secret boss', pay: 150, test: r => r.tally.secret },
   { id: 'secrets', name: 'Nosy', text: 'Defeat 6 different secret bosses', pay: 500, test: (r, s) => new Set([...(s.secrets || []), r.tally.secret].filter(Boolean)).size >= 6 },

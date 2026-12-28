@@ -21,7 +21,7 @@ for (const list of Object.values(D).filter(Array.isArray)) for (const x of list)
 for (const f of readdirSync(new URL('../dist/', import.meta.url))) if (/\.(m?js|html|css)$/.test(f)) assert(!/[\u{1F000}-\u{1FAFF}\u{FE0F}\u{2600}-\u{2604}\u{26A0}-\u{26FF}\u{2705}\u{2B50}]/u.test(readFileSync(new URL('../dist/' + f, import.meta.url), 'utf8')), `${f} has no emoji`);
 for (const s of D.STAGES) { assert.equal(s.foes.length, D.FOE_TIMES.length); assert.equal(s.bosses.length, D.BOSS_SLOTS.length); for (const f of s.foes) assert(D.byId(D.ENEMIES, f), `${s.id}: ${f}`); for (const f of s.bosses) assert(D.byId(D.BOSSES, f), `${s.id}: ${f}`); }
 for (const e of D.ENEMIES) assert(D.STAGES.some(s => s.foes.includes(e.id)), `${e.id} appears somewhere`);
-for (const e of D.BOSSES) assert(D.STAGES.some(s => s.bosses.includes(e.id)), `${e.id} appears somewhere`);
+for (const e of D.BOSSES) assert(D.STAGES.some(s => s.bosses.includes(e.id) || RIVALS[s.id]?.slice(0, 2).includes(e.id)), `${e.id} appears somewhere`);
 for (const c of D.COMBOS) { const r = make(); r.weapons = []; r.combos = []; for (const id of c.needs) { assert(D.byId(D.WEAPONS, id)); r.addWeapon(id); } assert(r.combos.includes(c), `${c.id} activates`); }
 for (const b of D.BUTTS) assert(D.byId(D.WEAPONS, b.weapon));
 
@@ -83,7 +83,7 @@ const [part, parts] = (process.argv[2] || '1/1').split('/').map(Number); // e.g.
 let played = 0;
 D.BUTTS.forEach((b, i) => {
   if (i % parts !== part - 1) return; played++;
-  const r = make({ butt: b.id, stage: D.STAGES[i % 12].id, perms: maxed, seed: 31 + i }); let guard = 0;
+  const r = make({ butt: b.id, stage: D.STAGES[i % D.STAGES.length].id, perms: maxed, seed: 31 + i }); let guard = 0;
   while (!r.over && r.t < 780 && guard++ < 60000) { if (r.pending) { const p = r.pending; if (p.type === 'win') { wins++; r.continueEndless(); } else if (p.options) r.choose(Math.max(0, p.options.findIndex(o => o.level > 1))); else r.close(); assert.equal(r.pending, null); continue; } r.update(1 / 30, bot(r)); assert(r.patchAt(r.p.x, r.p.y) !== undefined); r.events.length = 0; }
   sane(r); assert(r.t > 45, `${b.id} survives the opening`); assert(r.level > 1); assert(r.enemies.length <= 262); assert(r.payout() > 0); times.push((r.t / 60).toFixed(1));
 });
