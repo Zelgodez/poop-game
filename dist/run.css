@@ -56,15 +56,15 @@ ic-n{display:inline-block;width:1.35em;height:1.35em;background:center/contain n
 @keyframes ri-in{from{opacity:0}}@keyframes ri-run{to{transform:translateX(-50%)}}@keyframes ri-flash{50%{filter:brightness(2.2)}}@keyframes ri-slash{from{transform:translateX(100%) skewX(-20deg)}}@keyframes ri-foe{from{transform:translateX(70vw)}}@keyframes ri-boss{0%{transform:translateX(80vw) scale(1.7);filter:brightness(0)}65%{transform:none;filter:brightness(0)}75%{filter:brightness(3)}}@keyframes ri-letter{from{opacity:0;transform:translateX(18px)}}@keyframes ri-late{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.rs-card,.rs-card:after,#rsPanel,#rsBody,#rsIntro *,#rsIntro,#rsBanner.kick{animation:none!important}}
 #run .ri-mid canvas{position:relative;z-index:1}#run .ri-text small{color:#ffd84f}#run .boss .ri-text small{color:#ff8a98}
-.rs-card{--t:#3e5c80;position:relative;overflow:hidden}.level .rs-card,.deal .rs-card,.chest .rs-card{border-color:var(--t);background:linear-gradient(90deg,color-mix(in srgb,var(--t) 34%,#213857),#213857 62%)}
+.rs-card{--t:#3e5c80;position:relative;overflow:hidden}.level .rs-card,.deal .rs-card{border-color:var(--t);background:linear-gradient(90deg,color-mix(in srgb,var(--t) 34%,#213857),#213857 62%)}
 .level button.rs-card:hover,.deal button.rs-card:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--t) 50%,#2b496f),#2b496f 70%)}
-.chest .rs-card.evo{border-color:#ffd84f;background:#5a4a1f}#run .rs-card small .rs-type{display:inline-block;margin-right:3px;padding:1px 8px;border-radius:8px;background:var(--t);color:#14202f;font-weight:800;font-size:12px}
+#run .rs-card small .rs-type{display:inline-block;margin-right:3px;padding:1px 8px;border-radius:8px;background:var(--t);color:#14202f;font-weight:800;font-size:12px}
 #rsBurst{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;overflow:hidden}#rsBurst>*{grid-area:1/1}
 #rsBurst i{width:110px;height:110px;border-radius:50%;border:12px solid #ffd84f;animation:rs-ring .42s cubic-bezier(.2,.7,.4,1) both}#rsBurst i+i{border-color:#fff;animation-delay:.09s}
 #rsBurst b{margin-bottom:190px;font-size:40px;font-weight:900;font-style:italic;color:#ffd84f;-webkit-text-stroke:7px #14202f;paint-order:stroke fill;animation:rs-pop .3s cubic-bezier(.2,1.7,.5,1) both}
 #rsPanel.level,#rsPanel.deal,#rsPanel.chest{animation:ri-in .18s linear}.level #rsBody,.deal #rsBody,.chest #rsBody{animation:rs-open .24s cubic-bezier(.2,1.2,.4,1)}
-.level .rs-card,.deal .rs-card,.chest .rs-card{animation:rs-deal .3s cubic-bezier(.2,1.3,.4,1) calc(60ms + var(--i,0)*55ms) backwards}
-.level .rs-card:after,.deal .rs-card:after,.chest .rs-card:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,#0000 40%,#ffffff55 50%,#0000 60%) no-repeat;transform:translateX(100%);animation:rs-shine .5s ease-out calc(220ms + var(--i,0)*70ms) backwards}
+.level .rs-card,.deal .rs-card{animation:rs-deal .3s cubic-bezier(.2,1.3,.4,1) calc(60ms + var(--i,0)*55ms) backwards}
+.level .rs-card:after,.deal .rs-card:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,#0000 40%,#ffffff55 50%,#0000 60%) no-repeat;transform:translateX(100%);animation:rs-shine .5s ease-out calc(220ms + var(--i,0)*70ms) backwards}
 #rsPanel.closing{pointer-events:none;animation:rs-fade .1s linear .14s forwards}#rsPanel.closing .rs-card{animation:rs-drop .16s ease-in forwards}#rsPanel.closing .rs-card.chosen{animation:rs-chosen .24s ease-out forwards}
 @keyframes rs-ring{from{transform:scale(.3);opacity:1}to{transform:scale(6);opacity:0;border-width:2px}}@keyframes rs-pop{from{transform:scale(.3);opacity:0}}@keyframes rs-open{from{transform:scale(.92)}}@keyframes rs-deal{from{transform:translateY(46px) scale(.94);opacity:0}}@keyframes rs-shine{from{transform:translateX(-100%)}}@keyframes rs-fade{to{opacity:0}}@keyframes rs-drop{to{transform:translateY(30px);opacity:0}}@keyframes rs-chosen{35%{transform:scale(1.04);filter:brightness(1.7)}}
 
@@ -82,3 +82,9 @@ ic-n{display:inline-block;width:1.35em;height:1.35em;background:center/contain n
 @media(max-width:559px){.rs-tabs{gap:4px}.rs-tabs button{font-size:12px;padding:0 2px}.rs-top{gap:7px}.rs-top button{padding:0 11px}}
 @media(max-height:559px) and (orientation:landscape){.rs-modes{padding-top:5px}#rsSuper{bottom:calc(20px + env(safe-area-inset-bottom));right:calc(112px + env(safe-area-inset-right));width:76px;height:76px}}
 @media(prefers-reduced-motion:reduce){#rsSuper.ready,.rv-mid *{animation:none!important}}
+/* A chest: one list of things you already have. No borders or fills on the rows, so nothing looks like a button. */
+.rs-all{margin:-4px 0 10px;color:#d2e4f7;font-size:15px}.rs-haul{list-style:none;margin:0 0 14px;padding:0}.rs-haul li{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #35506f;animation:rs-deal .3s cubic-bezier(.2,1.3,.4,1) calc(60ms + var(--i,0)*70ms) backwards}.rs-haul li:first-child{border-top:0}
+.rs-haul i{flex:none;font-style:normal;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:color-mix(in srgb,var(--t) 38%,#192f4c)}.rs-haul i ic-n{width:34px;height:34px}.rs-haul li>div{flex:1;min-width:0}.rs-haul b{font-size:16px}.rs-haul small{color:#a9c0da;font-size:13px;white-space:nowrap}.rs-haul p{margin:2px 0 0;font-size:14px}.rs-haul .rs-chips{margin-top:3px}.rs-haul .rs-chips span{padding:0;background:none}.rs-haul .evo b{color:#ffd84f}
+.rs-haul svg{flex:none;width:24px;height:24px;fill:none;stroke:#b4e35c;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.chest .go{width:100%}
+@media(max-height:559px) and (orientation:landscape){.rs-haul{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}.rs-haul li{padding:6px 0}.rs-haul li:nth-child(2){border-top:0}}
+@media(prefers-reduced-motion:reduce){.rs-haul li{animation:none}}

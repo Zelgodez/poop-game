@@ -50,6 +50,12 @@ function card(o) {
   if (o.kind === 'heal') return { type: 'health', icon: 'burrito', name: 'Suspicious Burrito', tag: 'Snack', lines: [{ text: 'Heal 40 health', good: true }] };
   return { type: 'loot', icon: 'coin', name: 'Pocket Change', tag: 'Coins', lines: [{ text: 'A few extra coins', good: true }] };
 }
+// A chest hands over everything in it, so this is one ticked-off list and not a row of cards to pick from.
+function haulHtml({ results, jackpot }) {
+  const rows = new Map(); for (const o of results) { const k = card(o), id = `${o.kind}:${o.id}`, was = rows.get(id); if (was) { was.lines.push(...k.lines); was.now = k.tag; } else rows.set(id, { ...k, lines: [...k.lines] }); }
+  const n = rows.size, merge = lines => { const seen = new Map(); for (const l of lines) seen.set(l.text, { ...l, x: (seen.get(l.text)?.x || 0) + 1 }); return [...seen.values()].map(l => ({ ...l, text: l.x > 1 ? `${l.text} x${l.x}` : l.text })); };
+  return `<h2>${jackpot ? 'Secret stash' : results.length > 1 ? 'Jackpot!' : 'Something in the box'}</h2>${n > 1 ? `<p class="rs-all">You get ${n > 2 ? `all ${n}` : "both"} of these.</p>` : ''}<ul class="rs-haul">${[...rows.values()].map((k, i) => `<li class="${k.evo ? 'evo' : ''}" style="--t:${TYPES[k.type].color};--i:${i}"><i>${pic(k.icon)}</i><div><b>${k.name}</b> <small>${k.now ? (k.tag.startsWith('New') ? `${k.tag}, now ${k.now}` : k.now) : k.tag}</small>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(merge(k.lines))}</div></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L19 7"/></svg></li>`).join('')}</ul><div class="rs-row"><button class="go" data-act="take">${n > 2 ? 'Take them all' : n > 1 ? 'Take both' : 'Take it'}</button></div>`;
+}
 const cardHtml = (o, i) => { const k = card(o); return `<button class="rs-card ${o.kind}" data-pick="${i}" style="--t:${TYPES[k.type].color};--i:${i}"><i>${pic(k.icon)}</i><div><small><span class="rs-type">${TYPES[k.type].name}</span> ${k.tag}</small><b>${k.name}</b>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(k.lines)}</div>${k.pair ? `<em>Combo: ${pic(k.pair.icon)} ${k.pair.name}</em>` : ''}${k.hint ? `<em>${k.hint}</em>` : ''}</div></button>`; };
 
 // ---- Screens ---------------------------------------------------------------
@@ -111,7 +117,7 @@ function pendingScreen() {
   const p = run.pending;
   if (p.type === 'level') { show('level', `<h2>Level ${run.level}</h2><div class="rs-cards">${p.options.map(cardHtml).join('')}</div><div class="rs-row"><button data-act="reroll" ${run.rerolls ? '' : 'disabled'}>${pic('dice')} Reroll ${run.rerolls}</button><button data-act="banish" ${run.banishes ? '' : 'disabled'}>${pic('nope')} Banish ${run.banishes}</button><button data-act="skip">Skip for ${pic('coin')}</button></div>`); }
   if (p.type === 'deal') show('deal', `<h2>The suspicious stall</h2><p>A voice offers you something. There is always a catch.</p><div class="rs-cards">${p.options.map(cardHtml).join('')}</div><div class="rs-row"><button data-act="skip">Back away slowly</button></div>`);
-  if (p.type === 'chest') { fx(p.jackpot ? 'secretdown' : 'jobdone'); show('chest', `<h2>${p.jackpot ? 'Secret stash' : p.results.length > 1 ? 'Jackpot!' : 'Something in the box'}</h2><div class="rs-cards">${p.results.map((o, i) => { const k = card(o); return `<div class="rs-card ${k.evo ? 'evo' : ''}" style="--t:${TYPES[k.type].color};--i:${i}"><i>${pic(k.icon)}</i><div><small><span class="rs-type">${TYPES[k.type].name}</span> ${k.tag}</small><b>${k.name}</b>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(k.lines)}</div></div></div>`; }).join('')}</div><div class="rs-row"><button class="go" data-act="take">Take it</button></div>`); }
+  if (p.type === 'chest') { fx(p.jackpot ? 'secretdown' : 'jobdone'); show('chest', haulHtml(p)); }
   if (p.type === 'win') { play('win'); show('win', `<h2>${run.mode === 'rush' ? 'All ten are down' : byId(BOSSES, run.stage.bosses.at(-1)).name + ' is down'}</h2><p>${clock(run.t)}, ${run.kills} kills. You may retire with dignity, or keep going until something finally gets you.</p>${loadout()}<div class="rs-row"><button class="go" data-act="quit">Claim victory</button><button data-act="endless">Keep going</button></div>`); }
 }
 // Can run twice for one run (tab hidden, then resumed), so it only ever adds the difference.
@@ -162,7 +168,7 @@ function endIntro() { screen = ''; $('#rsIntro').hidden = true; last = 0; if (pa
 function skipIntro() { if (screen === 'intro' && performance.now() - introFrom > 350) endIntro(); }
 let banishing = false;
 function click(e) {
-  const el = e.target.closest('button'); if (!el || !root.contains(el)) return; const d = el.dataset;
+  const el = e.target.closest('button') || (screen === 'chest' && e.target.closest('#rsBody') && $('[data-act=take]')); if (!el || !root.contains(el)) return; const d = el.dataset;
   // Ignore the tail end of frantic tapping when a panel pops up mid-fight.
   if (screen === 'picked') return;
   if (performance.now() < readyAt && ['level', 'deal', 'chest', 'win', 'over'].includes(screen)) return;

@@ -2,7 +2,7 @@ import {W,H,FLOOR,clamp,exhaust,spring,bounceBall,hitRect,landing,STOOLS,LEVELS,
 import {Sound} from './audio.mjs?v=68';
 import {Renderer} from './render.mjs?v=45';
 import {pic} from './run-view.mjs';
-import {openRun,runRecord} from './run.mjs?v=73';
+import {openRun,runRecord} from './run.mjs?v=74';
 const $=id=>document.getElementById(id),canvas=$('world'),sound=new Sound();
 const SAVE='butt-simulator-flight-v3';let saved={medals:{},achievements:[],settings:{volume:.65,anatomy:true,bloody:true,shake:true},sandbox:null,total:0};
 try{const x=JSON.parse(localStorage.getItem(SAVE));if(x&&typeof x==='object')saved={...saved,...x,settings:{...saved.settings,...x.settings}};}catch{}
