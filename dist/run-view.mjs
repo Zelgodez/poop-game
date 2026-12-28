@@ -61,7 +61,19 @@ const buttSprite = def => sprite('butt' + def.id, 320, c => paintButt(c, def, 78
 // Outfits: one hat and one other thing, painted once each. Some also have a part that goes behind.
 const WEAR = outfits(KIT);
 const fitSprite = (id, back) => WEAR[id + (back ? ':back' : '')] && sprite('fit' + id + (back ? 'b' : ''), 400, c => WEAR[id + (back ? ':back' : '')](c));
-function dress(c, def, fit, z, back) { for (const id of fit || []) { const im = id && fitSprite(id, back); if (im) { const k = z * 400 / 320; c.drawImage(im, -k / 2 * (def.w || 1), -k / 2, k * (def.w || 1), k); } } }
+// Googly eyes: each pupil is loose in its eye, falls, gets thrown about by every move and bounces off the rim.
+const REST = [[-40, -23, 33, 17, -.25, .97], [40, -17, 29, 14, .5, .86]]; // x, y, eye, pupil, where it sits when still
+const EYES = { t: 0, vx: 0, vy: 0, y: 0, eyes: REST.map(e => ({ x: e[4], y: e[5], vx: 0, vy: 0 })) };
+function rattle(p, o, t) {
+  const dt = Math.min(.05, t - EYES.t), fresh = dt < 0 || t - EYES.t > .5, vy = (p.vy || 0) + (fresh || dt <= 0 ? 0 : (o.y - EYES.y) / dt); if (dt === 0) return;
+  const ax = fresh ? 0 : (EYES.vx - p.vx) * .035 / dt, ay = fresh ? 0 : (EYES.vy - vy) * .035 / dt; EYES.t = t; EYES.vx = p.vx; EYES.vy = vy; EYES.y = o.y; if (fresh) return;
+  const cap = v => Math.max(-160, Math.min(160, v)), gx = cap(ax), gy = cap(ay) + 26, cos = Math.cos(-o.rot), sin = Math.sin(-o.rot);
+  EYES.eyes.forEach((e, i) => { const k = i ? 1.25 : .9, n = 3, h = dt / n; for (let j = 0; j < n; j++) {
+    e.vx += (gx * cos - gy * sin) * k * h; e.vy += (gx * sin + gy * cos) * k * h; e.vx *= 1 - 1.6 * h; e.vy *= 1 - 1.6 * h; e.x += e.vx * h; e.y += e.vy * h;
+    const d = Math.hypot(e.x, e.y); if (d > 1) { const nx = e.x / d, ny = e.y / d, into = e.vx * nx + e.vy * ny; e.x = nx; e.y = ny; if (into > 0) { e.vx -= into * nx * 1.6; e.vy -= into * ny * 1.6; } } } });
+}
+function pupils(c, def, z, live) { c.save(); c.scale(z / 320 * (def.w || 1), z / 320); REST.forEach(([x, y, r, q, rx, ry], i) => { const e = live ? EYES.eyes[i] : { x: rx, y: ry }, room = r - q - 4; oval(c, x + e.x * room, y + e.y * room, q, q, '#1b1530'); oval(c, x + e.x * room - q * .35, y + e.y * room - q * .4, q * .28, q * .28, '#ffffffcc'); }); c.restore(); }
+function dress(c, def, fit, z, back, live) { for (const id of fit || []) { const im = id && fitSprite(id, back); if (im) { const k = z * 400 / 320; c.drawImage(im, -k / 2 * (def.w || 1), -k / 2, k * (def.w || 1), k); if (id === 'googly') pupils(c, def, z, live); } } }
 /** As in the sandbox: the cheeks stay put and a small opening shows low in the crease for a moment. */
 function gape(c, def, r, open) {
   const [, shade, , line] = def.tones, y = .4 * r, k = Math.min(1, open * 1.3), w = .115 * r * k, h = .215 * r * (.55 + .45 * k), a = c.globalAlpha;
@@ -103,7 +115,7 @@ function walker(c, def, p, r, t, squash = 0, fit = null, open = 0) {
     stroke(c, ink3, r * .34, [p.x + s * r * Math.min(.5, o.stance), top], [x, y]); stroke(c, base, r * .2, [p.x + s * r * Math.min(.5, o.stance), top], [x, y]); c.beginPath(); c.ellipse(x + p.fx * r * .1, y + r * .06, r * .3, r * .17, 0, 0, TAU); ink(c, def.move === 'skate' ? '#8fd4f2' : '#fffdf4', r * .06);
     if (def.move === 'skate') stroke(c, '#e9f6ff', r * .09, [x - r * .3, y + r * .28], [x + r * .36, y + r * .28]);
   }
-  c.save(); c.translate(p.x, p.y + o.y); c.rotate(o.rot); c.scale(o.sx + q, 2 - o.sx - q > .4 ? Math.min(1.2, 2 - o.sx - q) : .4); if (fit) dress(c, def, fit, z, true); c.drawImage(buttSprite(def), -z / 2, -z / 2, z, z); if (open > .02) { c.save(); c.scale(def.w || 1, def.h || 1); gape(c, def, r, open); c.restore(); } if (fit) dress(c, def, fit, z); c.restore();
+  c.save(); c.translate(p.x, p.y + o.y); c.rotate(o.rot); c.scale(o.sx + q, 2 - o.sx - q > .4 ? Math.min(1.2, 2 - o.sx - q) : .4); if (fit) dress(c, def, fit, z, true); c.drawImage(buttSprite(def), -z / 2, -z / 2, z, z); if (open > .02) { c.save(); c.scale(def.w || 1, def.h || 1); gape(c, def, r, open); c.restore(); } if (fit) { if (fit.includes('googly')) rattle(p, o, t); dress(c, def, fit, z, false, true); } c.restore();
   if (o.water) for (let i = 0; i < 3; i++) { const u = (t * 1.6 + i / 3) % 1; c.beginPath(); c.ellipse(p.x, p.y + r * .95, r * (1 + u * .8), r * (.26 + u * .2), 0, 0, Math.PI); c.strokeStyle = `rgba(190,235,255,${1 - u})`; c.lineWidth = 3; c.stroke(); }
 }
 /** The lobby preview: the chosen butt moving the way it does in a run. */

@@ -18,7 +18,7 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 - Every butt moves its own way (`STYLES` in `run-data.mjs`, rules in `Run.travel`, animation in `pose()`).
 - New enemies and bosses get a splash screen the moment they first appear in a run; it can be skipped, or turned off from the pause screen.
 - Every butt has a super that opens at level 6 and charges with time and kills (E, the button, or B or X on a gamepad). Each stage has its own object to run into, its own secret boss, and its own music with calm, crowd, boss, secret and low-health layers that cross over on the bar.
-- Boss rivalries at 9:00 on seven stages, six side jobs, a daily run (same butt, stage and twist for everyone that day), a ten-boss rush, 40 outfits, and endings that depend on what got you.
+- Boss rivalries at 9:00 on seven stages, six side jobs, a daily run (same butt, stage and twist for everyone that day), a ten-boss rush, 41 outfits, and endings that depend on what got you.
 - `run-powers.mjs` holds supers, objects, jobs, rivals and the rush; `run-lore.mjs` the words and lists; `run-extras.mjs` their drawings; `run-music.mjs` the tunes; `run-sounds.mjs` the effects.
 - Bosses beaten in a run return as small, weaker versions, one at a time, about 45 seconds after the last one fell.
 - Each stage has its own enemies, four bosses and hazards (steam, mud, grease, geysers, wind, ice, darkness, lava). Three are open; surviving 5:00 opens the next.
