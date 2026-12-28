@@ -62,11 +62,12 @@ const buttSprite = def => sprite('butt' + def.id, 320, c => paintButt(c, def, 78
 const WEAR = outfits(KIT);
 const fitSprite = (id, back) => WEAR[id + (back ? ':back' : '')] && sprite('fit' + id + (back ? 'b' : ''), 400, c => WEAR[id + (back ? ':back' : '')](c));
 function dress(c, def, fit, z, back) { for (const id of fit || []) { const im = id && fitSprite(id, back); if (im) { const k = z * 400 / 320; c.drawImage(im, -k / 2 * (def.w || 1), -k / 2, k * (def.w || 1), k); } } }
-/** The cheeks part for a moment whenever something comes out, and close again. */
+/** As in the sandbox: the cheeks stay put and a small opening shows low in the crease for a moment. */
 function gape(c, def, r, open) {
-  const [, shade, , line] = def.tones, w = r * .24 * open, lens = k => { c.beginPath(); c.moveTo(0, -.52 * r); c.bezierCurveTo(w * 1.5 * k, -.3 * r, w * 1.7 * k, .4 * r, 0, .66 * r); c.bezierCurveTo(-w * 1.7 * k, .4 * r, -w * 1.5 * k, -.3 * r, 0, -.52 * r); c.closePath(); };
-  lens(1.55); c.fillStyle = shade; c.fill(); lens(1.12); c.fillStyle = line; c.fill(); lens(.8); c.fillStyle = '#1d0b12'; c.fill();
-  if (open > .25) { c.beginPath(); c.ellipse(0, .2 * r, w * .95, w * 1.25, 0, 0, TAU); c.fillStyle = '#50331e'; c.fill(); c.beginPath(); c.ellipse(0, .18 * r, w * .75, w, 0, 0, TAU); c.fillStyle = '#8a5630'; c.fill(); oval(c, -w * .25, .02 * r, w * .22, w * .16, '#ffffff66'); }
+  const [, shade, , line] = def.tones, y = .4 * r, k = Math.min(1, open * 1.3), w = .115 * r * k, h = .215 * r * (.55 + .45 * k), a = c.globalAlpha;
+  c.save(); c.translate(0, y); c.scale(1, 1.15); const g = c.createRadialGradient(0, 0, 0, 0, 0, r * .42); g.addColorStop(0, line); g.addColorStop(.45, shade); g.addColorStop(1, shade + '00'); c.globalAlpha = a * .6 * k; c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * .42, 0, TAU); c.fill(); c.restore();
+  c.globalAlpha = a * .45 * k; for (const s of [-1, 1]) for (const q of [-.75, -.1, .5]) stroke(c, line, r * .022, [s * (w + Math.cos(q) * r * .05), y + Math.sin(q) * h], [s * (w + Math.cos(q) * r * .19), y + Math.sin(q) * (h + r * .15)]);
+  c.globalAlpha = a; c.beginPath(); c.ellipse(0, y, w * 1.35, h * 1.12, 0, 0, TAU); c.fillStyle = line; c.fill(); c.beginPath(); c.ellipse(0, y + h * .06, w, h * .9, 0, 0, TAU); c.fillStyle = '#1d0b12'; c.fill();
 }
 /** How a butt holds itself right now. p needs: moving, clock, air, turn, rush, lunge, vx, fx, fy. */
 function pose(kind, p, t) {
@@ -102,7 +103,7 @@ function walker(c, def, p, r, t, squash = 0, fit = null, open = 0) {
     stroke(c, ink3, r * .34, [p.x + s * r * Math.min(.5, o.stance), top], [x, y]); stroke(c, base, r * .2, [p.x + s * r * Math.min(.5, o.stance), top], [x, y]); c.beginPath(); c.ellipse(x + p.fx * r * .1, y + r * .06, r * .3, r * .17, 0, 0, TAU); ink(c, def.move === 'skate' ? '#8fd4f2' : '#fffdf4', r * .06);
     if (def.move === 'skate') stroke(c, '#e9f6ff', r * .09, [x - r * .3, y + r * .28], [x + r * .36, y + r * .28]);
   }
-  c.save(); c.translate(p.x, p.y + o.y); c.rotate(o.rot); c.scale(o.sx + q, 2 - o.sx - q > .4 ? Math.min(1.2, 2 - o.sx - q) : .4); if (fit) dress(c, def, fit, z, true); if (open > .02) c.scale(1 + open * .13, 1 - open * .05); c.drawImage(buttSprite(def), -z / 2, -z / 2, z, z); if (open > .02) { c.save(); c.scale(def.w || 1, def.h || 1); gape(c, def, r, open); c.restore(); } if (fit) dress(c, def, fit, z); c.restore();
+  c.save(); c.translate(p.x, p.y + o.y); c.rotate(o.rot); c.scale(o.sx + q, 2 - o.sx - q > .4 ? Math.min(1.2, 2 - o.sx - q) : .4); if (fit) dress(c, def, fit, z, true); c.drawImage(buttSprite(def), -z / 2, -z / 2, z, z); if (open > .02) { c.save(); c.scale(def.w || 1, def.h || 1); gape(c, def, r, open); c.restore(); } if (fit) dress(c, def, fit, z); c.restore();
   if (o.water) for (let i = 0; i < 3; i++) { const u = (t * 1.6 + i / 3) % 1; c.beginPath(); c.ellipse(p.x, p.y + r * .95, r * (1 + u * .8), r * (.26 + u * .2), 0, 0, Math.PI); c.strokeStyle = `rgba(190,235,255,${1 - u})`; c.lineWidth = 3; c.stroke(); }
 }
 /** The lobby preview: the chosen butt moving the way it does in a run. */

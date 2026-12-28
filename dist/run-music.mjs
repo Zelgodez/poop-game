@@ -1,8 +1,10 @@
 // Music for Butt Survivors, played live note by note. All tunes are original.
 // Every stage has a calm tune (A, then B), a busier version for crowds, and its own boss theme.
 // The game says what is going on (set), and the band changes over at the next bar line:
-//   calm -> fight -> boss, a secret boss theme in the stage's own key, and a heartbeat layer
-//   that creeps in over any of them when health is low.
+//   calm -> fight -> boss, a secret boss theme in the stage's own key, and a low-health
+//   version of all of them: a drum roll leads in, then the same tune turns minor, speeds up and gets
+//   a driving beat, a busy pulse and a heartbeat. Bosses also move up a tone. It winds down again
+//   at a bar line once you have healed.
 //
 // Tunes are strings, one character per half beat: 1-7 scale notes, 8 9 the next octave,
 // a-g the octave below, - holds, . rests. | is only for reading.
@@ -60,17 +62,18 @@ const GROOVES = { // k kick, s snare, h hat, c clap, w wood, t tom. One characte
   // Layers added on top when things get busy.
   fight: { k: 'x...x...x...x...', s: '....x.......x..o', h: 'x.o.x.o.x.o.x.oo', t: '............o.oo' }, boss: { k: 'x.x...x.x.x...x.', s: '....x.......x...', h: 'x.o.x.o.x.o.x.o.', t: '......o.......oo' },
   fight3: { k: 'x...x...x...', s: '....x...x...', h: 'x.o.x.o.x.o.' }, boss3: { k: 'x.x.x.x.x.x.', s: '....x.....x.', h: 'x.o.x.o.x.o.', t: '........o.oo' },
+  low: { k: 'x.x.x.x.x.x.x.x.', s: '....x.......x.oo', h: 'xoxoxoxoxoxoxoxo' }, low3: { k: 'x.x.x.x.x.x.', s: '....x...x.oo', h: 'xoxoxoxoxoxo' },
 };
 const NOTE = m => 440 * 2 ** ((m - 69) / 12);
 const degree = ch => ch >= '1' && ch <= '9' ? +ch : ch >= 'a' && ch <= 'g' ? ch.charCodeAt(0) - 103 : null;
 export const bars = tune => tune.split('|');
 
 export class Music {
-  constructor(sound) { this.sound = sound; this.on = true; this.id = null; this.want = 'calm'; this.now = 'calm'; this.danger = false; this.soft = 0; this.level = .42; this.timer = null; this.bar = this.step = 0; }
+  constructor(sound) { this.sound = sound; this.on = true; this.id = null; this.want = 'calm'; this.now = 'calm'; this.danger = this.hot = this.rolling = false; this.heat = 0; this.soft = 0; this.level = .42; this.timer = null; this.bar = this.step = 0; }
   /** Start a stage's tune, or 'menu'. Playing the same one again changes nothing. */
-  play(id, section = 'calm') { if (this.id === id) return; this.id = id; this.want = this.now = section; this.danger = false; this.bar = this.step = 0; this.next = 0; this.clear(); this.timer ??= setInterval(() => this.tick(), 50); }
+  play(id, section = 'calm') { if (this.id === id) return; this.id = id; this.want = this.now = section; this.danger = this.hot = this.rolling = false; this.heat = 0; this.bar = this.step = 0; this.next = 0; this.clear(); this.timer ??= setInterval(() => this.tick(), 50); }
   stop() { clearInterval(this.timer); this.timer = null; this.id = null; this.clear(); }
-  set(section, danger) { this.want = section; if (danger !== this.danger) { this.danger = danger; this.mix(); } }
+  set(section, danger) { this.want = section; this.danger = danger; }
   /** 0 normal, 1 muffled behind a menu, 2 out of the way of an alarm. */
   hush(n) { if (n !== this.soft) { this.soft = n; this.mix(); } }
   toggle(on) { this.on = on; this.mix(); if (!on) this.clear(); else this.next = 0; }
@@ -81,7 +84,7 @@ export class Music {
     const d = c.createDelay(1), f = c.createGain(), w = c.createGain(), lp = c.createBiquadFilter(); d.delayTime.value = .23; f.gain.value = .3; w.gain.value = .2; lp.type = 'lowpass'; lp.frequency.value = 2400; this.echo = w; w.connect(d); d.connect(lp); lp.connect(f); f.connect(d); lp.connect(this.tone);
     this.crash = c.createBuffer(1, c.sampleRate, c.sampleRate); const a = this.crash.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; this.mix();
   }
-  mix() { if (!this.bus) return; const t = this.ctx.currentTime, v = this.on ? this.level * (TUNES[this.id]?.vol || 1) * [1, .55, .22][this.soft] : 0; this.bus.gain.cancelScheduledValues(t); this.bus.gain.setTargetAtTime(v, t, .18); this.tone.frequency.setTargetAtTime(this.soft === 1 ? 800 : this.danger ? 2600 : 9000, t, .25); }
+  mix() { if (!this.bus) return; const t = this.ctx.currentTime, v = this.on ? this.level * (TUNES[this.id]?.vol || 1) * [1, .55, .22][this.soft] : 0; this.bus.gain.cancelScheduledValues(t); this.bus.gain.setTargetAtTime(v, t, .18); this.tone.frequency.setTargetAtTime(this.soft === 1 ? 800 : 9000, t, .25); }
   tick() {
     const c = this.sound.ctx; if (!c || !this.id || !this.on || c.state !== 'running' || document.hidden) return;
     if (!this.bus || this.ctx !== c) this.rig(c);
@@ -92,30 +95,34 @@ export class Music {
   schedule() {
     const T = TUNES[this.id], len = (T.beats || 4) * 4, s = this.step, t = this.next;
     if (s === 0 && this.want !== this.now) { const was = this.now; this.now = this.want; this.bar = 0; if (this.now !== 'calm' || was !== 'fight') this.hit(t, this.now === 'calm' ? .1 : .28); }
-    const heavy = this.now === 'boss' || this.now === 'secret', bpm = T.bpm * (heavy ? 1.1 : this.now === 'fight' ? 1.04 : 1) * (this.danger ? 1.06 : 1), q = 15 / Math.min(172, bpm);
-    this.compose(T, t, s, q, len); this.next += q * (T.swing && !heavy ? (s % 4 < 2 ? 1 + T.swing : 1 - T.swing) : 1); if (++this.step >= len) { this.step = 0; this.bar++; }
+    // Low health: one beat of drum roll, then straight in. Leaving waits for the bar line.
+    if (this.danger && !this.hot) { if (s % 4 === 0) { if (this.rolling) { this.hot = true; this.rolling = false; this.hit(t, .3); } else this.rolling = true; } }
+    else { this.rolling = false; if (!this.danger && this.hot && s === 0) this.hot = false; }
+    this.heat += ((this.hot ? 1 : 0) - this.heat) * (this.hot ? .2 : .06); // the tempo leans in and eases off
+    const heavy = this.now === 'boss' || this.now === 'secret', bpm = T.bpm * (heavy ? 1.1 : this.now === 'fight' ? 1.04 : 1) * (1 + .2 * this.heat), q = 15 / Math.min(172 + 22 * this.heat, bpm);
+    this.compose(T, t, s, q, len); this.next += q * (T.swing && !heavy && !this.hot ? (s % 4 < 2 ? 1 + T.swing : 1 - T.swing) : 1); if (++this.step >= len) { this.step = 0; this.bar++; }
   }
   compose(T, t, s, q, len) {
-    const now = this.now, secret = now === 'secret', heavy = secret || now === 'boss', fight = now === 'fight', K = secret ? SECRET : T, scale = SCALES[heavy && !secret ? (['major', 'lydian', 'mixo'].includes(T.scale) ? 'harm' : T.scale) : K.scale], three = T.beats === 3;
+    const now = this.now, hot = this.hot, secret = now === 'secret', heavy = secret || now === 'boss', fight = now === 'fight', K = secret ? SECRET : T, scale = SCALES[hot && !heavy ? (['major', 'lydian', 'mixo'].includes(K.scale) ? 'minor' : K.scale) : heavy && !secret ? (['major', 'lydian', 'mixo'].includes(T.scale) ? 'harm' : T.scale) : K.scale], three = T.beats === 3, busy = fight || hot, lift = hot && heavy ? 2 : 0;
     const phrase = heavy ? 'X' : Math.floor(this.bar / 4) % 4 === 2 || (fight && Math.floor(this.bar / 4) % 2) ? 'B' : 'A', tune = bars(secret ? (three ? SECRET.X3 : SECRET.X) : T[phrase]), chords = secret ? SECRET.chords : heavy ? [1, 1, 6, 5] : phrase === 'B' ? T.chordsB : T.chords, chord = chords[this.bar % 4];
-    const pitch = (d, up = 0) => { const n = d - 1, o = Math.floor(n / 7); return NOTE(T.root + 12 * (o + up) + scale[(n % 7 + 7) % 7]); };
+    const pitch = (d, up = 0) => { const n = d - 1, o = Math.floor(n / 7); return NOTE(T.root + lift + 12 * (o + up) + scale[(n % 7 + 7) % 7]); };
     // The tune. The first time round a boss theme, only the bass and drums play the odd bars.
     const line = tune[this.bar % 4], i = s / 2;
-    if (s % 2 === 0) { const d = degree(line[i] || '.'); if (d !== null) { let n = 1; while (line[i + n] === '-') n++; const rest = !heavy && Math.floor(this.bar / 4) % 4 === 3 && !fight; if (!rest) { const lead = heavy ? (secret ? 'theremin' : T.lead === 'chip' || T.lead === 'fuzz' ? T.lead : 'brass') : T.lead, up = T.root < 46 ? 2 : 1; this.voice(lead, t, pitch(d, up), n * q * 2, .17); if (heavy || fight) this.voice(lead, t, pitch(d - 2, up), n * q * 2, .07); } } }
+    if (s % 2 === 0) { const d = degree(line[i] || '.'); if (d !== null) { let n = 1; while (line[i + n] === '-') n++; const rest = !heavy && Math.floor(this.bar / 4) % 4 === 3 && !busy; if (!rest) { const lead = heavy ? (secret ? 'theremin' : T.lead === 'chip' || T.lead === 'fuzz' ? T.lead : 'brass') : T.lead, up = T.root < 46 ? 2 : 1; this.voice(lead, t, pitch(d, up), n * q * 2, .17); if (heavy || busy) this.voice(lead, t, pitch(d - 2, up), n * q * 2, .07); if (hot) this.voice('chip', t, pitch(d, up + (up > 1 ? 0 : 1)), n * q * 1.6, .06); } } }
     // Chords.
     const comp = K.comp, triad = [0, 2, 4].map(k => pitch(chord + k, 1));
     if (comp === 'choir' || comp === 'organ' && three) { if (s === 0) for (const f of triad) this.voice('choir', t, f, len * q * .98, .045); }
-    else if (comp === 'arp' || comp === 'chiparp') { if (s % (fight || heavy ? 1 : 2) === 0) this.voice(comp === 'arp' ? 'pluck' : 'chip', t, triad[(s / (fight || heavy ? 1 : 2)) % 3] * (s % 8 > 3 ? 2 : 1), q * 1.4, .045); }
+    else if (comp === 'arp' || comp === 'chiparp') { if (s % (busy || heavy ? 1 : 2) === 0) this.voice(comp === 'arp' ? 'pluck' : 'chip', t, triad[(s / (busy || heavy ? 1 : 2)) % 3] * (s % 8 > 3 ? 2 : 1), q * 1.4, .045); }
     else if (comp === 'chug') { if ('x.xxx.x.x.xxx.xx'[s % 16] === 'x') for (const f of [triad[0] / 2, triad[2] / 2]) this.voice('fuzz', t, f, q * .8, .05); }
     else if (three ? s === 4 || s === 8 : { ska: s % 4 === 2, dub: s % 8 === 4, clav: [2, 3, 6, 10, 14].includes(s), uke: [2, 5, 8, 10, 13].includes(s), epiano: [0, 6, 10].includes(s), piano: s % 4 === 2 }[comp] ?? s % 8 === 4) for (const f of triad) this.voice(comp, t, f, comp === 'epiano' ? q * 4 : q * 1.6, .05);
     // Bass.
-    const walk = heavy ? (three ? 'r.r.o.r.5.o.' : 'r.r.o.r.r.r.5.o.') : fight ? (three ? 'r...5.r.o.5.' : 'r.r.5...r.o.5.r.') : three ? 'r...........' : { tuba: 'r.......5.......', slap: 'r..o..r...5..o..', round: 'r.....r.5.....5.', sub: 'r.........r.5...', fuzzbass: 'r.rr..r.r.rr..o.' }[T.bass], b = walk[s];
-    if (b && b !== '.') this.voice(heavy && T.bass === 'tuba' ? 'fuzzbass' : K.bass, t, pitch(chord, 0) * { r: 1, 5: 1.5, o: 2 }[b], q * (heavy || fight ? 1.8 : T.bass === 'sub' ? 5 : 3), .2);
+    const walk = heavy || hot ? (three ? 'r.r.o.r.5.o.' : 'r.r.o.r.r.r.5.o.') : fight ? (three ? 'r...5.r.o.5.' : 'r.r.5...r.o.5.r.') : three ? 'r...........' : { tuba: 'r.......5.......', slap: 'r..o..r...5..o..', round: 'r.....r.5.....5.', sub: 'r.........r.5...', fuzzbass: 'r.rr..r.r.rr..o.' }[T.bass], b = walk[s];
+    if (b && b !== '.') this.voice(heavy && T.bass === 'tuba' ? 'fuzzbass' : K.bass, t, pitch(chord, 0) * { r: 1, 5: 1.5, o: 2 }[b], q * (heavy || busy ? 1.8 : T.bass === 'sub' ? 5 : 3), .2);
     // Drums, with a roll into every new phrase.
-    const fill = this.bar % 4 === 3 && s >= len - 4 && (heavy || fight || this.bar % 8 === 7);
-    this.drum(heavy ? GROOVES[three ? 'boss3' : 'boss'] : GROOVES[T.groove], t, s, 1); if (fight) this.drum(GROOVES[three ? 'fight3' : 'fight'], t, s, .7); if (fill) this.beat('t', t, .55 + s % 4 * .12, 150 - s % 4 * 22);
-    if (this.danger) { // A heartbeat, and a semitone that will not leave you alone.
-      const u = s % 8; if (u === 0 || u === 2) this.thump(t, u ? .5 : .75); if (s % 4 === 0) this.voice('alarm', t, NOTE(T.root + 24 + (s % 8 ? 1 : 0)), q * 2.4, .05); }
+    const fill = this.bar % 4 === 3 && s >= len - 4 && (heavy || busy || this.bar % 8 === 7) || this.want !== this.now && s >= len - 4 || this.rolling;
+    this.drum(heavy ? GROOVES[three ? 'boss3' : 'boss'] : GROOVES[T.groove], t, s, 1); if (hot) this.drum(GROOVES[three ? 'low3' : 'low'], t, s, .8); else if (fight) this.drum(GROOVES[three ? 'fight3' : 'fight'], t, s, .7); if (fill) this.beat('t', t, .55 + s % 4 * .12, 150 - s % 4 * 22);
+    if (hot) { // A heartbeat, and a restless pulse on every step.
+      const u = s % 8; if (u === 0 || u === 2) this.thump(t, u ? .5 : .75); if (s % 2) this.voice('chip', t, triad[(s >> 1) % 3] * 2, q * .9, .045); else if (s % 4 === 0) this.voice('chip', t, pitch(chord, 2), q * 1.2, .05); }
   }
   drum(g, t, s, k) { for (const d in g) { const x = g[d][s]; if (x && x !== '.') this.beat(d, t, (x === 'x' ? 1 : .5) * k); } }
   env(t, len, level, attack = .008, hold = .5) { const g = this.ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(level, t + attack); g.gain.setTargetAtTime(level * hold, t + attack, len * .3); g.gain.setTargetAtTime(.0001, t + len * .85, Math.max(.02, len * .08)); return g; }

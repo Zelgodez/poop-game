@@ -4,7 +4,7 @@ import * as D from '../dist/run-data.mjs';
 import * as L from '../dist/run-lore.mjs';
 import { Run } from '../dist/run-sim.mjs';
 import { SUPERS, superReady, RUSH_LENGTH } from '../dist/run-powers.mjs';
-import { TUNES, bars } from '../dist/run-music.mjs';
+import { TUNES, bars, Music } from '../dist/run-music.mjs';
 import { SCORES } from '../dist/run-sounds.mjs';
 import { hasIcon } from '../dist/run-art.mjs';
 import { readFileSync } from 'node:fs';
@@ -26,6 +26,9 @@ for (const o of L.OUTFITS) { assert(extras.includes(o.id), `${o.id} is drawn`); 
 for (const s of L.SECRETS) { assert(extras.includes(s.id), `${s.id} is drawn`); assert(L.OUTFITS.some(o => o.boss === s.id), `${s.id} leaves an outfit`); }
 for (const [id, t] of Object.entries(TUNES)) for (const k of ['A', 'B', 'X']) { assert.equal(bars(t[k]).length, 4, `${id} ${k}`); for (const b of bars(t[k])) assert.equal(b.length, bars(t.A)[0].length, `${id} ${k}: bars line up`); }
 
+// Low health brings in a much busier, faster version of whatever is playing, quickly, and lets go again.
+for (const id in TUNES) for (const sec of ['calm', 'boss']) { const m = new Music({}); let n = 0; m.voice = m.beat = m.puff = m.thump = () => n++; m.id = id; m.want = m.now = sec; m.next = 0; const run = T => { const t = m.next, k = n; let c = 0; while (m.next < t + T) { m.schedule(); c++; } return [n - k, c]; };
+  const [a, b] = run(8); m.set(sec, true); const t = m.next; while (!m.hot && m.next < t + 9) m.schedule(); assert(m.next - t < 1.5, `${id}: comes in quickly`); run(2); const [c, d] = run(8); assert(c > a * 1.8 && d > b * 1.1, `${id} ${sec}: low health is busier and faster`); m.set(sec, false); run(5); assert(!m.hot, `${id}: calms down`); }
 // Supers: shut before the level, then each one really hurts a crowd, ends, and must recharge.
 for (const b of D.BUTTS) { const r = make({ butt: b.id }); crowd(r, 70); r.charge = 1; r.level = D.SUPER_LEVEL - 1; assert(!superReady(r)); r.level = D.SUPER_LEVEL; assert(superReady(r)); r.p.vx = 90; r.update(1 / 60, { x: 1, y: 0 });
   const hp = () => r.enemies.reduce((a, e) => a + Math.max(0, e.hp), 0), k = r.kills, h = hp(); r.update(1 / 60, { x: 1, y: 0, super: true }); assert(r.charge < 1, b.id); step(r, 9, () => ({ x: 1, y: 0 })); assert(r.kills - k > 8 || hp() < h * .6, `${b.id} super does something (${r.kills - k})`); assert(!r.sup, `${b.id} super ends`); }

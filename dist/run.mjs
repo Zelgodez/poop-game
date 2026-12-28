@@ -233,7 +233,7 @@ function conduct() {
   if (!music) return; music.play(run ? run.stage.id : 'menu'); if (!run) { music.hush(0); music.set('calm', false); return; }
   const boss = run.enemies.filter(e => e.boss && !e.mini && !e.dead), p = run.p; let near = 0; for (const e of run.enemies) if (Math.abs(e.x - p.x) < 260 && Math.abs(e.y - p.y) < 260) near++;
   crowd += ((near > 34 || run.t < hordeUntil || run.sup ? 1 : 0) - crowd) * .03;
-  music.set(run.over ? 'calm' : boss.some(e => e.secret) ? 'secret' : boss.length ? 'boss' : crowd > .5 ? 'fight' : 'calm', !run.over && p.hp < run.s.hp * .3);
+  music.set(run.over ? 'calm' : boss.some(e => e.secret) ? 'secret' : boss.length ? 'boss' : crowd > .5 ? 'fight' : 'calm', !run.over && p.hp < run.s.hp * (music.danger ? .45 : .35));
   music.hush(screen === 'intro' ? 2 : screen && !['burst', 'picked'].includes(screen) ? 1 : 0);
 }
 function frame(now) {
