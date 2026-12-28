@@ -74,7 +74,15 @@ function rattle(p, o, t) {
     const d = Math.hypot(e.x, e.y); if (d > 1) { const nx = e.x / d, ny = e.y / d, into = e.vx * nx + e.vy * ny; e.x = nx; e.y = ny; if (into > 0) { e.vx -= into * nx * 1.6; e.vy -= into * ny * 1.6; } } } });
 }
 function pupils(c, def, z, live) { c.save(); c.scale(z / 320 * (def.w || 1), z / 320); REST.forEach(([x, y, r, q, rx, ry], i) => { const e = live ? EYES.eyes[i] : { x: rx, y: ry }, room = r - q - 4; oval(c, x + e.x * room, y + e.y * room, q, q, '#1b1530'); oval(c, x + e.x * room - q * .35, y + e.y * room - q * .4, q * .28, q * .28, '#ffffffcc'); }); c.restore(); }
-function dress(c, def, fit, z, back, live) { for (const id of fit || []) { const im = id && fitSprite(id, back); if (im) { const k = z * 400 / 320; c.drawImage(im, -k / 2 * (def.w || 1), -k / 2, k * (def.w || 1), k); if (id === 'googly') pupils(c, def, z, live); } } }
+/** Television rules: whatever is under this square gets the big pixels. */
+const speck = document.createElement('canvas'); speck.width = speck.height = 6;
+function mosaic(c, r) {
+  const m = c.getTransform(), at = m.transformPoint({ x: 0, y: .36 * r }), k = Math.hypot(m.a, m.b) * r * .4, s = speck.getContext('2d'), x = at.x - k, y = at.y - k; if (k < 1 || x < 0 || y < 0 || x + k * 2 > c.canvas.width || y + k * 2 > c.canvas.height) return;
+  s.clearRect(0, 0, 6, 6); s.imageSmoothingEnabled = true; s.drawImage(c.canvas, x, y, k * 2, k * 2, 0, 0, 6, 6); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(speck, x, y, k * 2, k * 2);
+  const z = k / 3; for (let i = 0; i < 36; i++) { const q = '213021302301120332101203302112030213'[i], w = Math.max(Math.abs(i % 6 - 2.5), Math.abs((i / 6 | 0) - 2.5)); c.fillStyle = q > 1 ? `rgba(120,30,30,${(q - 1) * (w < 1 ? .2 : .11)})` : `rgba(255,255,255,${(1 - q) * .16})`; c.fillRect(x + i % 6 * z, y + (i / 6 | 0) * z, z + .5, z + .5); }
+  c.restore();
+}
+function dress(c, def, fit, z, back, live) { for (const id of fit || []) { if (id === 'mosaic') { if (!back) mosaic(c, z * 78 / 320); continue; } const im = id && fitSprite(id, back); if (im) { const k = z * 400 / 320; c.drawImage(im, -k / 2 * (def.w || 1), -k / 2, k * (def.w || 1), k); if (id === 'googly') pupils(c, def, z, live); } } }
 /** As in the sandbox: the cheeks stay put and a small opening shows low in the crease for a moment. */
 function gape(c, def, r, open) {
   const [, shade, , line] = def.tones, y = .4 * r, k = Math.min(1, open * 1.3), w = .115 * r * k, h = .215 * r * (.55 + .45 * k), a = c.globalAlpha;
@@ -191,8 +199,8 @@ const SHOTS = {
 const shotSprite = b => { const k = b.evo && SHOTS[b.kind + 'E'] ? b.kind + 'E' : b.kind; return sprite('s' + k, 72, SHOTS[k]); };
 const gas = i => sprite('gas' + i, 128, c => { for (let k = 0; k < 12; k++) { const a = k * 2.4 + i, d = 8 + k * 13 % 30, g = c.createRadialGradient(Math.cos(a) * d, Math.sin(a) * d, 0, Math.cos(a) * d, Math.sin(a) * d, 26); g.addColorStop(0, '#8fdc4d66'); g.addColorStop(1, '#4fae3a00'); c.fillStyle = g; c.fillRect(-64, -64, 128, 128); } });
 const duckSprite = () => sprite('duck', 72, c => { c.beginPath(); c.ellipse(-3, 10, 22, 15, 0, 0, TAU); ink(c, '#ffd53d', 3); circle(c, 8, -8, 12); ink(c, '#ffd53d', 3); poly(c, [18, -9], [32, -5], [18, -1]); ink(c, '#ff8a2a', 2.5); oval(c, 11, -11, 3, 3, INK); });
-const WAVE = { boom: '#ffb04d', clap: '#ffd9c4', thunder: '#fff27a', fart: '#9be24f', pop: '#ffe27a', soda: '#ffb3e6', steam: '#ffffff', sludge: '#a7e04c', meteor: '#ff9a4d', fire: '#ff6a2a', blink: '#c79bff', heal: '#8dffb0', suds: '#bfe9ff', cans: '#8fe3dc', dice: '#ff9a8a' };
-const ERUPT = { steam: 'steam', sludge: 'hazard', meteor: 'meteor', dice: 'dice', fire: 'flame', suds: 'bubbles', cans: 'soda' };
+const WAVE = { boom: '#ffb04d', clap: '#ffd9c4', thunder: '#fff27a', fart: '#9be24f', pop: '#ffe27a', soda: '#ffb3e6', steam: '#ffffff', sludge: '#a7e04c', meteor: '#ff9a4d', fire: '#ff6a2a', blink: '#c79bff', heal: '#8dffb0', suds: '#bfe9ff', cans: '#8fe3dc', dice: '#ff9a8a', spark: '#7df0ff' };
+const ERUPT = { steam: 'steam', sludge: 'hazard', meteor: 'meteor', dice: 'dice', spark: 'bolt', fire: 'flame', suds: 'bubbles', cans: 'soda' };
 
 export class RunView {
   constructor(canvas) { this.canvas = canvas; this.c = canvas.getContext('2d', { alpha: false }); this.bits = []; this.texts = []; this.stains = []; this.shake = 0; this.squash = 0; this.open = 0; this.fit = null; this.shakeOn = true; this.quiet = 0;
@@ -206,6 +214,7 @@ export class RunView {
       if (kind === 'brick') for (let j = 0; j < 8; j++) for (let i = -1; i < 4; i++) { const x = i * 64 + (j % 2) * 32; c.fillStyle = (i + j * 3) % 4 ? a : b; c.fillRect(x, j * 32, 64, 32); c.strokeStyle = stage.line; c.lineWidth = 3; c.strokeRect(x, j * 32, 64, 32); }
       if (kind === 'grass') for (let i = 0; i < 60; i++) { const x = 8 + mix(i) * 240, y = 14 + mix(i + 80) * 236; stroke(c, i % 3 ? stage.line : '#9ccb70', 3, [x, y], [x - 3, y - 9]); stroke(c, i % 3 ? stage.line : '#9ccb70', 3, [x, y], [x + 4, y - 8]); }
       if (kind === 'felt') { for (let i = 0; i < 420; i++) { const x = mix(i) * 256, y = mix(i + 500) * 256; stroke(c, i % 2 ? b : '#ffffff0d', 2, [x, y], [x + 5, y + 3]); } c.lineWidth = 3; c.strokeStyle = stage.line; for (const [x, y] of [[0, 0], [256, 0], [0, 256], [256, 256], [128, 128]]) { poly(c, [x, y - 40], [x + 26, y], [x, y + 40], [x - 26, y]); c.stroke(); poly(c, [x, y - 24], [x + 15, y], [x, y + 24], [x - 15, y]); c.fillStyle = stage.line + '66'; c.fill(); } }
+      if (kind === 'circuit') { c.lineWidth = 4; for (const d of ['M0 40H70L100 70V140L130 170H256', 'M40 0V60L20 80V256', 'M256 40H190L160 70V110', 'M200 256V210L170 180', 'M0 200H60L90 230V256M40 256V256', 'M90 0V26', 'M256 200H226']) { c.strokeStyle = stage.line + 'aa'; c.stroke(new Path2D(d)); } for (const [x, y] of [[160, 110], [170, 180], [90, 26], [226, 200]]) { circle(c, x, y, 6); c.fillStyle = stage.line; c.fill(); } box(c, 186, 100, 44, 44, 4); c.fillStyle = b; c.fill(); c.stroke(); for (let i = 0; i < 4; i++) { c.fillStyle = stage.line; c.fillRect(180, 105 + i * 10, 6, 4); c.fillRect(230, 105 + i * 10, 6, 4); } }
       if (kind === 'pool') for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { c.fillStyle = mix(i * 7 + j * 13) > .82 ? '#a9dbe6' : stage.floor[(i + j) % 2]; c.fillRect(i * 32, j * 32, 32, 32); c.strokeStyle = stage.line; c.strokeRect(i * 32, j * 32, 32, 32); c.fillStyle = '#ffffff44'; c.fillRect(i * 32 + 4, j * 32 + 4, 10, 4); }
       if (kind === 'lino') { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { c.fillStyle = stage.floor[(i + j) % 2]; c.fillRect(i * 128, j * 128, 128, 128); c.strokeStyle = stage.line + '99'; c.strokeRect(i * 128, j * 128, 128, 128); } for (let i = 0; i < 70; i++) oval(c, mix(i + 3) * 256, mix(i + 300) * 256, 2.4, 1.5, i % 3 ? stage.line + '88' : '#d9b98a88', i); }
       if (kind === 'sand' || kind === 'snow') { for (let i = 0; i < 9; i++) { const x = 30 + mix(i) * 170, y = 20 + mix(i + 40) * 215; c.beginPath(); c.moveTo(x - 24, y); c.quadraticCurveTo(x - 10, y - 9, x + 4, y); c.quadraticCurveTo(x + 18, y + 9, x + 32, y); c.strokeStyle = i % 2 ? b : stage.line + '88'; c.lineWidth = 4; c.stroke(); } for (let i = 0; i < 50; i++) oval(c, mix(i + 9) * 256, mix(i + 200) * 256, 1.6, 1.6, kind === 'snow' ? '#fff' : stage.line); }
@@ -283,8 +292,8 @@ export class RunView {
   }
   /** Words painted on the floor. */
   sign(c, x, y, text, stage) {
-    c.save(); c.translate(x, y); c.font = '900 25px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(text).width / 2 + 20, felt = stage.pattern === 'felt', edge = felt ? '#f6f0d0b0' : stage.pattern === 'pool' ? '#2f86b0aa' : '#d8503caa';
-    box(c, -w, -27, w * 2, 54, felt ? 3 : 10); if (!felt) { c.fillStyle = '#ffffff88'; c.fill(); } c.strokeStyle = edge; c.lineWidth = 3; c.stroke(); if (felt) { box(c, -w + 5, -22, w * 2 - 10, 44, 2); c.lineWidth = 1.5; c.stroke(); } c.fillStyle = edge; c.fillText(text, 0, 2); c.restore();
+    c.save(); c.translate(x, y); c.font = '900 25px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(text).width / 2 + 20, felt = stage.pattern === 'felt', edge = felt ? '#f6f0d0b0' : stage.pattern === 'pool' ? '#2f86b0aa' : stage.pattern === 'circuit' ? '#7dff9a90' : '#d8503caa';
+    box(c, -w, -27, w * 2, 54, felt ? 3 : 10); if (!felt) { c.fillStyle = stage.pattern === 'circuit' ? '#0b1838cc' : '#ffffff88'; c.fill(); } c.strokeStyle = edge; c.lineWidth = 3; c.stroke(); if (felt) { box(c, -w + 5, -22, w * 2 - 10, 44, 2); c.lineWidth = 1.5; c.stroke(); } c.fillStyle = edge; c.fillText(text, 0, 2); c.restore();
   }
   zone(c, z, t) {
     if (z.fuse) { const q = 1 - z.life / (z.max || .9); circle(c, z.x, z.y, z.r); c.fillStyle = `rgba(255,50,70,${.16 + .1 * Math.sin(t * 25)})`; c.fill(); c.strokeStyle = '#ff4d60'; c.lineWidth = 3; c.stroke(); circle(c, z.x, z.y, z.r * Math.max(.02, q)); c.fillStyle = '#ff4d6055'; c.fill(); if (z.look) { const u = (1 - q) * 260; c.drawImage(picture(z.look, 64), z.x - 20, z.y - 20 - u, 40, 40); } if (z.erupt) { const up = z.erupt === 'meteor' || z.erupt === 'dice' ? (1 - q) * 300 : 0; c.drawImage(picture(ERUPT[z.erupt], 64), z.x - 17 + up * .3, z.y - 17 - up, 34, 34); } return; }
@@ -343,7 +352,7 @@ export class RunView {
     oval(c, p.x, p.y + r * 1.35, r * 1.2 * high, r * .32 * high, '#0f203055');
     if (p.dash > 0 && !p.high) for (let i = 1; i < 4; i++) { c.globalAlpha = .6 / i; const z = r * 3; c.drawImage(gas(i % 3), p.x - p.vx * .03 * i - z / 2, p.y - p.vy * .03 * i - z / 2, z, z); } c.globalAlpha = 1;
     if (p.hurt > 0 && Math.floor(t * 18) % 2 && !run.over) c.globalAlpha = .45;
-    const high0 = p.high || 0, z0 = 1 + high0 / 900; walker(c, run.butt, high0 ? { ...p, y: p.y - high0 } : p, r * z0, t, this.squash, run.stage.floaty ? [...this.fit || [], 'floaty'] : this.fit, this.open); c.globalAlpha = 1;
+    const high0 = p.high || 0, z0 = 1 + high0 / 900; walker(c, run.butt, high0 ? { ...p, y: p.y - high0 } : p, r * z0, t, this.squash, run.stage.fit ? [...this.fit || [], run.stage.fit] : this.fit, this.open); c.globalAlpha = 1;
     if (run.s.taken <= 0) { circle(c, p.x, p.y, r * 1.75); c.strokeStyle = '#ffd84f'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#ffd84f33'; c.fill(); }
     const w = 52, y = p.y + r * 1.75; c.fillStyle = '#1b1530'; c.fillRect(p.x - w / 2 - 2, y - 2, w + 4, 9); c.fillStyle = p.hp < run.s.hp * .3 ? '#ff5f6e' : '#8df25f'; c.fillRect(p.x - w / 2, y, w * Math.max(0, p.hp / run.s.hp), 5);
   }

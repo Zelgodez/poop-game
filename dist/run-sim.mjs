@@ -276,7 +276,7 @@ export class Run {
   hazards(dt) {
     const p = this.p, st = this.stage, m = this.t / 60;
     if (st.erupt && (this.eruptClock -= dt) <= 0) {
-      this.eruptClock = Math.max(1.5, 4.6 - m * .3); const n = 1 + Math.floor(m / 4), ail = { steam: 'soaked', sludge: 'smelly', fire: 'feverish' }[st.erupt];
+      this.eruptClock = Math.max(1.5, 4.6 - m * .3); const n = 1 + Math.floor(m / 4), ail = { steam: 'soaked', sludge: 'smelly', fire: 'feverish', spark: 'dizzy' }[st.erupt];
       for (let i = 0; i < n; i++) { const a = this.rng() * TAU, d = i || this.rng() < .5 ? 60 + this.rng() * 230 : 0; this.warn(p.x + p.vx * .5 + Math.cos(a) * d, p.y + p.vy * .5 + Math.sin(a) * d, st.erupt === 'meteor' ? 72 : 56, 1.15, 11, { foes: true, ail, erupt: st.erupt }); }
     }
     if (st.wind && (this.windClock -= dt) <= 0) { this.windClock = 15 + this.rng() * 6; const a = this.rng() * TAU; this.wind = { x: Math.cos(a), y: Math.sin(a), left: 4 }; this.events.push({ e: 'banner', text: 'Here comes the wind!' }); }

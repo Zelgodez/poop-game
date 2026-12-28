@@ -55,6 +55,9 @@ export const TUNES = {
   // Slow lights, very far from the nearest plumber.
   space: { vol: 0.82, bpm: 108, root: 50, scale: 'lydian', lead: 'theremin', comp: 'arp', bass: 'sub', chords: [1, 2, 6, 5], chordsB: [4, 1, 2, 3], groove: 'float',
     A: '5---8---|7--64---|5---9---|9--7----', B: '3-4-6---|2-3-5---|6-7-9---|5---7---', X: '1.1.1.4.|3.2.1---|1.1.1.7.|7.5.2---' },
+  // Forty tabs open and one of them is playing music.
+  web: { bpm: 132, root: 45, scale: 'minor', lead: 'chip', comp: 'arp', bass: 'sub', chords: [1, 6, 3, 7], chordsB: [4, 1, 6, 5], groove: 'pop',
+    A: '1.1.5.3.|1.3.6-1.|5.5.7.5.|4.2.7---', B: '8.6.4.6.|5.3.1.3.|6.8.a.8.|7-5-2---', X: '1.1.3.1.|5.3.1---|6.8.6.3.|7.5.2.5.' },
   // Exactly what it sounds like.
   hell: { vol: 0.85, bpm: 146, root: 40, scale: 'phryg', lead: 'fuzz', comp: 'chug', bass: 'fuzzbass', chords: [1, 1, 2, 1], chordsB: [4, 1, 2, 5], groove: 'metal',
     A: '1.1.2.3.|2.1.e---|1.1.4.3.|2---1---', B: '8.7.5.4.|3.2.3---|5.4.3.2.|7---5---', X: '1.112.11|4.3.2.1.|1.112.11|5-4-3-2-' },

@@ -1,6 +1,7 @@
 // House rules: the thing one stage does that no other stage does. A stage picks one with `rule`.
 //   dice     the Craps Table rolls two dice every so often and plays by the real rules
 //   swim     the pool's whistle clears the water, then everybody jumps back in
+//   lag      the connection drops: everybody freezes, then jumps to where they should have been
 //   pooponds  dead enemies at the store leave Pooponds, each good for one offer
 import { BOOSTS, ENEMIES, byId } from './run-data.mjs';
 const TAU = Math.PI * 2;
@@ -47,6 +48,11 @@ const RULES = {
     if (r.t < (r.swimAt ??= 52)) return; r.swimAt = r.t + 78; say(r, 'Adult swim! Everybody out', 'whistle');
     for (const e of r.enemies) if (!e.boss) e.fear = Math.max(e.fear || 0, 6);
     r.plans.push({ at: r.t + 7, fn: () => { const list = r.foes.filter(f => f.from <= r.t / 60), n = Math.round(9 + r.t / 50); for (let i = 0; i < n; i++) r.spawn(list[i % list.length].def, ...r.rim(i / n * TAU)); say(r, 'Everybody back in!', 'whistle'); } });
+  },
+  lag(r) {
+    if (r.t < (r.lagAt ??= 34)) return; r.lagAt = r.t + 56; r.lagging = r.t + 3.4; r.tally.lag++; say(r, 'Connection lost', 'offline');
+    for (const e of r.enemies) if (!e.boss) e.stun = Math.max(e.stun || 0, 3.4);
+    r.plans.push({ at: r.t + 3.4, fn: () => { for (const e of r.enemies) { const dx = r.p.x - e.x, dy = r.p.y - e.y, d = Math.hypot(dx, dy); if (e.boss || e.dead || d < 210) continue; const go = Math.min(140, d - 180); e.x += dx / d * go; e.y += dy / d * go; } say(r, 'Back online. They are catching up', 'online'); } });
   },
   pooponds() {},
 };

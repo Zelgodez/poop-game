@@ -18,6 +18,7 @@ export const SECRETS = [
   { id: 'house', stage: 'craps', words: true, name: 'The House', quote: 'I always win.', speed: 46, r: 72, color: '#5b2a86', moves: ['wall', 'rain', 'cross', 'summon', 'pull'], ail: 'broke', rain: 'chip', hint: 'Make your point twice. Somebody upstairs will want a word.', test: r => r.tally.points >= 2, bio: 'Has won every night since 1931. There are no clocks and no windows inside, and nobody has ever found the restroom.' },
   { id: 'warmspot', stage: 'pool', name: 'The Warm Spot', quote: 'It was like this when you got in.', speed: 62, r: 62, color: '#f2d84a', moves: ['pull', 'mines', 'blink', 'spiral'], ail: 'soaked', hint: 'Stay in the water for 40 seconds in all. It gets warmer.', test: r => r.tally.water >= 40, bio: 'Everybody has swum through it. Nobody has ever said where it came from. It is always near the shallow end, and always near you.' },
   { id: 'rotisserie', stage: 'store', name: 'The Last Rotisserie Chicken', quote: 'I have been turning since Tuesday.', speed: 66, r: 58, color: '#c9762c', moves: ['spiral', 'charge', 'ring', 'rain'], ail: 'feverish', rain: 'flame', hint: 'Real savers redeem 10 Pooponds. The hot case is watching.', test: r => r.tally.pooponds >= 10, bio: 'Four ninety-nine, every day, for thirty years. Has watched ten thousand friends go home in a plastic dome. Not today.' },
+  { id: 'history', stage: 'web', name: 'The Browser History', words: true, quote: 'I remember everything.', speed: 64, r: 62, color: '#3b3358', moves: ['summon', 'blink', 'rain', 'aimed', 'wall'], ail: 'spooked', rain: 'eye', hint: 'Sit through three dropped connections. Something is still being saved.', test: r => r.tally.lag >= 3, bio: 'You cleared it. It kept a copy. It knows what you searched for at 3 a.m. on the toilet, and how you spelled it.' },
 ];
 
 // The 9:00 boss on these stages brings somebody they cannot stand. [first, second, opening line, reply, last one standing]
@@ -49,6 +50,7 @@ export const PROPS = {
   pool: { id: 'board', name: 'Diving board', text: 'Three belly flops land on the crowd.' },
   craps: { id: 'roulette', name: 'Roulette wheel', text: 'Spins, drags enemies in and flings the ball around.' },
   space: { id: 'airlock', name: 'Airlock', text: 'Opens and sucks everything out into space.' },
+  web: { id: 'power', name: 'Power button', text: 'Turns everything off and on again.' },
   hell: { id: 'bell', name: 'Hell\'s bell', text: 'Rings out in circles of fire.' },
 };
 
@@ -101,6 +103,9 @@ export const OUTFITS = [
   { id: 'snorkelset', name: 'Mask and Snorkel', slot: 'wear', boss: 'warmspot' }, { id: 'cleaver', name: 'Cleaver, Stuck', slot: 'hat', boss: 'butcher' },
   { id: 'poopcrown', name: 'Poopond Crown', slot: 'hat', boss: 'queen' }, { id: 'nametag', name: 'Name Tag', slot: 'wear', boss: 'manager' },
   { id: 'receipt', name: 'Very Long Receipt', slot: 'wear', boss: 'checkout' }, { id: 'chickenhat', name: 'Chicken Hat', slot: 'hat', boss: 'rotisserie' },
+  { id: 'spinner', name: 'Buffering Halo', slot: 'hat', boss: 'loading' }, { id: 'trollhair', name: 'Troll Hair', slot: 'hat', boss: 'troll' },
+  { id: 'errorbox', name: 'Error Message', slot: 'wear', boss: 'bluescreen' }, { id: 'mosaic', name: 'Pixelated', slot: 'wear', boss: 'deadpixel' },
+  { id: 'incognito', name: 'Private Browsing', slot: 'wear', boss: 'history' },
 ];
 
 // Guide entries for everyone else.
@@ -130,6 +135,10 @@ export const BIOS = {
   queen: 'Left this store with four carts of cat food and eleven dollars in change. She has no cat.',
   manager: 'Has been summoned 6,000 times and has never been wrong or sorry. Lives in the little office above the freezers.',
   checkout: 'Replaced nine cashiers and learned all of their complaints. Knows that you typed in "onions".',
+  loading: 'Started loading in 1997. Has been on the last percent since 2004 and will not discuss it.',
+  troll: 'Lives under a comment section. Eleven accounts, no friends, and they all agree with each other.',
+  bluescreen: 'Appears just before you save. Has eaten four thousand essays and one wedding speech.',
+  deadpixel: 'Spent thirty years covering up things on television. Nobody has ever thanked it. Seen from far enough away, it looks like somebody you know.',
   germ: 'Harmless alone. Never alone.', fly: 'Has been to your lunch.', soap: 'Dropped once. Never picked up.', sponge: 'Remembers every dish. Leaves in two pieces.',
   spritz: 'Kills 99.9 percent of germs. You are the rest.', brush: 'Has seen things no brush should see.', glove: 'One of a pair. The other one quit.', blob: 'Nobody spilled it. It arrived.',
   roomba: 'Escaped in March. Has learned stairs.', mask: 'Enforces a rule he will not explain.', tank: 'Full since Tuesday, and proud.', bathbomb: 'Lavender, chamomile and gunpowder.',
@@ -143,6 +152,8 @@ export const BIOS = {
   noodle: 'Soft, bendy and completely out of control.', snorkel: 'Never comes up. Nobody knows what he is looking for.', flamingo: 'Inflated by mouth, and it shows in the attitude.',
   expired: 'Was worth 40 cents off in 2009.', egg: 'The one you should have checked before leaving the store.', banana: 'Seventeen lawsuits and counting.', beans: 'Dented, half price and ready to blow.',
   pricegun: 'Marks everything down. Including you.', cart: 'One bad wheel, and it steers with that one.', lobster: 'Got the rubber bands off last night.', baguette: 'Baked on Monday. Load-bearing by Thursday.',
+  bug: 'It is not a bug. It is a feature with legs.', spam: 'Is a prince. Needs your help. Needs it now.', cookie: 'You accepted it. You did not read it.', cursor: 'Points at people. Rude.', phish: 'Claims to be your bank. Is clearly a fish.',
+  popup: 'Close it and two more turn up.', worm: 'Copied itself so often it forgot which one it is.', trojan: 'A gift. Do not look inside.', captcha: 'Wants proof that you are not a butt. You have none.',
   ghost: 'Forgot why it is haunting the place. Kept going.', gummy: 'Stuck to the seat since 2009.', alien: 'Here on a work visa.', imp: 'An intern, technically.', roach: 'Won the lottery. Trusts nobody.',
 };
 
@@ -151,6 +162,7 @@ const pick = (list, r) => list[Math.floor((r.kills * 7 + Math.floor(r.t)) % list
 const CAUSES = {
   lava: ['Sat in lava. Voluntarily.', 'The floor was lava. It was not a game.'], steam: ['Steamed like a dumpling.'], sludge: ['Geysered by something that had been waiting years.'],
   dice: ['Hit by a rolling die. The house sends its regards.', 'You crapped out.'],
+  spark: ['Short-circuited. Have you tried turning yourself off and on again?'],
   fire: ['Caught fire from below. There is a cream for that.'], meteor: ['Hit by a meteor. The odds were one in a trillion.'], cans: ['Taken out by a cold drink.'], suds: ['Slipped on a clean floor. The janitor is thrilled.'],
 };
 const BY_AI = {

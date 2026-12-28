@@ -5,7 +5,7 @@ import { BOSS_SLOTS, BOSSES, BOOSTS, SUPER_LEVEL, byId } from './run-data.mjs';
 import { SECRETS, RIVALS, PROPS, JOBS } from './run-lore.mjs';
 const TAU = Math.PI * 2;
 export const RUSH_LENGTH = 10;
-export const newTally = () => ({ props: 0, food: 0, kinds: {}, dash: 0, cleanDash: 0, still: 0, lastHit: 0, jobs: 0, secret: '', supers: 0, ails: 0, hits: 0, lava: 0, airlock: 0, points: 0, pooponds: 0, water: 0, rivals: 0 });
+export const newTally = () => ({ props: 0, food: 0, kinds: {}, dash: 0, cleanDash: 0, still: 0, lastHit: 0, jobs: 0, secret: '', supers: 0, ails: 0, hits: 0, lava: 0, airlock: 0, points: 0, pooponds: 0, water: 0, lag: 0, rivals: 0 });
 /** Enemy toughness at this point of the run. Supers and objects keep pace with it. */
 const tough = r => { const m = r.t / 60; return 1 + m * .2 + m * m * .045; };
 const unit = r => 18 * r.might * tough(r);
@@ -104,6 +104,7 @@ const USE = {
   roulette(r, x, y, u) { ent(r, 'roulette', x, y, { life: 4.6, dmg: u * .3 }); volley(r, x, y, 3, 20, .2, (i, n) => { for (let j = 0; j < n; j++) shot(r, x, y, j / n * TAU + i * .37, 420, 9, u * .6, 'pearl', { pierce: 2, life: 1.1 }); }); },
   board(r, x, y, u) { for (let i = 0; i < 3; i++) r.plans.push({ at: r.t + .15 + i * .95, fn: () => { const f = r.closest(r.p.x, r.p.y, 12, 420), e = f.length ? f[Math.floor(r.rng() * f.length)] : r.p; ent(r, 'diver', e.x, e.y, { life: .8, max: .8, r: 150, dmg: u * 5 }); } }); },
   carts(r, x, y, u) { ent(r, 'carts', x, y, { a: Math.atan2(y - r.p.y, x - r.p.x), d: Math.hypot(x - r.p.x, y - r.p.y), life: 5, dmg: u * 3.6 }); },
+  power(r, x, y, u) { r.near(r.p.x, r.p.y, 560, f => effect(f, { stun: 1.6 })); ent(r, 'off', x, y, { life: 1.5, max: 1.5 }); r.plans.push({ at: r.t + 1.3, fn: () => ring(r, r.p.x, r.p.y, 420, u * 5, { look: 'ice', stun: .8, k: 260, v: 800 }) }); },
   bell(r, x, y, u) { volley(r, x, y, 1, 3, .7, i => ring(r, x, y, 200 + i * 60, u * 1.7, { burn: u * .35, look: 'fire', k: 160 })); },
 };
 function stepProps(r, dt) {
@@ -111,7 +112,7 @@ function stepProps(r, dt) {
   if ((r.propClock -= dt) <= 0) { r.propClock = 38 + r.rng() * 12; if (r.props.length < 3) { const [x, y] = r.rim(undefined, 230 + r.rng() * 150); r.props.push({ x, y, def, age: 0, seed: r.rng() * 9 }); } }
   for (const o of r.props) {
     o.age += dt; const d = Math.hypot(p.x - o.x, p.y - o.y); if (d > 1500) o.gone = true;
-    if (o.age > .5 && d < r.radius + 32) { o.gone = true; r.tally.props++; r.events.push({ e: 'prop', id: def.id, def, x: o.x, y: o.y }); const stay = { porta: 6, cannon: 1.7, organ: 2.2, bell: 2.4, vat: .5, fryer: 1.6, valve: 2, gumball: .9, board: 3 }[def.id]; if (stay) ent(r, 'wreck', o.x, o.y, { id: def.id, life: stay, max: stay, a: Math.sign(p.fx) || 1 }); USE[def.id](r, o.x, o.y, 15 * (.6 + r.might * .4) * tough(r)); }
+    if (o.age > .5 && d < r.radius + 32) { o.gone = true; r.tally.props++; r.events.push({ e: 'prop', id: def.id, def, x: o.x, y: o.y }); const stay = { porta: 6, cannon: 1.7, organ: 2.2, bell: 2.4, vat: .5, fryer: 1.6, valve: 2, gumball: .9, board: 3, power: 1.5 }[def.id]; if (stay) ent(r, 'wreck', o.x, o.y, { id: def.id, life: stay, max: stay, a: Math.sign(p.fx) || 1 }); USE[def.id](r, o.x, o.y, 15 * (.6 + r.might * .4) * tough(r)); }
   }
   r.props = r.props.filter(o => !o.gone);
 }

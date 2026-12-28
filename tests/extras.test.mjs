@@ -21,7 +21,7 @@ for (const s of L.SECRETS) assert(s.bio.length > 40 && s.hint && s.quote, s.id);
 assert.equal(new Set(foes.map(x => x.id)).size, foes.length, 'no two enemies share an id');
 for (const b of D.BUTTS) { assert(b.sup?.name && b.sup.text && hasIcon(b.sup.icon), b.id); assert(SUPERS[b.id] && SCORES[b.id], `${b.id} super`); }
 assert.equal(new Set(D.BUTTS.map(b => b.sup.name)).size, D.BUTTS.length, 'every super is its own');
-const extras = ['run-extras', 'run-cast2'].map(f => readFileSync(new URL(`../dist/${f}.mjs`, import.meta.url), 'utf8')).join('');
+const extras = ['run-extras', 'run-cast2', 'run-view'].map(f => readFileSync(new URL(`../dist/${f}.mjs`, import.meta.url), 'utf8')).join('');
 for (const s of D.STAGES) { assert(L.PROPS[s.id] && SCORES[L.PROPS[s.id].id], `${s.id} object`); assert.equal(L.SECRETS.filter(x => x.stage === s.id).length, 1, `${s.id} secret`); assert(TUNES[s.id], `${s.id} tune`); }
 for (const o of L.OUTFITS) { assert(extras.includes(o.id), `${o.id} is drawn`); assert(o.cost || foes.some(f => f.id === o.boss), `${o.id} can be earned`); }
 for (const s of L.SECRETS) { assert(extras.includes(s.id), `${s.id} is drawn`); assert(L.OUTFITS.some(o => o.boss === s.id), `${s.id} leaves an outfit`); }
@@ -43,7 +43,8 @@ for (const s of D.STAGES) { const r = make({ stage: s.id }); r.t = 300; r.bossIn
 { const r = make({ stage: 'pool' }); r.t = 51; crowd(r, 30); step(r, 4); assert(r.enemies.filter(e => e.fear > 0).length >= 25, 'adult swim clears the pool'); assert(r.p.hp > 0); const w = r.tally.water; const q = D.patchIn(r.stage, ...[...Array(400)].map((_, i) => [i % 20 - 10, Math.floor(i / 20) - 10]).find(c => D.patchIn(r.stage, ...c))); r.p.x = q.x; r.p.y = q.y; step(r, 1); assert(r.tally.water > w + .8, 'water counts'); }
 { const r = make({ stage: 'store' }); crowd(r, 40); r.t = 60; for (const e of r.enemies.slice(0, 5)) r.kill(e); assert.equal(r.drops.filter(d => d.kind === 'poopond').length, 1, 'one Poopond at a time'); assert.equal(new Set(POOPONDS.map(p => p.id)).size, POOPONDS.length);
   for (const d of POOPONDS) { r.drops = r.drops.filter(x => x.kind !== 'poopond'); r.poopondAt = 1e9; r.p.hp = 10; r.events.length = 0; redeem(r, d); assert(r.events.some(e => e.e === 'banner' && e.text.includes(d.name)), d.id); assert(hasIcon(d.icon)); step(r, 2); } assert.equal(r.tally.pooponds, POOPONDS.length); }
-for (const id of ['rattle', 'cash', 'sevenout', 'whistle', 'scan']) assert(SCORES[id], id);
+{ const r = make({ stage: 'web' }); r.t = 33; crowd(r, 40); step(r, 2); assert(r.tally.lag === 1 && r.enemies.filter(e => e.stun > 0).length >= 35, 'the connection drops'); step(r, 3); assert(!r.enemies.some(e => e.stun > 2)); assert.equal(D.byId(D.BOSSES, 'deadpixel').quote, 'One man’s pixel is another man’s butthole'); }
+for (const id of ['offline', 'online', 'rattle', 'cash', 'sevenout', 'whistle', 'scan']) assert(SCORES[id], id);
 for (const s of D.STAGES) if (s.after) assert(D.STAGES.findIndex(x => x.id === s.after) < D.STAGES.indexOf(s), `${s.id} opens after an earlier stage`);
 // Secret bosses: arrive with their own splash, leave a chest and a trophy.
 for (const d of L.SECRETS) { const r = make({ stage: d.stage }); r.t = 200; r.bossIndex = 1; r.secretOn = true; r.weapons = []; let e; for (let i = 0; i < 30 && !e; i++) { step(r, .5); e = r.enemies.find(e => e.secret); } assert(e, d.id); assert.equal(e.def.id, d.id); step(r, 12); r.kill(e); assert.equal(r.tally.secret, d.id); step(r, .5); assert(r.drops.some(x => x.kind === 'jackpot') || r.tally.secret, d.id); }

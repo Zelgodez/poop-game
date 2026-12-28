@@ -49,11 +49,14 @@ export const SCORES = {
   roulette({ tone, noise }) { noise(0, 4, 900, 500, .3, 2); for (let i = 0, at = .1; at < 4; i++, at += .05 + i * .0032) tone(at, 2300 - i % 2 * 500, 1700, .025, .16, 'square'); tone(4.1, 988, 988, .3, .14, 'sine'); tone(4.2, 1319, 1319, .4, .14, 'sine'); },
   board({ tone, noise, pop }) { for (let k = 0; k < 3; k++) { const at = .15 + k * .95; seq([1, .8, .64, .5], .05, (q, f) => tone(at + q, 190 * f + 60, 330 * f + 60, .07, .2, 'sawtooth')); tone(at + .2, 1200, 320, .58, .1, 'sine'); noise(at + .8, .55, 2600, 300, 1.1); tone(at + .8, 130, 40, .25, .4, 'sine'); pop(at + 1, .15); } },
   carts({ tone, noise }) { for (let i = 0; i < 26; i++) { noise(i * .17, .06, 3800 - i % 3 * 700, 1800, .42); tone(i * .17, 1500 + i % 4 * 210, 1300, .05, .05, 'square'); } noise(0, .25, 1800, 300, .9); tone(.3, 2300, 2700, 3.8, .012, 'sawtooth'); },
+  power({ tone, noise }) { noise(0, .06, 2600, 900, .9); tone(.04, 700, 40, 1.1, .2, 'sawtooth'); seq([523, 784, 1047, 1568], .09, (at, f) => tone(1.3 + at, f, f, .5, .12, 'sine')); noise(1.3, .5, 900, 5000, .3); },
   // House rules.
   rattle({ noise, tone }) { for (let i = 0; i < 9; i++) noise(i * .055, .035, 3600 - i % 2 * 900, 1700, .5); for (const [at, v] of [[.72, .8], [.86, .6], [1.02, .7], [1.14, .4], [1.24, .3]]) { noise(at, .05, 1900, 600, v); tone(at, 330, 170, .05, v * .3, 'sine'); } },
   cash({ tone, noise }) { noise(0, .06, 6000, 3000, .6); tone(.05, 1319, 1319, .1, .13, 'square'); seq([1568, 2093, 2637, 3136], .07, (at, f) => { tone(.14 + at, f, f, .35, .1, 'sine'); tone(.14 + at, f * 1.5, f * 1.5, .2, .04, 'sine'); }); },
   sevenout({ tone }) { seq([392, 370, 349, 311], .19, (at, f) => { tone(at, f, at > .5 ? f * .8 : f, at > .5 ? .7 : .17, .13, 'sawtooth'); tone(at, f / 2, f / 2, .2, .1); }); },
   whistle({ tone, noise }) { for (const [at, l] of [[0, .16], [.24, .65]]) { for (let i = 0; i < l / .035; i++) tone(at + i * .035, 2350 + i % 2 * 190, 2250 + i % 2 * 190, .045, .1, 'sine'); noise(at, l, 3000, 2600, .16); } },
+  offline({ tone, noise }) { tone(0, 880, 880, .13, .11, 'square'); tone(.16, 587, 587, .13, .11, 'square'); tone(.32, 392, 370, .45, .11, 'square'); noise(.32, .4, 1500, 700, .2); },
+  online({ tone, noise }) { for (let i = 0; i < 8; i++) tone(i * .045, i % 2 ? 1270 : 2100, i % 2 ? 1330 : 2050, .045, .07, 'square'); noise(.1, .3, 1800, 2600, .2); seq([784, 1175], .1, (at, f) => tone(.42 + at, f, f, .2, .12, 'sine')); },
   scan({ tone }) { tone(0, 1245, 1245, .12, .15, 'square'); seq([1047, 1319, 1568], .07, (at, f) => tone(.2 + at, f, f, .2, .1, 'sine')); },
   bell({ tone }) { for (let i = 0; i < 3; i++) for (const [k, l] of [[1, .24], [2.01, .12], [2.4, .1], [3.02, .07], [.5, .16]]) tone(i * .7, 196 * k, 195 * k, 1.5, l, 'sine'); },
   // Everything else.
