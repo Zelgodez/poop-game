@@ -408,7 +408,7 @@ export class Run {
         vx = dx / d * v; vy = dy / d * v; const ai = e.def.ai; if (e.def.trike) { const k = Math.min(1, dt * 1.1); e.gx = (e.gx || 0) + (vx * 1.35 - (e.gx || 0)) * k; e.gy = (e.gy || 0) + (vy * 1.35 - (e.gy || 0)) * k; vx = e.gx; vy = e.gy; }
         if (ai === 'weave') { const side = Math.sin(e.wob) * v * .9; vx -= dy / d * side; vy += dx / d * side; }
         if (ai === 'slide') { e.gx = (e.gx || 0) + (vx * 1.5 - (e.gx || 0)) * dt * .9; e.gy = (e.gy || 0) + (vy * 1.5 - (e.gy || 0)) * dt * .9; vx = e.gx; vy = e.gy; }
-        if (ai === 'shoot') { if (d < 230) { vx *= d < 160 ? -.6 : 0; vy *= d < 160 ? -.6 : 0; } if (e.clock <= 0 && d < 380) { e.clock = 3.2; const n = e.def.shots || 1; for (let i = 0; i < n; i++) this.foeShot(e, a + (i - (n - 1) / 2) * .24); } }
+        if (ai === 'shoot') { if (d < 230) { vx *= d < 160 ? -.6 : 0; vy *= d < 160 ? -.6 : 0; } if (e.clock <= 0 && d < 380) { e.clock = 3.2; const n = e.def.shots || 1; for (let i = 0; i < n; i++) this.foeShot(e, a + (i - (n - 1 >> 1)) * .24); } }
         if (ai === 'charge' && e.clock <= 0 && d < 260) { e.clock = 4; e.mode = 'wind'; e.timer = .55; e.dir = a; }
         if (ai === 'hop') { const k = Math.sin(e.wob * .9); vx *= k > 0 ? 2.1 : .05; vy *= k > 0 ? 2.1 : .05; e.air = Math.max(0, k); }
         if (ai === 'circle') { const k = d > 190 ? .25 : 1, side = e.id % 2 ? 1 : -1; vx = dx / d * v * (1.1 - k * .75) - dy / d * v * k * side; vy = dy / d * v * (1.1 - k * .75) + dx / d * v * k * side; }
