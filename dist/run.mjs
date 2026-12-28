@@ -1,11 +1,16 @@
 // Butt Survivors screens and input. Rules live in run-sim.mjs, drawing in run-view.mjs.
-import { TYPES, typeOf, BUTTS, WEAPONS, PASSIVES, DEALS, STYLES, AI_TEXT, BOOSTS, AILMENTS, ENEMIES, BOSSES, STAGES, COMBOS, EVENTS, GOALS, PERMS, OPEN_STAGES, UNLOCK_TIME, MAX_HEAT, SLOTS, describe, heatMods, byId } from './run-data.mjs';
+import { TYPES, typeOf, BUTTS, WEAPONS, PASSIVES, DEALS, STYLES, AI_TEXT, BOOSTS, AILMENTS, ENEMIES, BOSSES, STAGES, COMBOS, EVENTS, GOALS, PERMS, GOBLIN, SUPER_LEVEL, OPEN_STAGES, UNLOCK_TIME, MAX_HEAT, SLOTS, describe, heatMods, byId } from './run-data.mjs';
 import { Run, xpNeeded } from './run-sim.mjs';
-import { RunView, portrait, foePortrait, preview, pic } from './run-view.mjs';
+import { RunView, portrait, foePortrait, objectPortrait, outfitPortrait, preview, pic } from './run-view.mjs';
+import { SECRETS, RIVALS, PROPS, JOBS, TWISTS, OUTFITS, BIOS, ending, titleFor } from './run-lore.mjs';
+import { RUSH_LENGTH, superReady } from './run-powers.mjs';
+import { Music } from './run-music.mjs';
+import { sfx } from './run-sounds.mjs';
 
 const KEY = 'butt-survivors-v1';
-let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0, butt: 'classic', stage: 'lab', heat: 0, reached: {}, cleared: {}, goals: [], intros: true, allStages: false };
-try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && typeof x === 'object') save = { ...save, ...x, perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: Array.isArray(x.butts) ? x.butts : [] }; } catch {}
+let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0, butt: 'classic', stage: 'lab', heat: 0, reached: {}, cleared: {}, goals: [], intros: true, allStages: false, music: true, hat: '', wear: '', outfits: [], secrets: [], rush: 0, daily: { day: '', best: 0 } };
+const listOf = v => Array.isArray(v) ? v : [];
+try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && typeof x === 'object') save = { ...save, ...x, perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: listOf(x.butts), outfits: listOf(x.outfits), secrets: listOf(x.secrets), daily: { ...save.daily, ...x.daily } }; } catch {}
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 const owned = b => !b.cost || save.butts.includes(b.id);
 const stageOpen = i => save.allStages || i < OPEN_STAGES || (save.reached[STAGES[i - 1].id] || 0) >= UNLOCK_TIME;
@@ -14,12 +19,22 @@ const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 const price = p => Math.round(p.cost * (1 + (save.perms[p.id] || 0) * .8));
 export const runRecord = () => save.runs ? `Best run ${clock(save.best)} · ${save.wins} ${save.wins === 1 ? 'win' : 'wins'} · ${save.coins} coins` : 'No survival runs yet.';
 
+let music = null, superQueued = false, mode = '', loot = [], hordeUntil = 0, crowd = 0;
 let root, view, run, sound, onExit, open = false, screen = '', tab = 'butts', last = 0, hud = 0, readyAt = 0, bannerUntil = 0, dashQueued = false, padWas = [], banked = false;
 const keys = new Set(), stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, heard = {};
 const $ = s => root.querySelector(s);
 const chips = list => list.map(m => `<span class="${m.good ? 'up' : 'down'}">${m.text}</span>`).join('');
 const effectLines = def => def.text ? [{ text: def.text, good: BOOSTS.includes(def) }] : describe(def.mods);
 function play(kind, force = 1, gap = 90) { const now = performance.now(); if (now - (heard[kind] || 0) < gap) return; heard[kind] = now; sound?.effect(kind, force); }
+function fx(name, force = 1, gap = 120) { const now = performance.now(); if (now - (heard[name] || 0) < gap) return; heard[name] = now; sfx(sound, name, force); }
+const wearing = () => [save.wear, save.hat];
+const everyBoss = [...BOSSES, ...SECRETS];
+// ---- Daily run ---------------------------------------------------------------
+// The date picks the butt, the stage, the twist and every random number, so it is the same for everybody.
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+function daily(day = today()) { let n = 7; for (const c of day) n = Math.imul(n, 31) + c.charCodeAt(0) | 0; const r = seeded(n), of = list => list[Math.floor(r() * list.length)]; return { day, seed: n, butt: of(BUTTS), stage: of(STAGES), twist: of(TWISTS) }; }
+const score = r => Math.floor(r.t) * 5 + r.kills + r.bossKills * 300;
 
 // ---- What an option says on its card --------------------------------------
 const UP = { dmg: v => `+${v} damage`, n: v => `+${v} projectile${v > 1 ? 's' : ''}`, cd: v => `${v.toFixed(2)}s cooldown`, area: v => `+${Math.round(v * 100)}% size`, pierce: v => `+${v} pierce` };
@@ -41,36 +56,46 @@ function show(name, html, wide = false) { screen = name; readyAt = performance.n
 function hide() { screen = ''; $('#rsPanel').hidden = true; last = 0; }
 
 function lobby() {
-  const b = byId(BUTTS, save.butt) || BUTTS[0], has = owned(b), w = byId(WEAPONS, b.weapon);
-  const tabs = [['butts', 'Butts'], ['stages', 'Stages'], ['shop', 'Upgrades'], ['goals', 'Goals'], ['book', 'Guide']].map(([id, n]) => `<button data-tab="${id}" aria-pressed="${tab === id}">${n}</button>`).join('');
+  const day = daily(), b = byId(BUTTS, save.butt) || BUTTS[0], has = owned(b), w = byId(WEAPONS, b.weapon);
+  const tabs = [['butts', 'Butts'], ['looks', 'Outfits'], ['stages', 'Stages'], ['shop', 'Upgrades'], ['goals', 'Goals'], ['book', 'Guide']].map(([id, n]) => `<button data-tab="${id}" aria-pressed="${tab === id}">${n}</button>`).join('');
   let body = '';
-  if (tab === 'butts') body = `<div class="rs-hero"><canvas id="rsHero" width="320" height="320"></canvas><div><h3>${b.name}</h3><div class="rs-chips">${chips(describe(b.mods))}</div><p class="rs-start"><b>${STYLES[b.move].name}.</b> ${STYLES[b.move].text}</p><p class="rs-start">${pic(w.icon)} Starts with <b>${w.name}</b></p></div></div>
+  if (tab === 'butts') body = `<div class="rs-hero"><canvas id="rsHero" width="320" height="320"></canvas><div><h3>${b.name}</h3><div class="rs-chips">${chips(describe(b.mods))}</div><p class="rs-start"><b>${STYLES[b.move].name}.</b> ${STYLES[b.move].text}</p><p class="rs-start">${pic(w.icon)} Starts with <b>${w.name}</b></p><p class="rs-start">${pic(b.sup.icon)} <b>${b.sup.name}</b>, super from level ${SUPER_LEVEL}. ${b.sup.text}</p></div></div>
     <div class="rs-butts">${BUTTS.map(x => `<button data-butt="${x.id}" aria-pressed="${x === b}" class="${owned(x) ? '' : 'locked'}"><canvas width="160" height="160"></canvas><span>${x.name}</span>${owned(x) ? '' : `<small>${pic('coin')} ${x.cost}</small>`}</button>`).join('')}</div>`;
   if (tab === 'stages') body = `<div class="rs-row" style="margin:0 0 9px"><button data-act="allStages">${save.allStages ? 'Lock stages again' : 'Unlock all stages (for testing)'}</button></div><div class="rs-stages">${STAGES.map((x, i) => { const on = stageOpen(i), extra = describe(x.mods); return `<button data-stage="${x.id}" aria-pressed="${save.stage === x.id}" ${on ? '' : 'disabled'} style="--a:${x.floor[0]};--b:${x.floor[1]};--l:${x.line}"><u>${pic(on ? x.icon : 'lock')}</u><div><b>${x.name}${save.cleared[x.id] !== undefined ? ' ' + pic('star') : ''}</b><small>${on ? x.text : `Survive ${clock(UNLOCK_TIME)} in ${STAGES[i - 1].name}`}</small>${on && extra.length ? `<span class="rs-chips">${chips(extra)}</span>` : ''}${save.reached[x.id] ? `<small>Best ${clock(save.reached[x.id])}</small>` : ''}</div></button>`; }).join('')}</div>
     <div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>`;
+  if (tab === 'looks') { const cell = o => { const on = save.hat === o.id || save.wear === o.id, has = save.outfits.includes(o.id), boss = o.boss && byId(everyBoss, o.boss), known = !SECRETS.includes(boss) || save.secrets.includes(o.boss); return `<button data-fit="${o.id}" aria-pressed="${on}" class="${has || (o.cost && save.coins >= o.cost) ? '' : 'locked'}" ${has || (o.cost && save.coins >= o.cost) ? '' : 'disabled'}><canvas width="160" height="160"></canvas><span>${known ? o.name : 'Unknown'}</span>${has ? '' : `<small>${o.cost ? `${pic('coin')} ${o.cost}` : known ? `Beat ${boss.name}` : 'Beat a secret boss'}</small>`}</button>`; };
+    body = `<p>Outfits only change how you look. Wear one hat and one other thing. Tap again to take it off.</p>${[['hat', 'Hats'], ['wear', 'Other things']].map(([k, n]) => `<h4>${n}</h4><div class="rs-butts">${OUTFITS.filter(o => o.slot === k).map(cell).join('')}</div>`).join('')}`; }
   if (tab === 'goals') body = `<p>${save.goals.length} of ${GOALS.length} done. Each pays out once, at the end of the run.</p><ul class="rs-book">${GOALS.map(g => { const done = save.goals.includes(g.id); return `<li class="${done ? 'done' : ''}"><i>${pic(done ? 'check' : 'todo')}</i><div><b>${g.name}</b><p>${g.text}</p><small>${pic('coin')} ${g.pay}</small></div></li>`; }).join('')}</ul>`;
   if (tab === 'shop') body = `<p>Permanent upgrades. They apply to every run and every butt.</p><div class="rs-shop">${PERMS.map(p => { const n = save.perms[p.id] || 0, full = n >= p.max; return `<button data-perm="${p.id}" ${full || save.coins < price(p) ? 'disabled' : ''}><i>${pic(p.icon)}</i><div><b>${p.name}</b><small>${p.text || describe(p.mods).map(m => m.text).join(', ')}</small><span class="rs-pips">${'●'.repeat(n)}${'○'.repeat(p.max - n)}</span></div><strong>${full ? 'Max' : pic('coin') + ' ' + price(p)}</strong></button>`; }).join('')}</div>`;
   if (tab === 'book') body = book();
-  show('lobby', `<div class="rs-top"><h2>Butt Survivors</h2><span class="rs-coins">${pic('coin')} ${save.coins}</span><button data-act="exit">Sandbox</button></div><div class="rs-tabs">${tabs}</div><div class="rs-scroll">${body}</div><div class="rs-foot">${has ? `<button class="go" data-act="start">Start in ${byId(STAGES, save.stage).name}</button>` : `<button class="go" data-act="unlock" ${save.coins < b.cost ? 'disabled' : ''}>Unlock ${b.name} · ${pic('coin')} ${b.cost}</button>`}<small>${runRecord()}</small></div>`, true);
+  show('lobby', `<div class="rs-top"><h2>Butt Survivors</h2><span class="rs-coins">${pic('coin')} ${save.coins}</span><button data-act="music" aria-pressed="${save.music}" aria-label="Music">${pic('note')}</button><button data-act="exit">Sandbox</button></div><div class="rs-tabs">${tabs}</div><div class="rs-scroll">${body}</div>${tab === 'butts' || tab === 'stages' ? `<div class="rs-modes"><button data-act="daily">${pic('calendar')}<div><b>Daily run</b><small>${day.butt.name}, ${day.stage.name}, ${day.twist.name}.${save.daily.day === day.day ? ` Best ${save.daily.best}` : ''}</small></div></button><button data-act="rush" ${has ? '' : 'disabled'}>${pic('skull')}<div><b>Boss rush</b><small>${RUSH_LENGTH} bosses in a row.${save.rush ? ` Best ${save.rush}` : ''}</small></div></button></div>` : ''}<div class="rs-foot">${has ? `<button class="go" data-act="start">Start in ${byId(STAGES, save.stage).name}</button>` : `<button class="go" data-act="unlock" ${save.coins < b.cost ? 'disabled' : ''}>Unlock ${b.name} · ${pic('coin')} ${b.cost}</button>`}<small>${runRecord()}</small></div>`, true);
   if (tab === 'butts') { hero = b; $('#rsHero').classList.toggle('locked', !has); root.querySelectorAll('[data-butt]').forEach((el, i) => portrait(el.querySelector('canvas'), BUTTS[i], !owned(BUTTS[i]))); }
-  if (tab === 'book') root.querySelectorAll('[data-foe]').forEach(el => foePortrait(el, byId([...ENEMIES, ...BOSSES], el.dataset.foe)));
+  if (tab === 'looks') root.querySelectorAll('[data-fit]').forEach(el => { const o = byId(OUTFITS, el.dataset.fit), hidden = o.boss && !save.outfits.includes(o.id) && byId(SECRETS, o.boss) && !save.secrets.includes(o.boss); outfitPortrait(el.querySelector('canvas'), b, hidden ? null : o.id); });
+  if (tab === 'book') root.querySelectorAll('[data-obj]').forEach(el => objectPortrait(el, el.dataset.obj));
+  if (tab === 'book') root.querySelectorAll('[data-foe]').forEach(el => foePortrait(el, byId([...ENEMIES, GOBLIN, ...everyBoss], el.dataset.foe), el.dataset.hidden));
 }
 function book() {
   const row = (icon, name, text) => `<li><i>${pic(icon)}</i><div><b>${name}</b>${text}</div></li>`, wrap = d => `<div class="rs-chips">${chips(effectLines(d))}</div>`;
   const part = (title, items) => `<details><summary>${title} <small>${items.length}</small></summary><ul class="rs-book">${items.join('')}</ul></details>`;
-  const foe = f => `<li><canvas data-foe="${f.id}" width="120" height="120"></canvas><div><b>${f.name}</b><p>${STAGES.filter(x => x.foes.includes(f.id) || x.bosses.includes(f.id)).map(x => `<span title="${x.name}">${pic(x.icon)}</span>`).join(' ')}${f.ail ? ` causes ${pic(byId(AILMENTS, f.ail).icon)} ${byId(AILMENTS, f.ail).name}` : ''}</p>${f.bio ? `<p>${f.bio}</p>` : ''}</div></li>`;
-  return `<p>Move to dodge; weapons fire by themselves. Collect gems to level up. You can carry ${SLOTS} weapons and ${SLOTS} items. A level 8 weapon plus its matching item evolves in the next ${pic('gift')}. Beat the boss that arrives at 12:00 to win. Beaten bosses come back later as smaller, weaker versions, one at a time.</p>`
+  const foe = f => `<li><canvas data-foe="${f.id}" width="120" height="120"></canvas><div><b>${f.name}</b><p>${STAGES.filter(x => x.foes.includes(f.id) || x.bosses.includes(f.id)).map(x => `<span title="${x.name}">${pic(x.icon)}</span>`).join(' ')}${f.ail ? ` causes ${pic(byId(AILMENTS, f.ail).icon)} ${byId(AILMENTS, f.ail).name}` : ''}</p>${f.bio || BIOS[f.id] ? `<p>${f.bio || BIOS[f.id]}</p>` : ''}</div></li>`;
+  const secret = f => { const known = save.secrets.includes(f.id), st = byId(STAGES, f.stage); return `<li><canvas data-foe="${f.id}" ${known ? '' : 'data-hidden="1"'} width="120" height="120"></canvas><div><b>${known ? f.name : 'Somebody'}</b><p>${pic(st.icon)} ${st.name}</p><p>${known ? f.bio : f.hint}</p></div></li>`; };
+  return `<p>Move to dodge; weapons fire by themselves. Collect gems to level up. You can carry ${SLOTS} weapons and ${SLOTS} items. A level 8 weapon plus its matching item evolves in the next ${pic('gift')}. Beat the boss that arrives at 12:00 to win. Beaten bosses come back later as smaller, weaker versions, one at a time.</p><p>From level ${SUPER_LEVEL} your super can be used whenever it is full: tap the big button, or press E. Bump into stage objects to set them off. Side jobs are optional.</p>`
     + part('Weapons and evolutions', WEAPONS.map(w => row(w.icon, w.name, `<p>${w.text}</p><p>+ ${pic(byId(PASSIVES, w.with).icon)} ${byId(PASSIVES, w.with).name} = ${pic(w.evo.icon)} <b>${w.evo.name}</b>: ${w.evo.text}</p>`)))
     + part('Items', PASSIVES.map(p => row(p.icon, p.name, wrap(p)))) + part('Dubious deals', DEALS.map(p => row(p.icon, p.name, wrap(p))))
     + part('Combos', COMBOS.map(p => row(p.icon, p.name, `<p>${p.needs.map(id => pic(byId(WEAPONS, id).icon) + ' ' + byId(WEAPONS, id).name).join(' + ')}</p>` + wrap(p))))
     + part('Bathroom events', EVENTS.map(p => row(p.icon, p.name, wrap(p)))) + part('Timed buffs', BOOSTS.map(p => row(p.icon, p.name, wrap(p)))) + part('Timed debuffs', AILMENTS.map(p => row(p.icon, p.name, wrap(p))))
-    + part('Enemies', ENEMIES.map(foe)) + part('Bosses', BOSSES.map(foe));
+    + part('Super abilities', BUTTS.map(b => row(b.sup.icon, b.sup.name, `<p>${pic(b.icon)} ${b.name}</p><p>${b.sup.text}</p>`)))
+    + part('Stage objects', STAGES.map(x => `<li><canvas data-obj="${PROPS[x.id].id}" width="120" height="120"></canvas><div><b>${PROPS[x.id].name}</b><p>${pic(x.icon)} ${x.name}</p><p>${PROPS[x.id].text}</p></div></li>`))
+    + part('Side jobs', JOBS.map(j => row(j.icon, j.name, `<p>${j.time} seconds. Pays coins, experience, a snack and a buff. Every third job adds a present.</p>`)))
+    + part('Enemies', [...ENEMIES, GOBLIN].map(foe)) + part('Bosses', BOSSES.map(foe))
+    + part('Rivals', Object.entries(RIVALS).map(([id, [a, z, one, two]]) => row(`foe:${a}+foe:${z}`, `${byId(BOSSES, a).name} and ${byId(BOSSES, z).name}`, `<p>${pic(byId(STAGES, id).icon)} ${byId(STAGES, id).name}, at 9:00</p><p>"${one}" "${two}"</p>`)))
+    + `<details><summary>Secret bosses <small>${save.secrets.length} of ${SECRETS.length} found</small></summary><p>Every stage hides one. Each one you beat makes you 2% stronger for good.</p><ul class="rs-book">${SECRETS.map(secret).join('')}</ul></details>`;
 }
 function loadout() {
   const dealt = Object.values(run.dealt).reduce((a, b) => a + b, 0) || 1;
   return `<ul class="rs-book">${run.weapons.map(w => { const d = byId(WEAPONS, w.id), k = w.evo ? d.evo : d, share = Math.round((run.dealt[w.id] || 0) / dealt * 100); return `<li><i>${pic(k.icon)}</i><div><b>${k.name}</b> <small>${w.evo ? 'Evolved' : 'Level ' + w.level}</small><div class="rs-share"><u style="width:${share}%"></u></div><small>${share}% of damage</small></div></li>`; }).join('')}</ul>${run.passives.length ? `<p class="rs-icons">${run.passives.map(p => `<span title="${byId(PASSIVES, p.id).name}">${pic(byId(PASSIVES, p.id).icon)}${p.level}</span>`).join('')}</p>` : ''}${run.combos.length ? `<p>Combos: ${run.combos.map(c => pic(c.icon) + ' ' + c.name).join(', ')}</p>` : ''}${run.deals.length ? `<p>Deals: ${run.deals.map(id => pic(byId(DEALS, id).icon) + ' ' + byId(DEALS, id).name).join(', ')}</p>` : ''}`;
 }
-function pause() { if (!run || run.over || screen) return; show('pause', `<h2>Paused</h2><p>${clock(run.t)} · level ${run.level} · ${run.kills} kills</p>${loadout()}<div class="rs-row"><button class="go" data-act="resume">Resume</button><button data-act="shake">Shake: ${view.shakeOn ? 'on' : 'off'}</button><button data-act="intros">Intros: ${save.intros ? 'on' : 'off'}</button><button data-act="quit">End run</button></div>`); }
+function pause() { if (!run || run.over) return; if (screen) { if (/burst|picked/.test(screen)) pauseNext = true; return; } show('pause', `<h2>Paused</h2><p>${clock(run.t)} · level ${run.level} · ${run.kills} kills</p><p>${pic(run.butt.sup.icon)} <b>${run.butt.sup.name}</b>${run.level < SUPER_LEVEL ? `, from level ${SUPER_LEVEL}` : ''}. ${run.butt.sup.text}</p>${loadout()}<div class="rs-row"><button class="go" data-act="resume">Resume</button><button data-act="music">Music: ${save.music ? 'on' : 'off'}</button><button data-act="shake">Shake: ${view.shakeOn ? 'on' : 'off'}</button><button data-act="intros">Intros: ${save.intros ? 'on' : 'off'}</button><button data-act="quit">End run</button></div>`); }
 // Levelling up: a quick ring bursts out of your butt before the cards slide in.
 // Picking one makes it flash while the rest drop away. Both are skipped with reduced motion.
 let burstEnd = 0, closeAt = 0, closedAt = -1e9;
@@ -85,25 +110,33 @@ function pendingScreen() {
   const p = run.pending;
   if (p.type === 'level') { show('level', `<h2>Level ${run.level}</h2><div class="rs-cards">${p.options.map(cardHtml).join('')}</div><div class="rs-row"><button data-act="reroll" ${run.rerolls ? '' : 'disabled'}>${pic('dice')} Reroll ${run.rerolls}</button><button data-act="banish" ${run.banishes ? '' : 'disabled'}>${pic('nope')} Banish ${run.banishes}</button><button data-act="skip">Skip for ${pic('coin')}</button></div>`); }
   if (p.type === 'deal') show('deal', `<h2>The suspicious stall</h2><p>A voice offers you something. There is always a catch.</p><div class="rs-cards">${p.options.map(cardHtml).join('')}</div><div class="rs-row"><button data-act="skip">Back away slowly</button></div>`);
-  if (p.type === 'chest') { play('win', .8); show('chest', `<h2>${p.results.length > 1 ? 'Jackpot!' : 'Something in the box'}</h2><div class="rs-cards">${p.results.map((o, i) => { const k = card(o); return `<div class="rs-card ${k.evo ? 'evo' : ''}" style="--t:${TYPES[k.type].color};--i:${i}"><i>${pic(k.icon)}</i><div><small><span class="rs-type">${TYPES[k.type].name}</span> ${k.tag}</small><b>${k.name}</b>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(k.lines)}</div></div></div>`; }).join('')}</div><div class="rs-row"><button class="go" data-act="take">Take it</button></div>`); }
-  if (p.type === 'win') { play('win'); show('win', `<h2>${byId(BOSSES, run.stage.bosses.at(-1)).name} is down</h2><p>${clock(run.t)}, ${run.kills} kills. You may retire with dignity, or keep going until something finally gets you.</p>${loadout()}<div class="rs-row"><button class="go" data-act="quit">Claim victory</button><button data-act="endless">Keep going</button></div>`); }
+  if (p.type === 'chest') { fx(p.jackpot ? 'secretdown' : 'jobdone'); show('chest', `<h2>${p.jackpot ? 'Secret stash' : p.results.length > 1 ? 'Jackpot!' : 'Something in the box'}</h2><div class="rs-cards">${p.results.map((o, i) => { const k = card(o); return `<div class="rs-card ${k.evo ? 'evo' : ''}" style="--t:${TYPES[k.type].color};--i:${i}"><i>${pic(k.icon)}</i><div><small><span class="rs-type">${TYPES[k.type].name}</span> ${k.tag}</small><b>${k.name}</b>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(k.lines)}</div></div></div>`; }).join('')}</div><div class="rs-row"><button class="go" data-act="take">Take it</button></div>`); }
+  if (p.type === 'win') { play('win'); show('win', `<h2>${run.mode === 'rush' ? 'All ten are down' : byId(BOSSES, run.stage.bosses.at(-1)).name + ' is down'}</h2><p>${clock(run.t)}, ${run.kills} kills. You may retire with dignity, or keep going until something finally gets you.</p>${loadout()}<div class="rs-row"><button class="go" data-act="quit">Claim victory</button><button data-act="endless">Keep going</button></div>`); }
 }
 // Can run twice for one run (tab hidden, then resumed), so it only ever adds the difference.
 let fxShown = null, paid = 0, counted = 0, fresh = [];
 function bank() {
   const n = run.payout(), id = run.stage.id; save.coins += n - paid; paid = n; save.kills += run.kills - counted; counted = run.kills; save.best = Math.max(save.best, Math.floor(run.t));
   if (!banked) { banked = true; save.runs++; }
-  if (run.won && save.cleared[id] === undefined) save.cleared[id] = run.heat; if (run.won && !run.counted) { run.counted = true; save.wins++; }
-  save.reached[id] = Math.max(save.reached[id] || 0, Math.floor(run.t));
-  for (const g of GOALS) if (!save.goals.includes(g.id) && g.test(run, save)) { save.goals.push(g.id); save.coins += g.pay; fresh.push(g); }
+  if (run.mode === 'daily') { const day = run.day; if (save.daily.day !== day) save.daily = { day, best: 0 }; save.daily.best = Math.max(save.daily.best, score(run)); }
+  if (run.mode === 'rush') save.rush = Math.max(save.rush, run.won ? RUSH_LENGTH : run.rush?.done || 0);
+  if (!run.mode && run.won && save.cleared[id] === undefined) save.cleared[id] = run.heat; if (run.won && !run.counted) { run.counted = true; save.wins++; }
+  if (!run.mode) save.reached[id] = Math.max(save.reached[id] || 0, Math.floor(run.t));
+  for (const g of GOALS) if (!save.goals.includes(g.id) && !(run.mode && ['win', 'hell', 'stink3', 'stink5'].includes(g.id)) && g.test(run, save)) { save.goals.push(g.id); save.coins += g.pay; fresh.push(g); }
   persist(); return n;
 }
-function finish() {
-  const at = STAGES.indexOf(run.stage), was = stageOpen(at + 1 < STAGES.length ? at + 1 : 0), n = bank(), next = STAGES[at + 1], opened = next && !was && stageOpen(at + 1);
-  show('over', `<h2>${run.won ? 'Flushed with success' : 'Wiped out'}</h2><p class="rs-big">${clock(run.t)}</p><p>${pic(run.stage.icon)} ${run.stage.name} · level ${run.level} · ${run.kills} kills · <b>+${pic('coin')} ${n}</b></p>${opened ? `<p class="rs-news">New stage: ${pic(next.icon)} ${next.name}</p>` : ''}${fresh.length ? `<div class="rs-goals">${fresh.map(g => `<p class="rs-news">${pic('flag')} ${g.name} +${pic('coin')} ${g.pay}</p>`).join('')}</div>` : ''}${loadout()}<div class="rs-row"><button class="go" data-act="start">Run again</button><button data-act="lobby">${opened ? 'Pick a stage' : 'Butts and stages'}</button></div>`); if (opened) tab = 'stages';
+function finish() { music.jingle(run.won ? 'win' : 'over');
+  const at = STAGES.indexOf(run.stage), was = stageOpen(at + 1 < STAGES.length ? at + 1 : 0), n = bank(), next = run.mode ? null : STAGES[at + 1], opened = next && !was && stageOpen(at + 1);
+  show('over', `<h2>${run.won ? 'Victory' : run.over ? 'Wiped out' : 'Enough for today'}</h2><p class="rs-verdict">${ending(run)}</p><p class="rs-big">${run.mode === 'rush' ? `${run.won ? RUSH_LENGTH : run.rush.done} / ${RUSH_LENGTH}` : clock(run.t)}</p><p class="rs-title">${pic('medal')} <span>You are now known as</span> <b>${titleFor(run)}</b></p>${run.mode === 'daily' ? `<p>Daily run: ${score(run)} points. Best today ${save.daily.best}.</p>` : ''}<p>${pic(run.stage.icon)} ${run.stage.name} · level ${run.level} · ${run.kills} kills · <b>+${pic('coin')} ${n}</b></p>${loot.map(o => `<p class="rs-news">${pic('party')} New outfit: ${o.name}</p>`).join('')}${opened ? `<p class="rs-news">New stage: ${pic(next.icon)} ${next.name}</p>` : ''}${fresh.length ? `<div class="rs-goals">${fresh.map(g => `<p class="rs-news">${pic('flag')} ${g.name} +${pic('coin')} ${g.pay}</p>`).join('')}</div>` : ''}${loadout()}<div class="rs-row"><button class="go" data-act="start">Run again</button><button data-act="lobby">${opened ? 'Pick a stage' : 'Butts and stages'}</button></div>`); if (opened) tab = 'stages';
 }
 
-function start() { run = new Run({ butt: save.butt, stage: save.stage, heat: save.heat, perms: save.perms }); banked = false; paid = counted = 0; fresh = []; run.viewR = view.size(); view.reset(); hide(); $('#rsHud').hidden = false; intros = []; pauseNext = false; $('#rsBurst').hidden = true; bannerLock = 0; $('#rsIntro').hidden = true; banner(`${pic(run.stage.icon)} ${run.stage.name}`); drawHud(); }
+/** kind: '' normal, 'daily' or 'rush'. */
+function start(kind = '') {
+  mode = kind; const perms = { ...save.perms, trophies: save.secrets.length };
+  if (kind === 'daily') { const d = daily(); run = new Run({ butt: d.butt.id, stage: d.stage.id, twist: d.twist, rng: seeded(d.seed), mode: kind }); run.day = d.day; }
+  else run = new Run({ butt: save.butt, stage: save.stage, heat: save.heat, perms, mode: kind });
+  view.fit = wearing(); view.open = 0; loot = []; superQueued = false; hordeUntil = 0; banked = false; paid = counted = 0; fresh = []; run.viewR = view.size(); view.reset(); hide(); $('#rsHud').hidden = false; intros = []; pauseNext = false; $('#rsBurst').hidden = true; bannerLock = 0; $('#rsIntro').hidden = true; banner(kind === 'daily' ? `${pic(run.stage.icon)} Daily run: ${run.twist.name}. ${describe(run.twist.mods).map(m => m.text).join(', ')}` : kind === 'rush' ? `${pic('skull')} Boss rush` : `${pic(run.stage.icon)} ${run.stage.name}`, kind ? 4000 : 2200); drawHud();
+}
 function banner(text, ms = 2200, kind = '') { const b = $('#rsBanner'); if (performance.now() < bannerLock && !kind) return; bannerLock = kind ? performance.now() + ms : 0; b.className = kind; b.innerHTML = text; b.hidden = false; bannerUntil = performance.now() + ms; }
 
 let hero = null, bannerLock = 0;
@@ -111,11 +144,18 @@ let hero = null, bannerLock = 0;
 // New enemies get a short splash, bosses a long one. The run waits, and a tap or Space skips it.
 let intros = [], introEnd = 0, introFrom = 0, pauseNext = false;
 function showIntro(e) {
-  const d = e.def, boss = e.e === 'boss', name = d.name, el = $('#rsIntro'), strip = `<div class="ri-strip"><span>${(boss ? (e.final ? 'FINAL BOSS /// WARNING /// ' : 'WARNING /// BOSS /// ') : 'NEW ENEMY /// ').repeat(boss ? 14 : 26)}</span></div>`, ail = d.ail && byId(AILMENTS, d.ail);
-  screen = 'intro'; introFrom = performance.now(); introEnd = introFrom + (boss ? 3900 : 2600); dashQueued = false;
-  el.className = boss ? 'boss' : ''; el.style.setProperty('--c', d.color);
-  el.innerHTML = `${strip}<div class="ri-mid"><div class="ri-slash"></div><canvas width="560" height="560"></canvas><div class="ri-text"><small>${boss ? (e.final ? 'Final boss' : 'Boss') : 'New enemy'}</small><h2 aria-label="${name}">${name.split(' ').map((w, j, all) => { const at = all.slice(0, j).join(' ').length; return `<span>${[...w].map((l, i) => `<i style="animation-delay:${(boss ? 900 : 260) + (at + i) * (boss ? 45 : 24)}ms">${l}</i>`).join('')}</span>`; }).join(' ')}</h2>${boss ? `<q>${d.quote}</q>` : `<p>${AI_TEXT[d.ai]}${ail ? `. Can cause ${pic(ail.icon)} ${ail.name}` : ''}</p>`}</div></div>${strip}<em>Tap to skip</em>`;
-  foePortrait(el.querySelector('canvas'), d); el.hidden = false; play(boss ? 'alarm' : 'warn', 1, 0);
+  if (e.e === 'rivals') return showRivals(e);
+  const d = e.def, boss = e.e === 'boss', name = d.name, el = $('#rsIntro'), strip = `<div class="ri-strip"><span>${(boss ? (e.secret ? 'SECRET BOSS /// CLASSIFIED /// ' : e.final ? 'FINAL BOSS /// WARNING /// ' : 'WARNING /// BOSS /// ') : 'NEW ENEMY /// ').repeat(boss ? 14 : 26)}</span></div>`, ail = d.ail && byId(AILMENTS, d.ail);
+  screen = 'intro'; introFrom = performance.now(); introEnd = introFrom + (e.secret ? 4700 : boss ? 3900 : 2600); dashQueued = false;
+  el.className = boss ? e.secret ? 'boss secret' : 'boss' : ''; el.style.setProperty('--c', d.color);
+  el.innerHTML = `${strip}<div class="ri-mid"><div class="ri-slash"></div><canvas width="560" height="560"></canvas><div class="ri-text"><small>${boss ? (e.secret ? 'Secret boss' : e.count ? `Boss ${e.count} of ${RUSH_LENGTH}` : e.final ? 'Final boss' : 'Boss') : 'New enemy'}</small><h2 aria-label="${name}">${name.split(' ').map((w, j, all) => { const at = all.slice(0, j).join(' ').length; return `<span>${[...w].map((l, i) => `<i style="animation-delay:${(boss ? 900 : 260) + (at + i) * (boss ? 45 : 24)}ms">${l}</i>`).join('')}</span>`; }).join(' ')}</h2>${boss ? `<q>${d.quote}</q>${e.secret ? `<p class="ri-secret">${pic('eye')} You were not supposed to find this one.</p>` : ''}` : `<p>${AI_TEXT[d.ai]}${ail ? `. Can cause ${pic(ail.icon)} ${ail.name}` : ''}</p>`}</div></div>${strip}<em>Tap to skip</em>`;
+  foePortrait(el.querySelector('canvas'), d); el.hidden = false; if (e.secret) fx('secret', 1, 0); else play(boss ? 'alarm' : 'warn', 1, 0);
+}
+function showRivals(e) {
+  const el = $('#rsIntro'), strip = `<div class="ri-strip"><span>${'RIVALS /// WARNING /// '.repeat(16)}</span></div>`, side = (d, q, k) => `<div class="rv-side ${k}" style="--c:${d.color}"><canvas width="420" height="420"></canvas><b>${d.name}</b><q>${q}</q></div>`;
+  screen = 'intro'; introFrom = performance.now(); introEnd = introFrom + 4600; dashQueued = false; el.className = 'boss rivals';
+  el.innerHTML = `${strip}<div class="rv-mid">${side(e.a, e.one, 'l')}<strong>VS</strong>${side(e.b, e.two, 'r')}</div>${strip}<em>Tap to skip</em>`;
+  el.querySelectorAll('canvas').forEach((c, i) => foePortrait(c, i ? e.b : e.a)); el.hidden = false; fx('rivals', 1, 0);
 }
 function endIntro() { screen = ''; $('#rsIntro').hidden = true; last = 0; if (pauseNext) { pauseNext = false; pause(); } }
 function skipIntro() { if (screen === 'intro' && performance.now() - introFrom > 350) endIntro(); }
@@ -130,7 +170,8 @@ function click(e) {
   if (d.tab) { tab = d.tab; lobby(); return; }
   if (d.butt || d.stage || d.heat) { const y = $('.rs-scroll').scrollTop; if (d.butt) save.butt = d.butt; if (d.stage && stageOpen(STAGES.findIndex(x => x.id === d.stage))) save.stage = d.stage; if (d.heat) save.heat = Math.max(0, Math.min(MAX_HEAT, save.heat + +d.heat)); persist(); lobby(); $('.rs-scroll').scrollTop = d.butt ? 0 : y; return; }
   if (d.perm) { const p = byId(PERMS, d.perm), c = price(p); if (save.coins >= c && (save.perms[p.id] || 0) < p.max) { save.coins -= c; save.perms[p.id] = (save.perms[p.id] || 0) + 1; persist(); play('win', .5); const y = $('.rs-scroll').scrollTop; lobby(); $('.rs-scroll').scrollTop = y; } return; }
-  const act = { start, exit, lobby() { run = null; $('#rsHud').hidden = true; lobby(); }, pause, resume: hide, quit: () => finish(),
+  if (d.fit) { const o = byId(OUTFITS, d.fit), y = $('.rs-scroll').scrollTop; if (!save.outfits.includes(o.id)) { if (!o.cost || save.coins < o.cost) return; save.coins -= o.cost; save.outfits.push(o.id); save[o.slot] = o.id; play('win', .5); } else { save[o.slot] = save[o.slot] === o.id ? '' : o.id; play('boing', .4); } persist(); lobby(); $('.rs-scroll').scrollTop = y; return; }
+  const act = { start: () => start(screen === 'over' ? mode : ''), daily: () => start('daily'), rush: () => start('rush'), exit, music() { save.music = !save.music; persist(); music.toggle(save.music); if (screen === 'lobby') { const y = $('.rs-scroll').scrollTop; lobby(); $('.rs-scroll').scrollTop = y; } else el.textContent = `Music: ${save.music ? 'on' : 'off'}`; }, lobby() { run = null; $('#rsHud').hidden = true; lobby(); }, pause, resume: hide, quit: () => finish(),
     allStages() { save.allStages = !save.allStages; if (!stageOpen(STAGES.findIndex(x => x.id === save.stage))) save.stage = 'lab'; persist(); lobby(); },
     unlock() { const b = byId(BUTTS, save.butt); if (save.coins < b.cost || owned(b)) return; save.coins -= b.cost; save.butts.push(b.id); persist(); play('win'); lobby(); },
     reroll() { run.reroll(); pendingScreen(); }, banish() { banishing = !banishing; $('#rsPanel').classList.toggle('banishing', banishing); el.innerHTML = banishing ? 'Pick one to remove' : `${pic('nope')} Banish ${run.banishes}`; },
@@ -141,23 +182,28 @@ function click(e) {
 // ---- Frame -----------------------------------------------------------------
 function drawHud() {
   const p = run.p, s = run.s; $('#rsXp').style.width = Math.min(100, run.xp / xpNeeded(run.level) * 100) + '%';
-  $('#rsLevel').textContent = 'Lv ' + run.level; $('#rsClock').textContent = clock(run.t); $('#rsKills').innerHTML = `${pic('skull')} ${run.kills}  ${pic('coin')} ${Math.floor(run.coins)}`;
+  $('#rsLevel').textContent = 'Lv ' + run.level; $('#rsClock').textContent = run.rush ? `${run.rush.done}/${RUSH_LENGTH}` : clock(run.t); $('#rsKills').innerHTML = `${pic('skull')} ${run.kills}  ${pic('coin')} ${Math.floor(run.coins)}`;
   $('#rsHp').textContent = `${Math.ceil(p.hp)} / ${Math.round(s.hp)}`; $('#rsHpBar').style.width = p.hp / s.hp * 100 + '%';
   const slots = run.weapons.map(w => { const d = byId(WEAPONS, w.id); return `<span class="${w.evo ? 'evo' : ''}">${pic(w.evo ? d.evo.icon : d.icon)}<b>${w.evo ? '★' : w.level}</b></span>`; }).join('') + '<br>' + run.passives.map(x => `<span>${pic(byId(PASSIVES, x.id).icon)}<b>${x.level}</b></span>`).join('');
   const el = $('#rsSlots'); if (el.dataset.v !== slots) { el.dataset.v = slots; el.innerHTML = slots; }
   const fx = run.effects.map(e => `<span class="${e.bad ? 'bad' : e.bad === null ? 'event' : ''}">${pic(e.def.icon)} ${e.def.name} ${Math.ceil(e.left)}</span>`).join(''); if (fxShown !== fx) $('#rsFx').innerHTML = fxShown = fx;
-  const boss = run.enemies.find(e => e.boss && !e.mini); $('#rsBoss').hidden = !boss; if (boss) { $('#rsBoss b').textContent = boss.def.name; $('#rsBoss i').style.width = Math.max(0, boss.hp / boss.max * 100) + '%'; }
+  const bosses = run.enemies.filter(e => e.boss && !e.mini).slice(0, 2), names = bosses.map(b => b.def.id).join(), bar = $('#rsBoss'); bar.hidden = !bosses.length;
+  if (bar.dataset.v !== names) { bar.dataset.v = names; bar.innerHTML = bosses.map(b => `<b class="${b.secret ? 'secret' : ''}">${b.def.name}</b><div class="${b.secret ? 'secret' : ''}"><i></i></div>`).join(''); }
+  bosses.forEach((b, i) => { bar.querySelectorAll('i')[i].style.width = Math.max(0, b.hp / b.max * 100) + '%'; });
+  const sup = $('#rsSuper'), open = run.level >= SUPER_LEVEL; sup.style.setProperty('--ch', run.sup ? 0 : open ? run.charge : 0); sup.className = superReady(run) ? 'ready' : open ? '' : 'shut'; const word = open ? 'Super' : `Lv ${SUPER_LEVEL}`; if (sup.dataset.v !== run.butt.id + word) { sup.dataset.v = run.butt.id + word; sup.innerHTML = `${pic(run.butt.sup.icon)}<span>${word}</span>`; }
+  const j = run.job, tag = $('#rsJob'), say = j ? `${pic(j.def.icon)} ${j.def.name} ${j.def.id === 'guard' ? '' : j.def.id === 'clean' ? '' : `${Math.min(j.n, Math.floor(j.have))}/${j.n}`} <u>${Math.ceil(j.def.id === 'clean' ? j.n - j.have : j.left)}s</u>` : ''; if (tag.dataset.v !== say) { tag.dataset.v = say; tag.innerHTML = say; tag.hidden = !say; }
   const dash = $('#rsDash'); dash.style.setProperty('--cd', p.dashCd / (2.6 * s.dash)); dash.classList.toggle('off', p.dashCd > 0 || run.has('nodash'));
 }
 function input() {
   let x = stick.x, y = stick.y; const on = (...k) => k.some(c => keys.has(c));
   if (on('KeyA', 'ArrowLeft')) x--; if (on('KeyD', 'ArrowRight')) x++; if (on('KeyW', 'ArrowUp')) y--; if (on('KeyS', 'ArrowDown')) y++;
   const pad = navigator.getGamepads?.()?.find(Boolean); if (pad) { if (Math.hypot(pad.axes[0], pad.axes[1]) > .22) { x = pad.axes[0]; y = pad.axes[1]; } }
-  const dash = dashQueued; dashQueued = false; return { x, y, dash };
+  const dash = dashQueued, sup = superQueued; dashQueued = superQueued = false; return { x, y, dash, super: sup };
 }
 function gamepad() {
   const pad = navigator.getGamepads?.()?.find(Boolean); if (!pad) return; const hit = i => pad.buttons[i]?.pressed && !padWas[i];
   if (hit(0)) { if (screen === 'intro') skipIntro(); else if (!screen) dashQueued = true; else { const el = root.querySelector('.rs-focus') || $('#rsPanel .go') || $('#rsPanel [data-pick]'); el?.click(); } }
+  if ((hit(2) || hit(1)) && !screen) superQueued = true;
   if (hit(9)) screen === 'pause' ? hide() : pause();
   if (screen && (hit(12) || hit(13) || hit(14) || hit(15))) { const all = [...$('#rsPanel').querySelectorAll('button:not(:disabled)')], now = all.findIndex(b => b.classList.contains('rs-focus')), next = all[(now + (hit(13) || hit(15) ? 1 : -1) + all.length) % all.length]; all[now]?.classList.remove('rs-focus'); next?.classList.add('rs-focus'); next?.scrollIntoView({ block: 'nearest' }); }
   padWas = pad.buttons.map(b => b.pressed);
@@ -166,19 +212,35 @@ function events() {
   for (const e of run.events) {
     view.event(e, run);
     if (e.e === 'kill') play('wet', .22, 130); if (e.e === 'ouch') play('slap', .8); if (e.e === 'level') play('win', .5, 400); if (e.e === 'dash') play('wet', .8); if (e.e === 'clap') play('slap', .5, 300);
-    if (e.e === 'take' && e.kind === 'gem') play('boing', .12, 110); if (e.e === 'take' && e.kind !== 'gem') play('boing', .6);
+    if (e.e === 'take' && e.kind === 'gem') play('boing', .12, 110); if (e.e === 'take' && e.kind === 'lostduck') fx('quack', 1, 0); else if (e.e === 'take' && e.kind !== 'gem') play('boing', .6);
+    if (e.e === 'super') { fx(e.id, 1, 0); banner(`${pic(e.def.icon)} ${e.def.name}!`, 1500, 'super'); }
+    if (e.e === 'superopen') { fx('open'); banner(`${pic(e.def.icon)} Super unlocked: ${e.def.name}. ${matchMedia('(pointer:coarse)').matches ? 'Tap the big button' : 'Press E'}`, 4500, 'super'); } if (e.e === 'superready') fx('ready', .8);
+    if (e.e === 'prop') fx(e.id, 1, 0); if (['shatter', 'unclog'].includes(e.e)) fx(e.e, .8, 200); if (e.e === 'land' && e.big) fx('stomp'); if (e.e === 'banner' && /horde/.test(e.text)) hordeUntil = run.t + 16;
+    if (e.e === 'job') { fx('job'); banner(`Side job: ${pic(e.job.def.icon)} ${e.job.def.name}`, 3000); } if (e.e === 'jobdone') { fx('jobdone'); banner(`Job done! ${pic('coin')} ${e.pay}`, 2400); } if (e.e === 'jobfail') { fx('jobfail', .8); banner(`Job failed: ${e.job.def.name}`, 2000); }
+    if (e.e === 'rivals') { if (save.intros) intros.unshift(e); else { banner(`${e.a.name} and ${e.b.name} hate each other`, 3500); fx('rivals', 1, 0); } }
+    if (e.e === 'bossdown' || e.e === 'secretdown') { const o = OUTFITS.find(o => o.boss === e.def.id); if (o && !save.outfits.includes(o.id)) { save.outfits.push(o.id); loot.push(o); persist(); } music.jingle('win'); }
+    if (e.e === 'secretdown') { if (!save.secrets.includes(e.def.id)) { save.secrets.push(e.def.id); persist(); } fx('secretdown', 1, 0); banner(`Secret boss beaten! Grab the stash. New outfit, 2% stronger for good`, 5200, 'super'); }
     if (e.e === 'kicked') { banner("You're getting your ass kicked!", 2600, 'kick'); play('slap', 1, 0); }
     if (e.e === 'meet' && save.intros) intros.push(e);
-    if (e.e === 'boss') { if (save.intros) intros.unshift(e); else { banner(`${e.name}: "${e.def.quote}"`, 3500); play('alarm', 1, 0); } } if (e.e === 'rematch') { banner(`Little ${e.def.name.replace(/^The /, '')} is back for more`, 2600); play('impact', .7); } if (e.e === 'bossdown') banner(e.last ? `${e.name}: "${e.last}"` : `${e.name} defeated`, 3000); if (e.e === 'banner') banner(e.text);
+    if (e.e === 'boss') { if (save.intros) intros.unshift(e); else { banner(`${e.name}: "${e.def.quote}"`, 3500); if (e.secret) fx('secret', 1, 0); else play('alarm', 1, 0); } } if (e.e === 'rematch') { banner(`Little ${e.def.name.replace(/^The /, '')} is back for more`, 2600); play('impact', .7); } if (e.e === 'bossdown') banner(e.last ? `${e.name}: "${e.last}"` : `${e.name} defeated`, 3000); if (e.e === 'banner') banner(e.text);
     if (e.e === 'event') banner(`${pic(e.def.icon)} ${e.def.name}: ${describe(e.def.mods).map(m => m.text).join(', ')}`, 3200); if (e.e === 'combo') { banner(`Combo! ${pic(e.def.icon)} ${e.def.name}: ${describe(e.def.mods).map(m => m.text).join(', ')}`, 3200); play('win', .6); }
     if (e.e === 'boost') banner(`${pic(e.def.icon)} ${e.def.name}: ${effectLines(e.def).map(m => m.text).join(', ')}`); if (e.e === 'ail') banner(`${pic(e.def.icon)} ${e.def.name}: ${effectLines(e.def).map(m => m.text).join(', ')}`); if (e.e === 'revive') banner('Back from the bowl!', 2600);
   }
   run.events.length = 0;
 }
+/** Tell the band what is going on. */
+function conduct() {
+  if (!music) return; music.play(run ? run.stage.id : 'menu'); if (!run) { music.hush(0); music.set('calm', false); return; }
+  const boss = run.enemies.filter(e => e.boss && !e.mini && !e.dead), p = run.p; let near = 0; for (const e of run.enemies) if (Math.abs(e.x - p.x) < 260 && Math.abs(e.y - p.y) < 260) near++;
+  crowd += ((near > 34 || run.t < hordeUntil || run.sup ? 1 : 0) - crowd) * .03;
+  music.set(run.over ? 'calm' : boss.some(e => e.secret) ? 'secret' : boss.length ? 'boss' : crowd > .5 ? 'fight' : 'calm', !run.over && p.hp < run.s.hp * .3);
+  music.hush(screen === 'intro' ? 2 : screen && !['burst', 'picked'].includes(screen) ? 1 : 0);
+}
 function frame(now) {
-  if (!open) return; requestAnimationFrame(frame); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby' && tab === 'butts' && hero) preview($('#rsHero'), hero, now / 1000); if (!run) return;
+  if (!open) return; requestAnimationFrame(frame); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby' && tab === 'butts' && hero) preview($('#rsHero'), hero, now / 1000, wearing()); conduct(); if (!run) return;
+  if (pauseNext && !screen) { pauseNext = false; pause(); }
   if (!screen) {
-    const move = input(); let left = dt; while (left > 1e-4 && !run.pending && !run.over) { const step = Math.min(1 / 60, left); run.update(step, move); move.dash = false; left -= step; }
+    const move = input(); let left = dt; while (left > 1e-4 && !run.pending && !run.over) { const step = Math.min(1 / 60, left); run.update(step, move); move.dash = move.super = false; left -= step; }
     events(); hud += dt; if (hud > .1) { hud = 0; drawHud(); }
     if (run.over) { drawHud(); play('impact'); finish(); } else if (run.pending) { drawHud(); banishing = false; if (run.pending.type === 'level' && !calm.matches && now - closedAt > 300) burst(now); else pendingScreen(); }
   }
@@ -193,7 +255,7 @@ function frame(now) {
 // ---- Setup -----------------------------------------------------------------
 function build() {
   root = document.createElement('section'); root.id = 'run'; root.setAttribute('aria-label', 'Butt Survivors');
-  root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsBoss" hidden><b></b><div><i></i></div></div><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsBurst" hidden></div><div id="rsIntro" role="alert" hidden></div><div id="rsPanel" tabindex="-1" hidden><div id="rsBody"></div></div>`;
+  root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsJob" hidden></div><div id="rsBoss" hidden></div><button id="rsSuper" aria-label="Super ability"></button><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsBurst" hidden></div><div id="rsIntro" role="alert" hidden></div><div id="rsPanel" tabindex="-1" hidden><div id="rsBody"></div></div>`;
   document.body.append(root); view = new RunView($('#rsCanvas')); root.addEventListener('click', click);
   new ResizeObserver(() => { if (!open) return; const r = view.size(); if (run) run.viewR = r; }).observe(root);
   $('#rsIntro').addEventListener('pointerdown', skipIntro);
@@ -203,11 +265,12 @@ function build() {
   const end = e => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; pad.hidden = true; };
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(t, end);
   $('#rsDash').addEventListener('pointerdown', e => { if (!screen) dashQueued = true; e.preventDefault(); });
+  $('#rsSuper').addEventListener('pointerdown', e => { if (!screen) superQueued = true; e.preventDefault(); });
   // Capture phase: the sandbox underneath must not hear the keyboard during a run.
   addEventListener('keydown', e => {
     if (!open) return; e.stopImmediatePropagation(); if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (screen === 'intro') { if (['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) skipIntro(); } else keys.add(e.code); return; }
-    if (!screen) { if (e.code === 'Space' || e.code === 'ShiftLeft') { if (!e.repeat) dashQueued = true; } else if (e.code === 'Escape' || e.code === 'KeyP') pause(); else keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); return; }
+    if (!screen) { if (e.code === 'Space' || e.code === 'ShiftLeft') { if (!e.repeat) dashQueued = true; } else if (e.code === 'KeyE' || e.code === 'KeyQ') { if (!e.repeat) superQueued = true; } else if (e.code === 'Escape' || e.code === 'KeyP') pause(); else keys.add(e.code); if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); return; }
     if (/^[1-4]$/.test(e.key)) root.querySelector(`button[data-pick="${e.key - 1}"]`)?.click();
     else if ((e.code === 'Escape' || e.code === 'KeyP') && screen === 'pause' && !e.repeat) hide();
   }, true);
@@ -215,5 +278,5 @@ function build() {
   addEventListener('blur', () => { keys.clear(); if (open && screen === 'intro') pauseNext = true; else if (open) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && open) { if (screen === 'intro') pauseNext = true; else pause(); } });
   addEventListener('pagehide', () => { if (open && run && !run.over && run.t > 20 && screen !== 'over') bank(); });
 }
-function exit() { open = false; run = null; root.hidden = true; onExit?.(); }
-export function openRun(opts) { sound = opts.sound; onExit = opts.onExit; if (!root) build(); open = true; root.hidden = false; run = null; $('#rsHud').hidden = true; $('#rsBanner').hidden = true; view.size(); tab = 'butts'; lobby(); last = 0; requestAnimationFrame(frame); }
+function exit() { music?.stop(); open = false; run = null; root.hidden = true; onExit?.(); }
+export function openRun(opts) { sound = opts.sound; onExit = opts.onExit; if (!root) build(); music ??= new Music(sound); music.on = save.music; open = true; root.hidden = false; run = null; $('#rsHud').hidden = true; $('#rsBanner').hidden = true; view.size(); tab = 'butts'; lobby(); last = 0; requestAnimationFrame(frame); }

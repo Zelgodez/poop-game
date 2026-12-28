@@ -43,32 +43,34 @@ export function describe(mods, times = 1) {
 // Playable butts. tones = [base, shade, light, ink]; w/h stretch the shared silhouette;
 // deco picks the costume drawn in run-view.mjs. cost 0 means unlocked from the start.
 export const BUTTS = [
-  { id: 'classic', name: 'Classic', icon: 'butt:classic', move: 'run', weapon: 'lob', cost: 0, tones: ['#ffad8c', '#e67a6c', '#ffd2b0', '#7a2f3b'], deco: 'heart', mods: { might: .1, luck: .1 } },
-  { id: 'jelly', name: 'Wobbles', icon: 'butt:jelly', move: 'bounce', weapon: 'clap', cost: 0, tones: ['#dc9be0', '#ad63bd', '#f6cdf3', '#4b245e'], deco: 'bubbles', mods: { dodge: .15, area: .15, armor: -1 } },
-  { id: 'stone', name: 'Buns of Granite', icon: 'butt:stone', move: 'stomp', weapon: 'boulder', cost: 0, w: 1.06, tones: ['#b9bab0', '#85887f', '#dcdcd0', '#3c4140'], deco: 'cracks', mods: { hp: 50, armor: 3, knock: .4, speed: -.18 } },
-  { id: 'balloon', name: 'Hot Air', icon: 'butt:balloon', move: 'float', weapon: 'cloud', cost: 0, h: 1.08, tones: ['#ff9d6b', '#db6547', '#ffd0a4', '#722c2a'], deco: 'knot', mods: { speed: .25, dash: -.35, hp: -30 } },
-  { id: 'cactus', name: 'Prickles', icon: 'butt:cactus', move: 'roll', weapon: 'pellets', cost: 0, h: 1.05, tones: ['#8ecb6a', '#569a4c', '#c9ec9c', '#234d31'], deco: 'spikes', mods: { thorns: 18, armor: 1, magnet: -.2 } },
-  { id: 'frost', name: 'Brrr-tocks', icon: 'butt:frost', move: 'skate', weapon: 'bidet', cost: 150, tones: ['#a8e2f5', '#62afd6', '#e9fbff', '#22506f'], deco: 'ice', mods: { chill: .22, dur: .2, speed: -.06 } },
-  { id: 'chili', name: 'Ring of Fire', icon: 'butt:chili', move: 'panic', weapon: 'spray', cost: 150, tones: ['#ff7a4a', '#d23d31', '#ffc268', '#651b22'], deco: 'flames', mods: { burn: .25, might: .1, regen: -.3 } },
-  { id: 'robot', name: 'Buttron 3000', icon: 'butt:robot', move: 'march', weapon: 'ducks', cost: 250, w: 1.03, tones: ['#9fb6c9', '#637e97', '#dcebf5', '#23384c'], deco: 'panel', mods: { cd: -.18, armor: 1, luck: -.15 } },
-  { id: 'gold', name: 'Bootylicious Bullion', icon: 'butt:gold', move: 'waddle', weapon: 'corn', cost: 250, tones: ['#ffd24f', '#d99a26', '#fff3a9', '#6e4312'], deco: 'sparkle', mods: { gold: .75, luck: .3, spawn: .12 } },
-  { id: 'zombie', name: 'Rump Roast', icon: 'butt:zombie', move: 'lurch', weapon: 'snake', cost: 350, tones: ['#a7bf84', '#6f8b5e', '#d5e2ad', '#333f33'], deco: 'stitches', mods: { revive: 1, leech: 2, hp: -15 } },
-  { id: 'peach', name: 'Actual Peach', icon: 'butt:peach', move: 'stroll', weapon: 'plunger', cost: 350, h: 1.08, w: .96, tones: ['#ffb36b', '#f27c62', '#ffe2a0', '#853a2e'], deco: 'leaf', mods: { regen: 1.2, xp: .12, might: -.08 } },
-  { id: 'bee', name: 'Bumble Bum', icon: 'butt:bee', move: 'buzz', weapon: 'roll', cost: 450, h: .96, tones: ['#ffd353', '#e09a2c', '#fff0a4', '#3a2a1c'], deco: 'stripes', mods: { poison: .25, crit: .1, speed: .1, hp: -20 } },
-  { id: 'royal', name: 'Royal Heinie', icon: 'butt:royal', move: 'strut', weapon: 'rainbow', cost: 550, tones: ['#f3b7a0', '#cb7f86', '#ffe0c6', '#5b2852'], deco: 'crown', mods: { luck: .3, xp: .2, taken: .1 } },
-  { id: 'galaxy', name: 'Uranus', icon: 'butt:galaxy', move: 'warp', weapon: 'vortex', cost: 700, tones: ['#6a5cc4', '#3d3489', '#a99bf2', '#191539'], deco: 'stars', mods: { magnet: .8, area: .25, cd: .06 } },
-  { id: 'cow', name: 'Holy Cow', icon: 'butt:cow', move: 'stampede', weapon: 'bubble', cost: 0, w: 1.04, tones: ['#fbf6ee', '#cfc4bd', '#ffffff', '#3b3038'], deco: 'spots', mods: { hp: 35, regen: .4, cd: .08 } },
-  { id: 'pumpkin', name: 'Jack-o-Rear', icon: 'butt:pumpkin', move: 'leap', weapon: 'swarm', cost: 300, h: 1.02, tones: ['#ff9a3c', '#d86a22', '#ffc877', '#5c2a14'], deco: 'pumpkin', mods: { luck: .2, stun: .06, speed: -.05 } },
-  { id: 'donut', name: 'Glazed Donut', icon: 'butt:donut', move: 'wheel', weapon: 'soda', cost: 400, tones: ['#ff9ccb', '#d96a9f', '#ffd3e8', '#6b2b4c'], deco: 'sprinkles', mods: { amount: 1, hp: -15, might: -.06 } },
-  { id: 'shark', name: 'Shark Tail', icon: 'butt:shark', move: 'surge', weapon: 'brush', cost: 450, tones: ['#8aa9bd', '#5b7d95', '#dfeaf0', '#22394b'], deco: 'fin', mods: { leech: 3, crit: .1, regen: -.3 } },
-  { id: 'skunky', name: 'Le Pew', icon: 'butt:skunky', move: 'tiptoe', weapon: 'skunk', cost: 500, tones: ['#54505f', '#35323f', '#8b8698', '#15131b'], deco: 'skunk', mods: { area: .2, poison: .15, magnet: -.2 } },
-  { id: 'disco', name: 'Disco Inferno', icon: 'butt:disco', move: 'dance', weapon: 'laser', cost: 650, tones: ['#c9d3ec', '#8f9cc6', '#ffffff', '#39345c'], deco: 'disco', mods: { cd: -.1, area: .1, dodge: .06, foeSpeed: .06 } },
+  { id: 'classic', name: 'Classic', icon: 'butt:classic', sup: { name: 'The Big One', icon: 'log', text: 'A colossal log rolls out and flattens everything in its way.' }, move: 'run', weapon: 'lob', cost: 0, tones: ['#ffad8c', '#e67a6c', '#ffd2b0', '#7a2f3b'], deco: 'heart', mods: { might: .1, hp: 15, luck: .1 } },
+  { id: 'jelly', name: 'Wobbles', icon: 'butt:jelly', sup: { name: 'Jelly Quake', icon: 'bubbles', text: 'Six bounces, each one shaking a wider circle.' }, move: 'bounce', weapon: 'clap', cost: 0, tones: ['#dc9be0', '#ad63bd', '#f6cdf3', '#4b245e'], deco: 'bubbles', mods: { dodge: .15, area: .15, armor: -1 } },
+  { id: 'stone', name: 'Buns of Granite', icon: 'butt:stone', sup: { name: 'Landslide', icon: 'rock', text: 'Boulders rain down for three seconds.' }, move: 'stomp', weapon: 'boulder', cost: 0, w: 1.06, tones: ['#b9bab0', '#85887f', '#dcdcd0', '#3c4140'], deco: 'cracks', mods: { hp: 50, armor: 3, knock: .4, speed: -.18 } },
+  { id: 'balloon', name: 'Hot Air', icon: 'butt:balloon', sup: { name: 'Let It Rip', icon: 'balloon', text: 'Deflates and rockets around the room. Steer if you can.' }, move: 'float', weapon: 'cloud', cost: 0, h: 1.08, tones: ['#ff9d6b', '#db6547', '#ffd0a4', '#722c2a'], deco: 'knot', mods: { speed: .25, dash: -.35, dodge: .1, area: .15 } },
+  { id: 'cactus', name: 'Prickles', icon: 'butt:cactus', sup: { name: 'Needle Storm', icon: 'hedgehog', text: 'Fires every spike it owns, three times.' }, move: 'roll', weapon: 'pellets', cost: 0, h: 1.05, tones: ['#8ecb6a', '#569a4c', '#c9ec9c', '#234d31'], deco: 'spikes', mods: { thorns: 18, armor: 1, magnet: -.2 } },
+  { id: 'frost', name: 'Brrr-tocks', icon: 'butt:frost', sup: { name: 'Flash Freeze', icon: 'ice', text: 'Freezes everything in sight, then shatters it.' }, move: 'skate', weapon: 'bidet', cost: 150, tones: ['#a8e2f5', '#62afd6', '#e9fbff', '#22506f'], deco: 'ice', mods: { chill: .22, dur: .2, armor: 1, hp: 15, speed: -.06 } },
+  { id: 'chili', name: 'Ring of Fire', icon: 'butt:chili', sup: { name: 'Eruption', icon: 'volcano', text: 'Spits fire in every direction for four seconds.' }, move: 'panic', weapon: 'spray', cost: 150, tones: ['#ff7a4a', '#d23d31', '#ffc268', '#651b22'], deco: 'flames', mods: { burn: .25, might: .1, regen: -.3 } },
+  { id: 'robot', name: 'Buttron 3000', icon: 'butt:robot', sup: { name: 'Butt Laser 3000', icon: 'bolt', text: 'One enormous beam. It follows where you face.' }, move: 'march', weapon: 'ducks', cost: 250, w: 1.03, tones: ['#9fb6c9', '#637e97', '#dcebf5', '#23384c'], deco: 'panel', mods: { cd: -.18, armor: 1, luck: -.15 } },
+  { id: 'gold', name: 'Bootylicious Bullion', icon: 'butt:gold', sup: { name: 'Make It Rain', icon: 'moneybag', text: "Coins fall on everybody's head. Keep the change." }, move: 'waddle', weapon: 'corn', cost: 250, tones: ['#ffd24f', '#d99a26', '#fff3a9', '#6e4312'], deco: 'sparkle', mods: { gold: .75, luck: .3, spawn: .12 } },
+  { id: 'zombie', name: 'Rump Roast', icon: 'butt:zombie', sup: { name: 'Rise and Shine', icon: 'web', text: 'Twelve undead butts climb out and fight for you.' }, move: 'lurch', weapon: 'snake', cost: 350, tones: ['#a7bf84', '#6f8b5e', '#d5e2ad', '#333f33'], deco: 'stitches', mods: { revive: 1, leech: 2, hp: -15 } },
+  { id: 'peach', name: 'Actual Peach', icon: 'butt:peach', sup: { name: 'Peach Season', icon: 'leaf', text: 'Roots grab everything nearby while you heal.' }, move: 'stroll', weapon: 'plunger', cost: 350, h: 1.08, w: .96, tones: ['#ffb36b', '#f27c62', '#ffe2a0', '#853a2e'], deco: 'leaf', mods: { regen: 1.2, xp: .12, might: -.08 } },
+  { id: 'bee', name: 'Bumble Bum', icon: 'butt:bee', sup: { name: 'The Hive', icon: 'mosquito', text: 'Twenty-two angry friends.' }, move: 'buzz', weapon: 'roll', cost: 450, h: .96, tones: ['#ffd353', '#e09a2c', '#fff0a4', '#3a2a1c'], deco: 'stripes', mods: { poison: .25, crit: .1, speed: .1, hp: -20 } },
+  { id: 'royal', name: 'Royal Heinie', icon: 'butt:royal', sup: { name: 'Royal Guard', icon: 'medal', text: 'Everyone kneels. Then the guards march through.' }, move: 'strut', weapon: 'rainbow', cost: 550, tones: ['#f3b7a0', '#cb7f86', '#ffe0c6', '#5b2852'], deco: 'crown', mods: { luck: .3, xp: .2, taken: .1 } },
+  { id: 'galaxy', name: 'Uranus', icon: 'butt:galaxy', sup: { name: 'Black Hole', icon: 'hole', text: 'Pulls the whole room in, then collapses.' }, move: 'warp', weapon: 'vortex', cost: 700, tones: ['#6a5cc4', '#3d3489', '#a99bf2', '#191539'], deco: 'stars', mods: { magnet: .8, area: .25, hp: 30, armor: 1 } },
+  { id: 'cow', name: 'Holy Cow', icon: 'butt:cow', sup: { name: 'Stampede', icon: 'bell', text: 'Fourteen cows. One direction.' }, move: 'stampede', weapon: 'bubble', cost: 0, w: 1.04, tones: ['#fbf6ee', '#cfc4bd', '#ffffff', '#3b3038'], deco: 'spots', mods: { hp: 35, regen: .4, cd: .08 } },
+  { id: 'pumpkin', name: 'Jack-o-Rear', icon: 'butt:pumpkin', sup: { name: 'Trick or Treat', icon: 'candy', text: 'Turns weaker enemies into candy and scares the rest.' }, move: 'leap', weapon: 'swarm', cost: 300, h: 1.02, tones: ['#ff9a3c', '#d86a22', '#ffc877', '#5c2a14'], deco: 'pumpkin', mods: { luck: .2, stun: .06, speed: -.05 } },
+  { id: 'donut', name: 'Glazed Donut', icon: 'butt:donut', sup: { name: 'Rolling Dough', icon: 'donut', text: 'Five giant donuts spiral outwards.' }, move: 'wheel', weapon: 'soda', cost: 400, tones: ['#ff9ccb', '#d96a9f', '#ffd3e8', '#6b2b4c'], deco: 'sprinkles', mods: { amount: 1, hp: -10, might: -.04 } },
+  { id: 'shark', name: 'Shark Tail', icon: 'butt:shark', sup: { name: 'Feeding Frenzy', icon: 'fangs', text: 'Huge jaws burst from the floor and heal you.' }, move: 'surge', weapon: 'brush', cost: 450, tones: ['#8aa9bd', '#5b7d95', '#dfeaf0', '#22394b'], deco: 'fin', mods: { leech: 3, crit: .1, regen: -.3 } },
+  { id: 'skunky', name: 'Le Pew', icon: 'butt:skunky', sup: { name: 'Code Green', icon: 'gas', text: 'A cloud so bad that everything slows down and rots.' }, move: 'tiptoe', weapon: 'skunk', cost: 500, tones: ['#54505f', '#35323f', '#8b8698', '#15131b'], deco: 'skunk', mods: { area: .2, poison: .15, magnet: -.2 } },
+  { id: 'disco', name: 'Disco Inferno', icon: 'butt:disco', sup: { name: 'Saturday Night', icon: 'party', text: 'Everyone has to dance. Every beat hurts them.' }, move: 'dance', weapon: 'laser', cost: 650, tones: ['#c9d3ec', '#8f9cc6', '#ffffff', '#39345c'], deco: 'disco', mods: { cd: -.1, area: .1, dodge: .06, foeSpeed: .06 } },
+  { id: 'fatass', name: 'Fat Ass', icon: 'butt:fatass', sup: { name: 'Belly Flop', icon: 'meteor', text: 'Goes up. Comes down. Everything else goes up.' }, move: 'sit', weapon: 'clap', cost: 0, w: 1.2, tones: ['#f7a98b', '#d9776a', '#ffd3b8', '#6d2c37'], deco: 'rolls', mods: { hp: 130, armor: 4, magnet: 1.5, size: .45, dash: .5, might: -.1 } },
 ];
 
 // How each butt gets around. Rules live in Run.travel, the animation in pose().
 //   speed, grip (how fast it turns), hop (leaves the ground), rush (builds speed and rams), beat (pulse while moving),
 //   trail (what it leaves behind), still (bonus for standing), fly (ignores the floor), solid (nothing pushes it).
 export const STYLES = {
+  sit: { name: 'Sits', text: 'Barely moves. Enemies that touch it get squashed, gems roll to it from far away, and food makes it bigger for good. Dash is a long, unstoppable roll.', speed: .42, grip: 6, solid: true, sit: { dmg: 11, every: .3 }, dash: { time: .95, v: 400, dmg: 34 }, snack: 12 },
   run: { name: 'Runs', text: 'Two tiny legs and quick turns.' },
   bounce: { name: 'Bounces', text: 'Hops over enemies. Every landing hurts them.', hop: { time: .62, up: .6, boost: 1.5, r: 62, dmg: 6 } },
   stomp: { name: 'Stomps', text: 'Every step shakes the floor. Wind, mud and grease do nothing.', grip: 8, solid: true, beat: { every: .55, r: 72, dmg: 7, k: 130 } },
@@ -290,6 +292,8 @@ export const AI_TEXT = { chase: 'Walks straight at you', weave: 'Weaves from sid
 export const GOBLIN = { id: 'roach', name: 'Golden Roach', hp: 60, dmg: 1, speed: 128, r: 16, xp: 12, ai: 'flee', color: '#ffcf3f' };
 
 // Boss strength comes from the slot they appear in; a boss only brings its style.
+/** Supers unlock at this level. */
+export const SUPER_LEVEL = 6;
 export const BOSS_SLOTS = [{ at: 180, hp: 1500, dmg: 18, xp: 60 }, { at: 360, hp: 4800, dmg: 20, xp: 120 }, { at: 540, hp: 12500, dmg: 24, xp: 200 }, { at: 720, hp: 27000, dmg: 28, xp: 400 }];
 export const BOSSES = [
   { id: 'teal', name: 'Teal Cassidy', quote: 'Read the plate, sweetheart.', speed: 74, r: 62, color: '#35b3bd', moves: ['charge', 'cooler', 'charge', 'ring', 'cooler'], ail: 'itchy', trike: true, wheels: 4, tall: 38, reward: 'cooler', charging: 'On your left!', last: 'Tell the bench I love her.',
@@ -392,6 +396,14 @@ export const GOALS = [
   { id: 'stink5', name: 'Olfactory Legend', text: 'Win at stink level 5', pay: 500, test: r => r.won && r.heat >= 5 },
   { id: 'hell', name: 'Burn Notice', text: 'Win in the Bathroom of the Damned', pay: 400, test: r => r.won && r.stage.id === 'hell' },
   { id: 'tour', name: 'World Tour', text: 'Win on 6 different stages', pay: 400, test: (r, s) => Object.keys(s.cleared || {}).length >= 6 },
+  { id: 'secret', name: 'You Saw Nothing', text: 'Defeat a secret boss', pay: 150, test: r => r.tally.secret },
+  { id: 'secrets', name: 'Nosy', text: 'Defeat 6 different secret bosses', pay: 500, test: (r, s) => new Set([...(s.secrets || []), r.tally.secret].filter(Boolean)).size >= 6 },
+  { id: 'rivals', name: 'Couples Therapy', text: 'Defeat a pair of rival bosses', pay: 150, test: r => r.tally.rivals >= 1 },
+  { id: 'jobs', name: 'Odd Jobs', text: 'Finish 4 side jobs in one run', pay: 100, test: r => r.tally.jobs >= 4 },
+  { id: 'super', name: 'Main Character', text: 'Use your super 8 times in one run', pay: 80, test: r => r.tally.supers >= 8 },
+  { id: 'props', name: 'Do Not Touch', text: 'Set off 10 stage objects in one run', pay: 80, test: r => r.tally.props >= 10 },
+  { id: 'rush', name: 'Meet the Family', text: 'Win a boss rush', pay: 300, test: r => r.won && r.mode === 'rush' },
+  { id: 'daily', name: 'Daily Movement', text: 'Survive 5:00 in a daily run', pay: 100, test: r => r.mode === 'daily' && r.t >= 300 },
 ];
 
 // Permanent upgrades bought with coins between runs.

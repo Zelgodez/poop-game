@@ -7,7 +7,7 @@ export class Sound{
   // Ask iPhones to treat this as media, so the silent switch does not mute the game.
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
   this.ctx??=new(window.AudioContext||window.webkitAudioContext)();const c=this.ctx;
-  if(!this.master){this.master=c.createGain();const comp=c.createDynamicsCompressor(),out=c.createGain();out.gain.value=1.9;this.master.connect(comp);comp.connect(out);out.connect(c.destination);}
+  if(!this.master){this.master=c.createGain();const comp=c.createDynamicsCompressor(),out=c.createGain();out.gain.value=1.9;this.master.connect(comp);comp.connect(out);const lim=c.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.09;out.connect(lim);lim.connect(c.destination);}
   if(c.state!=='running')c.resume().catch(()=>{});this.apply();
   if(!this.checking){this.checking=true;const t=c.currentTime;setTimeout(()=>{this.checking=false;if(this.ctx===c&&!document.hidden&&c.currentTime===t)this.stuck=true;},400);}
  }catch{}}

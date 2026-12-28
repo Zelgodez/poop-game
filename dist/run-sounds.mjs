@@ -1,0 +1,64 @@
+// Sound effects for supers, stage objects, jobs and secrets. Each is a tiny score:
+// tones that slide, bursts of noise, bubbles and toots, placed on a timeline.
+export function sfx(sound, name, force = 1) {
+  if (!sound?.ctx || sound.muted || !SCORES[name]) return false; const c = sound.ctx, t = c.currentTime + .005; force *= TRIM[name] || 1;
+  const tone = (at, f, to, len, level, type = 'triangle') => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t + at); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + at + len * .9); g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(level * force, t + at + Math.min(.02, len * .2)); g.gain.setTargetAtTime(level * force * .6, t + at + .02, len * .4); g.gain.setTargetAtTime(.0001, t + at + len * .75, len * .12); o.connect(g); g.connect(sound.master); o.start(t + at); o.stop(t + at + len + .3); o.onended = () => g.disconnect(); };
+  const noise = (at, len, from, to, level, q = .8) => sound.burst(t + at, len, from, to, q, level * force);
+  const pop = (at, level = .15) => sound.bubble(t + at, level * force);
+  const toot = (at, f, to, len, level) => { const o = c.createOscillator(), l = c.createOscillator(), lg = c.createGain(), v = c.createGain(), p = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t + at); o.frequency.exponentialRampToValueAtTime(to, t + at + len); l.type = 'square'; l.frequency.setValueAtTime(24, t + at); l.frequency.linearRampToValueAtTime(38, t + at + len); lg.gain.value = .45; v.gain.value = .55; p.type = 'lowpass'; p.frequency.value = 780; p.Q.value = 5; g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(level * force, t + at + .03); g.gain.setTargetAtTime(.0001, t + at + len * .8, len * .1); l.connect(lg); lg.connect(v.gain); o.connect(v); v.connect(p); p.connect(g); g.connect(sound.master); for (const x of [o, l]) { x.start(t + at); x.stop(t + at + len + .3); } o.onended = () => g.disconnect(); };
+  SCORES[name]({ tone, noise, pop, toot }); return true;
+}
+// Loud ones are turned down so they sit with the rest.
+const TRIM = { fatass: .65, classic: .78, chili: .8, skunky: .75, galaxy: .78, bell: .6, stomp: .7, rivals: .85, shark: .85, cannon: .85, gumball: 1.5, vat: 1.4, beachball: 1.3, quack: 1.5, gold: 1.2 };
+const seq = (list, gap, fn) => list.forEach((f, i) => fn(i * gap, f, i));
+export const SCORES = {
+  // Supers, one per butt.
+  classic({ tone, noise, toot }) { toot(0, 70, 120, .7, .5); tone(.55, 160, 40, .9, .4, 'sine'); noise(.55, 1.6, 260, 90, .7, 1); seq([0, .16, .32, .48, .64, .8], 1, (_, at) => noise(.7 + at, .1, 500, 150, .4)); },
+  jelly({ tone }) { seq([1, 1.12, 1.26, 1.41, 1.59, 1.78], .45, (at, k) => { tone(at, 180 * k, 520 * k, .16, .22, 'sine'); tone(at + .15, 520 * k, 140 * k, .24, .22, 'sine'); }); },
+  stone({ tone, noise }) { noise(0, 3, 160, 90, .6, 1.4); for (let i = 0; i < 12; i++) { noise(.3 + i * .24, .22, 900 - i * 30, 120, .5); tone(.3 + i * .24, 130, 45, .2, .22, 'sine'); } },
+  balloon({ tone, toot }) { for (let i = 0; i < 9; i++) toot(i * .32, 210 + Math.sin(i * 2) * 70, 130 + Math.cos(i * 3) * 50, .32, .32); tone(0, 900, 300, 2.8, .06, 'square'); },
+  cactus({ tone, noise }) { for (let k = 0; k < 3; k++) { for (let i = 0; i < 6; i++) tone(.02 + k * .42 + i * .025, 1900 + i * 160, 700, .09, .09, 'square'); noise(k * .42, .16, 5000, 1500, .5); } },
+  frost({ tone, noise }) { noise(0, .8, 3000, 8000, .35); seq([2093, 1760, 2349, 1568, 2637], .07, (at, f) => tone(at, f, f, .5, .1, 'sine')); noise(1.85, .5, 6000, 1800, .8); seq([3136, 2349, 2794, 1975, 1568, 2093], .05, (at, f) => tone(1.85 + at, f, f * .9, .35, .11)); },
+  chili({ tone, noise, toot }) { toot(0, 60, 180, .5, .5); noise(.3, 3.6, 500, 900, .5, .6); for (let i = 0; i < 14; i++) tone(.4 + i * .25, 300 + i % 3 * 90, 90, .2, .13, 'sawtooth'); },
+  robot({ tone, noise }) { tone(0, 220, 1760, .35, .16, 'square'); tone(.32, 110, 104, 2.4, .2, 'sawtooth'); tone(.32, 659, 640, 2.4, .1, 'square'); tone(.32, 663, 676, 2.4, .1, 'square'); noise(.32, 2.4, 2600, 1800, .22); },
+  gold({ tone }) { for (let i = 0; i < 26; i++) { const f = [1319, 1568, 1976, 2637][i * 7 % 4]; tone(i * .115, f, f, .13, .1); tone(i * .115 + .04, f * 1.335, f * 1.335, .2, .09); } },
+  zombie({ tone, noise }) { for (let i = 0; i < 4; i++) tone(i * .3, 120 + i * 16, 80 + i * 9, .75, .22, 'sawtooth'); noise(0, 1, 300, 120, .5); tone(.2, 740, 698, 1.4, .06, 'sine'); tone(.2, 784, 740, 1.4, .06, 'sine'); },
+  peach({ tone }) { seq([523, 659, 784, 1047, 1319, 1047, 1319, 1568], .13, (at, f) => { tone(at, f, f, .7, .1, 'sine'); tone(at, f * 2.01, f * 2, .3, .04, 'sine'); }); tone(0, 196, 262, 2.4, .13); },
+  bee({ tone }) { for (let i = 0; i < 7; i++) { tone(i * .05, 190 + i * 13, 260 + i * 17, 1.6, .055, 'sawtooth'); tone(1.2 + i * .05, 260 + i * 17, 170 + i * 11, 1, .05, 'sawtooth'); } },
+  royal({ tone, noise }) { seq([[0, 392, .16], [.18, 392, .1], [.3, 523, .3], [.62, 659, .2], [.84, 784, .75]], 1, (_, [at, f, l]) => { for (const k of [1, 1.5]) { tone(at, f * k, f * k, l, .1, 'sawtooth'); } tone(at, f / 2, f / 2, l, .12, 'square'); }); for (let i = 0; i < 8; i++) noise(1 + i * .2, .06, 1800, 700, .35); },
+  galaxy({ tone, noise }) { tone(0, 700, 40, 3.1, .22, 'sine'); tone(0, 1050, 55, 3.1, .1); noise(0, 3.1, 200, 1800, .3, 2); tone(3.2, 90, 28, 1.1, .5, 'sine'); noise(3.2, .9, 1500, 80, .9); },
+  cow({ tone, noise }) { for (const [at, f] of [[0, 180], [.35, 150], [.6, 205]]) { tone(at, f, f * 1.25, .3, .17, 'sawtooth'); tone(at + .28, f * 1.25, f * .8, .65, .17, 'sawtooth'); } for (let i = 0; i < 20; i++) noise(.5 + i * .09 + Math.random() * .03, .07, 420, 120, .5); seq([880, 660], .2, (at, f) => tone(1.2 + at, f, f, .25, .09, 'square')); },
+  pumpkin({ tone }) { for (const [at, f] of [[0, 330], [.2, 311], [.4, 294], [.62, 247]]) { tone(at, f, f * .94, .22, .18, 'sawtooth'); tone(at, f * 1.19, f * 1.12, .22, .1, 'sawtooth'); } seq([1175, 1397, 1661, 2093], .08, (at, f) => tone(.95 + at, f, f, .5, .09)); },
+  donut({ tone, noise }) { for (let i = 0; i < 5; i++) tone(i * .1, 260 + i * 60, 130, .4, .18, 'sine'); for (let i = 0; i < 16; i++) noise(.3 + i * .16, .12, 500 + i * 25, 240, .28); seq([523, 784, 659], .14, (at, f) => tone(.05 + at, f, f, .3, .1)); },
+  shark({ tone, noise }) { seq([82, 87, 82, 87, 82, 87], .13, (at, f) => tone(at, f * 2, f * 2, .11, .24, 'sawtooth')); for (const at of [.45, .95, 1.45]) { noise(at, .1, 3200, 900, 1); tone(at, 260, 60, .18, .35, 'square'); } },
+  skunky({ noise, toot }) { toot(0, 130, 62, 1.5, .5); noise(.1, 2.6, 2600, 700, .4, .5); toot(1.6, 95, 150, .25, .4); toot(1.95, 90, 60, .6, .4); },
+  disco({ tone, noise }) { for (let i = 0; i < 10; i++) { const at = i * .5; tone(at, 150, 45, .16, .4, 'sine'); noise(at + .25, .05, 8000, 6000, .4); const f = [220, 220, 294, 262][i % 4]; tone(at + .125, f, f, .1, .13, 'sawtooth'); tone(at + .375, f * 2, f * 2, .09, .11, 'sawtooth'); } tone(0, 440, 1760, .5, .1, 'sawtooth'); },
+  fatass({ tone, noise, toot }) { tone(0, 180, 1100, .55, .22, 'sine'); tone(.6, 1300, 160, .62, .2, 'sine'); tone(1.25, 95, 24, 1.2, .75, 'sine'); noise(1.25, 1, 700, 60, 1.2); noise(1.25, .12, 2600, 900, 1); toot(1.9, 75, 50, .5, .4); },
+  // Stage objects.
+  vat({ noise, pop }) { noise(0, .12, 5000, 2200, .8); noise(.05, .5, 900, 250, .6); for (let i = 0; i < 12; i++) pop(.1 + i * .08, .16); },
+  shredder({ tone, noise }) { tone(0, 95, 120, 3.8, .13, 'sawtooth'); for (let i = 0; i < 20; i++) noise(i * .19, .15, 3600, 1500, .3); },
+  cannon({ tone, noise }) { for (let i = 0; i < 5; i++) { tone(i * .28, 210, 70, .16, .4, 'sine'); noise(i * .28, .08, 1500, 400, .7); tone(i * .28 + .1, 420, 640, .09, .1, 'sine'); } },
+  porta({ tone, noise, pop }) { tone(0, 260, 180, .5, .14, 'sawtooth'); noise(.5, .35, 700, 120, 1.1); tone(.5, 110, 45, .35, .45, 'sine'); noise(.7, .9, 1300, 260, .5); for (let i = 0; i < 9; i++) pop(.7 + i * .09, .18); },
+  fryer({ noise, tone, pop }) { tone(0, 1568, 1568, .12, .16, 'square'); tone(.16, 1568, 1568, .12, .16, 'square'); noise(.25, 2.4, 6500, 4000, .5, .5); for (let i = 0; i < 14; i++) pop(.3 + i * .12, .12); },
+  valve({ tone, noise }) { for (let i = 0; i < 3; i++) tone(i * .13, 900 + i * 180, 1300 + i * 200, .11, .1, 'sawtooth'); noise(.4, 1.7, 400, 900, 1, .7); tone(.4, 70, 110, 1.5, .25, 'sawtooth'); },
+  beachball({ tone }) { tone(0, 190, 480, .1, .35, 'sine'); tone(.09, 480, 260, .2, .22, 'sine'); },
+  snowball({ noise, tone }) { noise(0, 2.2, 240, 520, .7, 1.2); tone(0, 60, 120, 2.2, .18, 'sine'); },
+  organ({ tone }) { seq([[220, 262, 311], [233, 277, 349], [208, 247, 294, 415]], .6, (at, chord) => { for (const f of chord) { tone(at, f, f, .85, .09, 'square'); tone(at, f * 2, f * 2, .85, .05, 'sine'); } }); },
+  gumball({ tone, noise }) { noise(0, .1, 6000, 3000, .7); for (let i = 0; i < 16; i++) { const f = 700 + (i * 7 % 5) * 170; tone(.03 + i * .055, f, f * 1.5, .06, .13, 'sine'); } },
+  airlock({ noise, tone }) { tone(0, 880, 880, .14, .14, 'square'); tone(.18, 880, 880, .14, .14, 'square'); noise(.3, 2.3, 700, 3800, .9, .8); tone(.3, 300, 90, 2.2, .14, 'sine'); noise(2.55, .12, 500, 200, 1); },
+  bell({ tone }) { for (let i = 0; i < 3; i++) for (const [k, l] of [[1, .24], [2.01, .12], [2.4, .1], [3.02, .07], [.5, .16]]) tone(i * .7, 196 * k, 195 * k, 1.5, l, 'sine'); },
+  // Everything else.
+  ready({ tone }) { seq([659, 880, 1319], .09, (at, f) => { tone(at, f, f, .28, .15); tone(at, f * 2, f * 2, .18, .05, 'sine'); }); },
+  open({ tone, noise }) { seq([392, 523, 659, 784, 1047], .11, (at, f) => { tone(at, f, f, .4, .13, 'sawtooth'); tone(at, f * 1.5, f * 1.5, .4, .07); }); noise(.45, .8, 5000, 9000, .25); },
+  secret({ tone, noise }) { // Three knocks, a creak, then the secret theme.
+    for (const at of [0, .22, .44]) { noise(at, .07, 500, 160, 1.1); tone(at, 160, 70, .1, .4, 'sine'); } tone(.75, 240, 520, .5, .08, 'sawtooth'); tone(1.25, 98, 98, 2.3, .18, 'sawtooth'); seq([[1.3, 392, .4], [1.7, 587, .3], [2, 554, .18], [2.2, 466, .3], [2.5, 440, .22], [2.72, 392, 1.1]], 1, (_, [at, f, l]) => { tone(at, f, f, l, .2, 'triangle'); tone(at, f * 2, f * 2, l, .07, 'sine'); }); noise(1.25, .9, 900, 90, 1); },
+  secretdown({ tone, noise }) { seq([523, 659, 784, 1047, 784, 1047, 1319, 1568], .11, (at, f) => { tone(at, f, f, .35, .12, 'sawtooth'); tone(at, f / 2, f / 2, .35, .1, 'square'); }); noise(.75, 1.2, 4000, 9000, .4); },
+  rivals({ tone, noise }) { seq([[0, 294], [.18, 440], [.36, 294], [.54, 415], [.9, 220], [1.08, 330], [1.26, 220], [1.44, 311]], 1, (_, [at, f]) => tone(at, f, f, .17, .17, at < .8 ? 'square' : 'sawtooth')); for (const at of [1.75, 1.95]) { noise(at, .1, 2600, 800, 1); tone(at, 180, 60, .2, .4, 'sine'); } for (const k of [1, 1.06, 1.5]) tone(2.15, 233 * k, 220 * k, 1, .13, 'sawtooth'); },
+  job({ tone }) { seq([784, 988, 784], .1, (at, f) => tone(at, f, f, .14, .14, 'sine')); },
+  jobdone({ tone }) { seq([523, 659, 784, 1047], .08, (at, f) => { tone(at, f, f, .25, .14); tone(at, f * 1.25, f * 1.25, .25, .07); }); },
+  jobfail({ tone, toot }) { tone(0, 330, 311, .2, .16, 'square'); tone(.22, 262, 247, .2, .16, 'square'); toot(.46, 110, 62, .5, .35); },
+  unclog({ noise, pop, tone }) { tone(0, 140, 420, .16, .3, 'sine'); noise(.12, .5, 1500, 300, .6); for (let i = 0; i < 6; i++) pop(.15 + i * .06, .2); },
+  shatter({ noise, tone }) { noise(0, .4, 7000, 2500, .7); seq([2637, 2093, 3136, 1760], .04, (at, f) => tone(at, f, f * .9, .25, .09)); },
+  stomp({ tone, noise }) { tone(0, 120, 30, .5, .6, 'sine'); noise(0, .4, 600, 80, .9); },
+  quack({ tone }) { for (const at of [0, .13]) tone(at, 620, 430, .11, .16, 'sawtooth'); },
+};

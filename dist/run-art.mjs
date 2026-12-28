@@ -193,6 +193,8 @@ const ICONS = {
   satellite: '@-35|~9bc/5 M20 50H80|36a R0 34 32 32 2;R68 34 32 32 2;|-7be/3 M16 34V66M0 50H32M84 34V66M68 50H100|cde R38 34 24 32 4;|~cde/4 M50 34V18|e45 O50 14 6;',
   nut: '9ab M28 10H72L96 50L72 90H28L4 50Z|.cde M32 16H66L56 30H40Z|456 O50 50 20;',
   helmet: 'fff O50 48 42;|36a R20 28 60 42 20;|.8cf O36 40 9 5;|e45 R2 40 10 22 4;R88 40 10 22 4;|cde R28 84 44 13 5;',
+  calendar: 'fff R10 16 80 76 10;|e45 M10 34V26Q10 16 20 16H80Q90 16 90 26V34Z|~cde/7 M30 6V24M70 6V24|-456/7 M26 50H36M46 50H56M66 50H76M26 68H36M46 68H56|.7c4 O71 70 9;',
+  note: '~fd4/9 M38 74V20L82 10V64|fd4 O27 76 14 11;|fd4 O71 66 14 11;|~fd4/9 M38 36L82 26',
 };
 const seg = /([OR*])\s*([-\d.\s]+);/g;
 const expand = d => d.replace(seg, (_, k, v) => {
