@@ -4,13 +4,14 @@ import * as D from '../dist/run-data.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 import { hasIcon } from '../dist/run-art.mjs';
 import { SECRETS, RIVALS } from '../dist/run-lore.mjs';
+import { GOALS } from '../dist/run-goals.mjs';
 import { Run, ELITES } from '../dist/run-sim.mjs';
 const seeded = s => () => ((s = Math.imul(s, 1664525) + 1013904223 | 0) >>> 0) / 4294967296;
 const make = (o = {}) => new Run({ rng: seeded(o.seed || 7), ...o });
 const sane = r => { for (const v of [r.p.x, r.p.y, r.p.hp, r.xp, r.coins, ...Object.values(r.s)]) assert(Number.isFinite(v), 'numbers stay finite'); for (const e of r.enemies) assert(Number.isFinite(e.x + e.y + e.hp), `${e.def.id} stays finite`); };
 
 // Content.
-for (const list of [D.BUTTS, D.WEAPONS, D.PASSIVES, D.DEALS, D.BOOSTS, D.AILMENTS, D.ENEMIES, D.BOSSES, D.STAGES, D.PERMS, D.COMBOS, D.EVENTS, D.GOALS]) { assert.equal(new Set(list.map(x => x.id)).size, list.length, 'ids are unique'); for (const x of list) for (const k in x.mods || {}) assert(D.STATS[k] && k in D.BASE, `${x.id}: ${k} is a real stat`); }
+for (const list of [D.BUTTS, D.WEAPONS, D.PASSIVES, D.DEALS, D.BOOSTS, D.AILMENTS, D.ENEMIES, D.BOSSES, D.STAGES, D.PERMS, D.COMBOS, D.EVENTS, GOALS]) { assert.equal(new Set(list.map(x => x.id)).size, list.length, 'ids are unique'); for (const x of list) for (const k in x.mods || {}) assert(D.STATS[k] && k in D.BASE, `${x.id}: ${k} is a real stat`); }
 for (const w of D.WEAPONS) { assert.equal(w.up.length, 7, `${w.id} has eight levels`); assert(D.byId(D.PASSIVES, w.with), `${w.id} can evolve`); }
 assert.equal(new Set(D.WEAPONS.map(w => w.with)).size, D.WEAPONS.length, 'every evolution needs its own item');
 for (const d of D.DEALS) { const m = D.describe(d.mods); assert(m.some(x => x.good) && m.some(x => !x.good), `${d.id} has a benefit and a catch`); }

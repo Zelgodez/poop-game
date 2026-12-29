@@ -464,47 +464,6 @@ export const EVENTS = [
   { id: 'zen', name: 'Whale Song', icon: 'whale', time: 18, mods: { regen: 3, might: -.15 } },
 ];
 
-// Goals pay out once. test(run, save) is checked when a run ends.
-export const GOALS = [
-  { id: 'five', name: 'Warmed Up', text: 'Survive 5:00', pay: 40, test: r => r.t >= 300 },
-  { id: 'nine', name: 'Holding It In', text: 'Survive 9:00', pay: 80, test: r => r.t >= 540 },
-  { id: 'win', name: 'Dethroned', text: 'Win a run', pay: 150, test: r => r.won },
-  { id: 'twenty', name: 'Cannot Be Flushed', text: 'Survive 20:00 in endless', pay: 250, test: r => r.t >= 1200 },
-  { id: 'kill500', name: 'Pest Control', text: '500 kills in one run', pay: 40, test: r => r.kills >= 500 },
-  { id: 'kill3000', name: 'Mass Evacuation', text: '3,000 kills in one run', pay: 120, test: r => r.kills >= 3000 },
-  { id: 'evolve', name: 'It Evolved', text: 'Evolve a weapon', pay: 60, test: r => r.weapons.some(w => w.evo) },
-  { id: 'evolve4', name: 'Unnatural Selection', text: 'Evolve 4 weapons in one run', pay: 200, test: r => r.weapons.filter(w => w.evo).length >= 4 },
-  { id: 'boss', name: 'Clean Sweep', text: 'Defeat a boss', pay: 40, test: r => r.bossKills >= 1 },
-  { id: 'deals', name: 'Read the Small Print', text: 'Take 5 deals in one run', pay: 80, test: r => r.deals.length >= 5 },
-  { id: 'nodeal', name: 'No Thank You', text: 'Reach 9:00 without a deal', pay: 120, test: r => r.t >= 540 && !r.deals.length },
-  { id: 'combo', name: 'Odd Couple', text: 'Activate a combo', pay: 40, test: r => r.combos.length >= 1 },
-  { id: 'combo3', name: 'Mixologist', text: '3 combos at once', pay: 150, test: r => r.combos.length >= 3 },
-  { id: 'roach', name: 'Roach Coach', text: 'Catch a Golden Roach', pay: 60, test: r => r.goblins >= 1 },
-  { id: 'level30', name: 'Well Read', text: 'Reach level 30', pay: 60, test: r => r.level >= 30 },
-  { id: 'untouched', name: 'Spotless', text: 'Reach 3:00 without a scratch', pay: 100, test: r => r.cleanTime >= 180 },
-  { id: 'stink3', name: 'Acquired Taste', text: 'Win at stink level 3 or higher', pay: 250, test: r => r.won && r.heat >= 3 },
-  { id: 'stink5', name: 'Olfactory Legend', text: 'Win at stink level 5', pay: 500, test: r => r.won && r.heat >= 5 },
-  { id: 'hell', name: 'Burn Notice', text: 'Win in the Bathroom of the Damned', pay: 400, test: r => r.won && r.stage.id === 'hell' },
-  { id: 'thirty', name: 'Half an Hour on the Toilet', text: 'Survive 30:00 in endless', pay: 400, test: r => r.t >= 1800 },
-  { id: 'monster', name: 'The Very End', text: 'Beat the monster that arrives at 30:00', pay: 800, test: r => r.tally.monsters >= 1 },
-  { id: 'monsters4', name: 'Monster Collector', text: 'Beat 4 different 30:00 monsters', pay: 1500, test: (r, save) => (save?.monsters?.length || 0) >= 4 },
-  { id: 'perks', name: 'Overqualified', text: 'Collect 30 endless upgrades in one run', pay: 200, test: r => Object.values(r.perks).reduce((a, b) => a + b, 0) >= 30 },
-  { id: 'overtime', name: 'Paid Overtime', text: 'Get through 3 overtime events in one run', pay: 150, test: r => r.tally.overtime >= 3 },
-  { id: 'web', name: 'Clear Your History', text: 'Win in the World Wide Wipe', pay: 350, test: r => r.won && r.stage.id === 'web' },
-  { id: 'point', name: 'Hot Hand', text: 'Make your point 3 times in one run at the Craps Table', pay: 150, test: r => r.tally.points >= 3 },
-  { id: 'bigone', name: 'What a Relief', text: 'Win at the Craps Table', pay: 300, test: r => r.won && r.stage.id === 'craps' },
-  { id: 'pooponds', name: 'Extreme Savings', text: 'Redeem 20 Pooponds in one run', pay: 120, test: r => r.tally.pooponds >= 20 },
-  { id: 'tour', name: 'World Tour', text: 'Win on 6 different stages', pay: 400, test: (r, s) => Object.keys(s.cleared || {}).length >= 6 },
-  { id: 'secret', name: 'You Saw Nothing', text: 'Defeat a secret boss', pay: 150, test: r => r.tally.secret },
-  { id: 'secrets', name: 'Nosy', text: 'Defeat 6 different secret bosses', pay: 500, test: (r, s) => new Set([...(s.secrets || []), r.tally.secret].filter(Boolean)).size >= 6 },
-  { id: 'rivals', name: 'Couples Therapy', text: 'Defeat a pair of rival bosses', pay: 150, test: r => r.tally.rivals >= 1 },
-  { id: 'jobs', name: 'Odd Jobs', text: 'Finish 4 side jobs in one run', pay: 100, test: r => r.tally.jobs >= 4 },
-  { id: 'super', name: 'Main Character', text: 'Use your super 8 times in one run', pay: 80, test: r => r.tally.supers >= 8 },
-  { id: 'props', name: 'Do Not Touch', text: 'Set off 10 stage objects in one run', pay: 80, test: r => r.tally.props >= 10 },
-  { id: 'rush', name: 'Meet the Family', text: 'Win a boss rush', pay: 300, test: r => r.won && r.mode === 'rush' },
-  { id: 'daily', name: 'Daily Movement', text: 'Survive 5:00 in a daily run', pay: 100, test: r => r.mode === 'daily' && r.t >= 300 },
-];
-
 // Permanent upgrades bought with coins between runs.
 export const PERMS = [
   { id: 'might', name: 'Glute Day', icon: 'foe:dumbbell', max: 5, cost: 60, mods: { might: .06 } },

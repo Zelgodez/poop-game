@@ -35,7 +35,7 @@ export const POOPONDS = [
 ].map(d => ({ icon: 'poopond', ...d }));
 /** One old one in twelve; the rest are evenly likely. */
 const deal = r => r.rng() < 1 / 12 ? POOPONDS.at(-1) : POOPONDS[Math.floor(r.rng() * (POOPONDS.length - 1))];
-export function redeem(r, d) { r.tally.pooponds++; if (d.now) d.now(r); else r.addEffect(d, false); say(r, `${d.name}: ${d.text}`, d.id === 'old' ? 'sevenout' : 'scan'); }
+export function redeem(r, d) { r.tally.pooponds++; if (d.now) { r.src = 'boost'; d.now(r); r.src = null; } else r.addEffect(d, false); say(r, `${d.name}: ${d.text}`, d.id === 'old' ? 'sevenout' : 'scan'); }
 
 const RULES = {
   dice(r) {
