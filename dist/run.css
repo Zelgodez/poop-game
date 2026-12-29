@@ -122,3 +122,4 @@ ic-n{display:inline-block;width:1.35em;height:1.35em;background:center/contain n
 #run.calm *,#run.calm *:before,#run.calm *:after{animation:none!important;transition:none!important}#run.noflash .ri-strip,#run.noflash .ri-mid canvas,#run.noflash #rsBanner.kick,#run.noflash #rsBurst *{animation:none!important}
 @media(max-width:699px){#run.big .rs-tabs,#run.big .rs-top{flex-wrap:wrap}#run.big .rs-tabs button{flex:1 0 auto;min-height:36px}#run.big .rs-foot small{display:none}#run.big .rs-hero{flex-direction:column;text-align:left}#run.big .rs-top h2{flex-basis:100%}#run.big .rs-coins{flex:1}}
 #run{scrollbar-color:#527191 #0000;scrollbar-width:thin}
+.rs-ware{display:flex;align-items:center;gap:16px}.rs-ware>i{font-size:64px;font-style:normal}#run .rs-ware canvas{width:120px;height:120px;flex:none}
