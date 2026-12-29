@@ -9,7 +9,7 @@ export function sfx(sound, name, force = 1) {
   SCORES[name]({ tone, noise, pop, toot }); return true;
 }
 // Loud ones are turned down so they sit with the rest.
-const TRIM = { fatass: .65, classic: .78, chili: .8, skunky: .75, galaxy: .78, bell: .6, stomp: .7, rivals: .85, shark: .85, cannon: .85, gumball: 1.5, vat: 1.4, beachball: 1.3, quack: 1.5, gold: 1.2, roulette: .45, board: .7, carts: 1.7 };
+const TRIM = { monster: .75, rage: .65, monsterdown: .75, omen: .85, fatass: .65, classic: .78, chili: .8, skunky: .75, galaxy: .78, bell: .6, stomp: .7, rivals: .85, shark: .85, cannon: .85, gumball: 1.5, vat: 1.4, beachball: 1.3, quack: 1.5, gold: 1.2, roulette: .45, board: .7, carts: 1.7 };
 const seq = (list, gap, fn) => list.forEach((f, i) => fn(i * gap, f, i));
 export const SCORES = {
   // Supers, one per butt.
@@ -64,6 +64,15 @@ export const SCORES = {
   open({ tone, noise }) { seq([392, 523, 659, 784, 1047], .11, (at, f) => { tone(at, f, f, .4, .13, 'sawtooth'); tone(at, f * 1.5, f * 1.5, .4, .07); }); noise(.45, .8, 5000, 9000, .25); },
   secret({ tone, noise }) { // Three knocks, a creak, then the secret theme.
     for (const at of [0, .22, .44]) { noise(at, .07, 500, 160, 1.1); tone(at, 160, 70, .1, .4, 'sine'); } tone(.75, 240, 520, .5, .08, 'sawtooth'); tone(1.25, 98, 98, 2.3, .18, 'sawtooth'); seq([[1.3, 392, .4], [1.7, 587, .3], [2, 554, .18], [2.2, 466, .3], [2.5, 440, .22], [2.72, 392, 1.1]], 1, (_, [at, f, l]) => { tone(at, f, f, l, .2, 'triangle'); tone(at, f * 2, f * 2, l, .07, 'sine'); }); noise(1.25, .9, 900, 90, 1); },
+  // Overtime: a shift bell, then something large getting out of bed.
+  overtime({ tone, noise }) { seq([523, 659, 523, 784], .15, (at, f) => { tone(at, f, f, .3, .16, 'triangle'); tone(at, f * 2, f * 2, .16, .05, 'sine'); }); tone(.6, 196, 196, .9, .14, 'sawtooth'); tone(.6, 233, 233, .9, .1, 'sawtooth'); noise(.6, .5, 3000, 6000, .12); },
+  cry({ tone, noise }) { tone(0, 420, 760, .16, .14, 'sawtooth'); tone(.13, 760, 470, .4, .16, 'sawtooth'); tone(.13, 1140, 700, .4, .06, 'triangle'); noise(.02, .45, 1500, 900, .1); },
+  omen({ tone, noise }) { seq([0, .75, 1.5], 1, (_, at) => { tone(at, 92, 34, .5, .5, 'sine'); noise(at, .4, 300, 70, .5, 1); }); tone(1.7, 65, 98, 1.5, .16, 'sawtooth'); tone(1.7, 69, 104, 1.5, .12, 'sawtooth'); },
+  monster({ tone, noise, toot }) { // Three footsteps, one enormous belly rumble, then its own theme.
+    seq([0, .5, 1], 1, (_, at) => { tone(at, 110, 30, .45, .5, 'sine'); noise(at, .35, 420, 70, .6, 1); }); toot(1.35, 48, 70, 1.3, .5); noise(1.35, 1.5, 200, 700, .4, 1);
+    seq([[2.7, 131, .22], [2.95, 131, .22], [3.2, 196, .5], [3.75, 208, .3], [4.1, 196, .3], [4.45, 156, .9]], 1, (_, [at, f, l]) => { tone(at, f, f, l, .2, 'sawtooth'); tone(at, f * 1.5, f * 1.5, l, .09, 'sawtooth'); tone(at, f / 2, f / 2, l, .2, 'triangle'); }); },
+  rage({ tone, noise, toot }) { toot(0, 90, 42, .9, .5); noise(0, .9, 900, 120, .5, 1); tone(.1, 220, 60, .8, .2, 'sawtooth'); tone(.1, 233, 63, .8, .16, 'sawtooth'); },
+  monsterdown({ tone, noise, toot }) { toot(0, 80, 30, 1.4, .5); seq([0, .25, .45, .6, .75, .9, 1.1], 1, (_, at) => noise(at, .25, 900, 80, .45, 1)); tone(1.1, 90, 28, 1, .5, 'sine'); seq([[1.6, 392], [1.78, 523], [1.96, 659], [2.14, 784], [2.44, 659], [2.62, 784], [2.8, 1047]], 1, (i, [at, f]) => { const l = i === 6 ? 1.1 : .24; tone(at, f, f, l, .14, 'sawtooth'); tone(at, f / 2, f / 2, l, .12, 'square'); tone(at, f * .75, f * .75, l, .07, 'triangle'); }); },
   secretdown({ tone, noise }) { seq([523, 659, 784, 1047, 784, 1047, 1319, 1568], .11, (at, f) => { tone(at, f, f, .35, .12, 'sawtooth'); tone(at, f / 2, f / 2, .35, .1, 'square'); }); noise(.75, 1.2, 4000, 9000, .4); },
   rivals({ tone, noise }) { seq([[0, 294], [.18, 440], [.36, 294], [.54, 415], [.9, 220], [1.08, 330], [1.26, 220], [1.44, 311]], 1, (_, [at, f]) => tone(at, f, f, .17, .17, at < .8 ? 'square' : 'sawtooth')); for (const at of [1.75, 1.95]) { noise(at, .1, 2600, 800, 1); tone(at, 180, 60, .2, .4, 'sine'); } for (const k of [1, 1.06, 1.5]) tone(2.15, 233 * k, 220 * k, 1, .13, 'sawtooth'); },
   job({ tone }) { seq([784, 988, 784], .1, (at, f) => tone(at, f, f, .14, .14, 'sine')); },

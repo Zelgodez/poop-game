@@ -4,7 +4,8 @@
 const TAU = Math.PI * 2;
 // Characters with `words: true` in the data get a second sprite for facing left, so nothing reads backwards.
 let mirrored = false;
-const tools = ({ INK, oval, ink, circle, box, stroke, poly }) => {
+export const facing = art => Object.fromEntries(Object.entries(art).map(([id, draw]) => [id, (c, f, turn, flip) => { mirrored = !!flip; draw(c, f); mirrored = false; }]));
+export const tools = ({ INK, oval, ink, circle, box, stroke, poly }) => {
   const sh = (c, d, fill, w = 4) => { const p = new Path2D(d); c.strokeStyle = INK; c.lineWidth = w * 2; c.stroke(p); if (fill) { c.fillStyle = fill; c.fill(p); } };
   const li = (c, color, w, d) => { c.strokeStyle = color; c.lineWidth = w; c.stroke(new Path2D(d)); };
   const at = (c, x, y, k, fn, rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k); fn(); c.restore(); };
@@ -84,7 +85,7 @@ export const moreFoes2 = kit => {
     checkout(c, f) { sh(c, 'M-64 60V14H64V60Z', '#5b6b7a'); box(c, -58, 4, 116, 16, 5); ink(c, '#2b3442'); li(c, '#ff4d60', 5, 'M-44 12H4'); box(c, 18, -8, 44, 14, 3); ink(c, '#aab7c4', 3); sh(c, 'M24 -8L20 -40Q30 -46 34 -38Q40 -48 46 -38Q54 -44 58 -36L56 -8Z', '#f6ead0', 3); poo(c, 40, -20, .42); li(c, INK, 13, 'M-54 6V-66'); li(c, '#aab7c4', 6, 'M-54 6V-66'); circle(c, -54, -70, 11); ink(c, '#ff3b4a'); for (const s of [-1, 1]) stroke(c, '#ff8a94', 4, [-54 + s * 17, -76], [-54 + s * 25, -82]); box(c, -44, -58, 60, 58, 8); ink(c, f, 5); box(c, -37, -51, 46, 40, 4); ink(c, '#12324a', 3); for (const s of [-1, 1]) { box(c, -14 + s * 11 - 6, -40, 12, 11, 2); c.fillStyle = '#7dff9a'; c.fill(); stroke(c, '#7dff9a', 4, [-14 + s * 18, -47], [-14 + s * 5, -42]); } li(c, '#7dff9a', 4, 'M-26 -18L-20 -23L-14 -18L-8 -23L-2 -18'); sh(c, 'M-34 30H-10V64Q-14 58 -18 64Q-22 70 -26 64Q-30 58 -34 64Z', '#fffdf4', 3); for (let i = 0; i < 4; i++) li(c, '#9aa7b5', 2.5, `M-30 ${37 + i * 6}H-14`); box(c, 8, 28, 44, 22, 4); ink(c, '#12324a', 3); for (let i = 0; i < 8; i++) { box(c, 13 + i % 4 * 9, 33 + (i > 3) * 8, 6, 5, 1); c.fillStyle = '#d9e6f0'; c.fill(); } },
     rotisserie(c, f) { li(c, INK, 13, 'M-76 6H76'); li(c, '#c3ccd4', 6, 'M-76 6H76'); for (const x of [-26, 4, 32]) sh(c, `M${x - 14} 70Q${x - 18} 50 ${x - 4} 42Q${x - 4} 54 ${x + 4} 50Q${x + 16} 58 ${x + 10} 70Z`, '#ff8a2a', 3); sh(c, 'M-50 10Q-50 -38 0 -42Q50 -38 50 10Q46 48 0 50Q-46 48 -50 10Z', f, 5); for (const s of [-1, 1]) { sh(c, `M${s * 22} 32Q${s * 34} 12 ${s * 50} 22Q${s * 58} 36 ${s * 40} 46Q${s * 26} 50 ${s * 22} 32Z`, '#b5641f'); li(c, INK, 13, `M${s * 47} 40L${s * 58} 54`); li(c, '#fff3d8', 7, `M${s * 47} 40L${s * 58} 54`); sh(c, `M${s * 44} -16Q${s * 66} -22 ${s * 62} 4Q${s * 56} 12 ${s * 46} 6Z`, '#b5641f'); } oval(c, -20, -24, 14, 8, '#ffd9a0aa', -.5); li(c, '#8f4a14', 4, 'M-14 -34L-6 -28M6 -36L14 -30M22 -26L30 -20'); for (const s of [-1, 1]) { oval(c, s * 16, -6, 11, 12, '#fff3b0'); oval(c, s * 16 + 1, -4, 5, 7, '#d8322f'); stroke(c, INK, 5, [s * 30, -24], [s * 6, -14]); } sh(c, 'M-9 6H9L0 20Z', '#ffd24a', 3); li(c, INK, 5, 'M-14 30Q0 24 14 30'); },
   };
-  return Object.fromEntries(Object.entries(art).map(([id, draw]) => [id, (c, f, turn, flip) => { mirrored = !!flip; draw(c, f); mirrored = false; }]));
+  return facing(art);
 };
 
 // ---- Outfits won from them, and the floaty everybody has to wear at the pool. ----------------------

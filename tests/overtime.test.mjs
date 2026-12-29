@@ -1,0 +1,64 @@
+// After the win: endless upgrades, an event every three minutes, and the monster at 30:00.
+import assert from 'node:assert/strict';
+import * as D from '../dist/run-data.mjs';
+import * as L from '../dist/run-lore.mjs';
+import { Run } from '../dist/run-sim.mjs';
+import { PERKS, OVERTIME, MONSTERS, MONSTER_AT, BIG, FANCY, perkOptions, openOvertime, startEvent, skipToMonster, summon, monsterAct } from '../dist/run-monsters.mjs';
+import { hasIcon } from '../dist/run-art.mjs';
+import { SCORES } from '../dist/run-sounds.mjs';
+import { readFileSync } from 'node:fs';
+const seeded = s => () => ((s = Math.imul(s, 1664525) + 1013904223 | 0) >>> 0) / 4294967296;
+const still = { x: 0, y: 0 }, art = readFileSync(new URL('../dist/run-cast3.mjs', import.meta.url), 'utf8');
+const make = (o = {}) => new Run({ rng: seeded(o.seed || 5), ...o });
+const late = (o = {}) => { const r = make(o); skipToMonster(r); return r; };
+/** Run on for a while without dying; collects the names of everything that happened. */
+const step = (r, sec, inp = () => still, each) => { const seen = {}; for (let i = 0; i < sec * 60; i++) { r.p.hp = r.s.hp; r.queue = r.queue.filter(q => q !== 'level'); if (r.pending) r.close(); r.update(1 / 60, inp(r)); each?.(r); for (const e of r.events) (seen[e.e] ||= []).push(e); r.events.length = 0; } return seen; };
+
+// Everything has a name, a drawing and a sound.
+for (const p of [...PERKS, ...OVERTIME]) assert(hasIcon(p.icon) && p.name, p.id);
+for (const k of ['overtime', 'omen', 'monster', 'rage', 'monsterdown']) assert(SCORES[k], k);
+assert.equal(MONSTERS.length, D.STAGES.length); for (const s of D.STAGES) assert.equal(MONSTERS.filter(m => m.stage === s.id).length, 1, `${s.id} has one monster`);
+for (const m of MONSTERS) { assert(art.includes(`    ${m.id}(c, f)`), `${m.id} is drawn`); assert(m.quote && m.bio.length > 40 && m.lines.length === 3, m.id); assert(D.byId(D.AILMENTS, m.ail), m.ail); assert.equal(m.moves.length, 3); const o = L.OUTFITS.filter(o => o.boss === m.id); assert.equal(o.length, 1, `${m.id} leaves an outfit`); assert(art.includes(`    ${o[0].id}(c)`) || art.includes(` ${o[0].id}(c)`), o[0].id); if (m.rain.startsWith('foe:')) assert(D.byId(D.ENEMIES, m.rain.slice(4)), m.rain); else assert(hasIcon(m.rain), m.rain); }
+
+// The eight older stages each have at least four enemies seen nowhere else.
+for (const s of D.STAGES) { const plain = ['lab', 'office', 'locker', 'porta', 'diner', 'sewer', 'haunted', 'space'].includes(s.id), own = s.foes.filter(id => D.STAGES.every(q => q === s || !q.foes.includes(id))); assert(own.length >= (plain ? 4 : 1), `${s.id}: ${own.length} of its own`); }
+// Bosses differ in toughness and in how hard they hit.
+{ const r = make(), hp = id => { const e = r.spawn(D.byId(D.BOSSES, id), 500, 0, { boss: D.BOSS_SLOTS[1] }); return [e.max, e.dmg]; }, [slow, a] = hp('bigone'), [quick, b] = hp('ladyluck'); assert(slow > quick * 2 && b > a, 'The Big One is a wall, Lady Bad Luck is quick to fall'); }
+
+// A full build gets three small upgrades instead of an empty screen, and they really add up.
+{ const r = late(), o = r.levelOptions(); assert.equal(o.filter(x => x.kind === 'over').length, 3); assert.equal(new Set(o.map(x => x.id)).size, o.length); r.p.hp = 5; assert(r.levelOptions().some(x => x.kind === 'heal'), 'a snack when hurt');
+  const might = r.might, hp = r.s.hp; r.apply({ kind: 'over', id: 'omight' }); r.apply({ kind: 'over', id: 'ohp' }); assert(r.might > might && r.s.hp > hp);
+  for (const p of PERKS) r.perks[p.id] = p.max; assert.equal(perkOptions(r, 9).length, 0); r.perks = { oamount: 2 }; for (let i = 0; i < 300; i++) assert(!perkOptions(r, 3).some(x => x.id === 'oamount'), 'limits hold');
+  const c = late(); c.passives.forEach(p => { p.level = 5; }); const got = c.openChest(3); assert(got.length >= 1 && got.every(x => x.kind === 'over' || x.kind === 'evo'), 'presents give them too'); }
+
+// Every overtime event starts, does its thing, stops cleanly and leaves a present.
+for (const d of OVERTIME) for (const stage of ['lab', 'space']) { const r = make({ stage, seed: 9 }); r.won = true; r.t = 760; r.bossIndex = 4; r.weapons = []; r.continueEndless(); assert.equal(r.ot.at, 900); r.t = 901; if (d.ok && !d.ok(r)) continue; r.nextBoss = r.t + 500; r.ot.at = 1e9; startEvent(r, d);
+  const before = r.enemies.length, seen = step(r, d.time - 1); assert(r.ot.def === d || seen.over, d.id); if (d.id === 'fancy') assert(r.enemies.some(e => e.elite === FANCY)); if (d.id === 'double') assert(r.enemies.filter(e => e.boss && !e.mini).length >= 2 && before >= 2); if (d.id === 'invasion') assert(r.guests.length > 5); if (d.id === 'reunion') assert(r.enemies.some(e => e.mini)); if (d.id === 'dark') assert(r.blackout); if (d.id === 'wax') assert(r.waxed);
+  const end = step(r, 1.5); assert(end.overdone && r.tally.overtime === 1, `${d.id} ends`); assert(!r.fancy && !r.guests && !r.blackout && !r.waxed && !r.ot.def, `${d.id} cleans up`); }
+// They come on their own at 15:00, 18:00 and so on, each one different.
+{ const r = make({ seed: 3 }); r.won = true; r.t = 760; r.bossIndex = 4; r.continueEndless(); const got = []; for (let m = 0; m < 5; m++) { r.t = 899 + m * 180; r.enemies.length = 0; const s = step(r, 2); if (r.ot.def || s.over) got.push(s.over[0].def.id); r.ot.left = .01; step(r, .5); } assert.equal(got.length, 5); assert.equal(new Set(got).size, 5, 'no repeats'); }
+
+// The monster: warned about, clears the room, three phases, dies, pays out, then the run goes on.
+for (const m of MONSTERS) {
+  const r = late({ stage: m.stage }); r.ot.next = r.t + 31; const calm = step(r, 32); assert(calm.omen, 'the ground shakes first'); const e = r.monster; assert(e && e.def === m && r.enemies.filter(q => !q.dead && q.boss).length === 1, m.id); assert(calm.boss?.at(-1).monster);
+  const w = r.weapons; r.weapons = []; const sizes = new Set();
+  for (let phase = 1; phase <= 3; phase++) { assert.equal(e.phase, phase, `${m.id} phase ${phase}`); const kinds = new Set(); step(r, 24, () => ({ x: Math.cos(r.t * .7), y: Math.sin(r.t * .7) }), () => { for (const q of r.ents) kinds.add(q.kind); assert(r.foeShots.length < 260, `${m.id} shots`); });
+    for (const mv of m.moves[phase - 1]) if (['beam', 'flood', 'quake'].includes(mv)) assert(kinds.has(mv === 'quake' ? 'shock' : mv), `${m.id} ${phase} ${mv}`); sizes.add(kinds.size);
+    if (phase < 3) { assert.equal(r.hurt(e, e.max * 4, {}), undefined); r.update(1 / 60, still); assert(e.shield > r.t && e.hp >= e.max * .32, 'one phase at a time'); const hp = e.hp; r.hurt(e, 1e9, {}); assert.equal(e.hp, hp, 'cannot be hurt while changing'); step(r, 2); } }
+  r.weapons = w; const coins = r.coins, view = r.viewR; e.shield = 0; r.hurt(e, 1e12, {}); assert(e.dead && !r.monster && r.tally.monsters === 1 && r.coins >= coins + 250 && r.viewR < view); let asked = false; for (let i = 0; i < 240 && !asked; i++) { r.queue = r.queue.filter(q => q === 'legend'); r.p.hp = r.s.hp; r.update(1 / 60, still); asked = r.pending?.type === 'legend'; } assert(asked, 'a proper ending'); assert(L.ending(r).length > 20); assert.equal(L.titleFor(r), 'Living Legend of the Lavatory'); r.close(); step(r, 3); assert(r.ot.next > r.t + 800, 'the next one takes a while'); }
+// Later monsters can be anybody's.
+{ const r = late(); r.t = 3000; const got = new Set(); for (let i = 0; i < 40; i++) { got.add(summon(r).def.id); r.enemies.length = 0; } assert(got.size > 8); }
+// Every big move can be survived by doing the right thing, and hurts when ignored.
+{ const arena = (move, phase, inp) => { const r = late(); r.weapons = []; r.spawnClock = -1e9; const e = summon(r); e.phase = phase; e.x = 300; e.y = 0; r.p.x = r.p.y = 0; r.s.dodge = 0; e.clock = 1e9; BIG[move](r, e); let hits = 0; for (let i = 0; i < 60 * 9; i++) { r.spawnClock = -1e9; r.p.hp = r.s.hp; r.pending = null; r.queue = []; r.enemies = r.enemies.filter(q => q === e); e.speed = 0; const hp = r.p.hp; r.effects = []; r.p.hurt = Math.min(r.p.hurt, .05); r.update(1 / 60, inp(r, e)); if (r.p.hp < hp - 2) hits++; } return hits; };
+  { const r = late(), e = summon(r); r.hurt(e, e.max * .5, { plain: true }); assert(e.hp > e.max * .9 && e.hp < e.max * .99, 'cannot be flushed in one go'); }
+  const go = (r, x, y) => { const d = Math.hypot(x - r.p.x, y - r.p.y); return d < 6 ? still : { x: (x - r.p.x) / d, y: (y - r.p.y) / d }; };
+  assert(arena('flood', 3, () => still) > 0); assert.equal(arena('flood', 3, r => { const f = r.ents.find(q => q.kind === 'flood'); if (!f) return still; const s = [...f.safe].sort((a, b) => Math.hypot(a.x - r.p.x, a.y - r.p.y) - Math.hypot(b.x - r.p.x, b.y - r.p.y))[0]; return go(r, s.x, s.y); }), 0, 'the green spots are safe and close enough');
+  assert(arena('beam', 3, () => still) > 0, 'beams sweep over anybody who stands there'); }
+// The Big Baby: diapers land, leave stinking patches, and some get up. A walking one bursts into a patch too.
+{ const r = late({ stage: 'candy' }), quiet = () => { r.weapons = []; r.spawnClock = -1e9; r.enemies.length = 0; }; quiet(); r.p.x = r.p.y = 0; const e = r.spawn(D.byId(D.BOSSES, 'baby'), 260, 0, { boss: D.BOSS_SLOTS[0] }); r.bossAct(e, 0, 'diapers'); assert.equal(r.zones.filter(z => z.fuse && z.look === 'foe:dirtydiaper').length, 7);
+  const seen = step(r, 2.6, () => still, q => { q.spawnClock = -1e9; e.clock = 9; }); assert(r.zones.filter(z => z.stink).length >= 5); assert(r.enemies.filter(q => q.def.id === 'dirtydiaper').length >= 1 || seen.kill); assert(r.has('smelly') || seen.ail, 'the patches stink');
+  r.bossAct(e, 0, 'tantrum'); const cry = step(r, 3, () => still, q => { q.spawnClock = -1e9; }); assert(cry.cry.length === 4); }
+// Testing shortcut: such a run is marked, so nothing from it is kept.
+assert(late().test && !make().test); { const r = make({ mode: 'rush' }); r.won = true; r.continueEndless(); assert.equal(r.ot.next, Infinity, 'boss rush has no monster'); }
+assert(MONSTER_AT === 1800 && openOvertime && monsterAct);
+console.log(`Overtime checks passed: ${PERKS.length} endless upgrades, ${OVERTIME.length} events, ${MONSTERS.length} monsters in three phases.`);

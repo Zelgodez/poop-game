@@ -3,9 +3,10 @@
 // run-extras.mjs draws each kind.
 import { BOSS_SLOTS, BOSSES, BOOSTS, SUPER_LEVEL, byId } from './run-data.mjs';
 import { SECRETS, RIVALS, PROPS, JOBS } from './run-lore.mjs';
+import { stepBig } from './run-monsters.mjs';
 const TAU = Math.PI * 2;
 export const RUSH_LENGTH = 10;
-export const newTally = () => ({ props: 0, food: 0, kinds: {}, dash: 0, cleanDash: 0, still: 0, lastHit: 0, jobs: 0, secret: '', supers: 0, ails: 0, hits: 0, lava: 0, airlock: 0, points: 0, pooponds: 0, water: 0, lag: 0, rivals: 0 });
+export const newTally = () => ({ props: 0, food: 0, kinds: {}, dash: 0, cleanDash: 0, still: 0, lastHit: 0, jobs: 0, secret: '', supers: 0, ails: 0, hits: 0, lava: 0, airlock: 0, points: 0, pooponds: 0, water: 0, lag: 0, monsters: 0, overtime: 0, rivals: 0 });
 /** Enemy toughness at this point of the run. Supers and objects keep pace with it. */
 const tough = r => { const m = r.t / 60; return 1 + m * .2 + m * m * .045; };
 const unit = r => 18 * r.might * tough(r);
@@ -67,6 +68,7 @@ function stepEnts(r, dt) {
   const p = r.p;
   for (const e of r.ents) {
     e.age += dt; e.life -= dt; if (e.wait > 0) { e.wait -= dt; continue; }
+    if (e.kind === 'beam' || e.kind === 'shock' || e.kind === 'flood') { stepBig(r, e, dt); continue; }
     if (e.kind === 'log') { const back = e.age > 1.15; if (back && !e.back) { e.back = true; e.hit.clear(); } const k = back ? -1 : 1; e.vx += (e.dx * 560 * k - e.vx) * Math.min(1, dt * 7); e.vy += (e.dy * 560 * k - e.vy) * Math.min(1, dt * 7); touch(r, e, e.x, e.y, 62, e.dmg, { k: 520 }); for (const s of [-1, 1]) touch(r, e, e.x - e.dy * 72 * s, e.y + e.dx * 72 * s, 50, e.dmg, { k: 520 }); }
     if (['undead', 'bee'].includes(e.kind)) { const f = r.closest(e.x, e.y, 1, 420)[0], tx = f ? f.x : p.x + Math.cos(e.seed + r.t) * 80, ty = f ? f.y : p.y + Math.sin(e.seed + r.t) * 80, d = Math.hypot(tx - e.x, ty - e.y) || 1, k = Math.min(1, dt * (e.fly ? 5 : 9)); e.vx += ((tx - e.x) / d * e.v - e.vx) * k; e.vy += ((ty - e.y) / d * e.v - e.vy) * k; if (f && d < f.r + e.r && !e.fly) { e.vx *= .2; e.vy *= .2; } touch(r, e, e.x, e.y, e.r, e.dmg, { k: 40 }, e.gap); }
     if (e.kind === 'guard' || e.kind === 'cow') touch(r, e, e.x, e.y, e.r, e.dmg, { k: e.k });
@@ -187,5 +189,5 @@ export function stepRush(r) {
 export function stepPowers(r, dt, inp) {
   if (r.plans.length) { const due = r.plans.filter(q => q.at <= r.t); if (due.length) { r.plans = r.plans.filter(q => q.at > r.t); for (const q of due) q.fn(); } }
   stepSuper(r, dt, inp); stepEnts(r, dt); stepProps(r, dt); r.tally.still = r.p.calm;
-  if (!r.rush) { stepJob(r, dt); stepSecret(r); stepFeud(r); }
+  if (!r.rush) { stepJob(r, dt); if (!r.monster && !r.ot?.omen) stepSecret(r); stepFeud(r); }
 }

@@ -106,10 +106,54 @@ export const OUTFITS = [
   { id: 'spinner', name: 'Buffering Halo', slot: 'hat', boss: 'loading' }, { id: 'trollhair', name: 'Troll Hair', slot: 'hat', boss: 'troll' },
   { id: 'errorbox', name: 'Error Message', slot: 'wear', boss: 'bluescreen' }, { id: 'mosaic', name: 'Pixelated', slot: 'wear', boss: 'deadpixel' },
   { id: 'incognito', name: 'Private Browsing', slot: 'wear', boss: 'history' },
+  { id: 'bonnet', name: 'Baby Bonnet', slot: 'hat', boss: 'baby' },
+  // From the monsters at 30:00.
+  { id: 'germcrown', name: 'Germ Crown', slot: 'hat', boss: 'superbug' },  { id: 'powertie', name: 'Power Tie', slot: 'wear', boss: 'board' },
+  { id: 'champbelt', name: 'Championship Belt', slot: 'wear', boss: 'gains' },  { id: 'stallhat', name: 'Occupied Hat', slot: 'hat', boss: 'portatitan' },
+  { id: 'burgerhat', name: 'Burger Hat', slot: 'hat', boss: 'buffet' },  { id: 'saletag', name: 'Final Reduction', slot: 'wear', boss: 'blackfriday' },
+  { id: 'valvehat', name: 'Main Valve', slot: 'hat', boss: 'mainline' },  { id: 'finhat', name: 'Shark Fin', slot: 'hat', boss: 'browntide' },
+  { id: 'kaijuhat', name: 'Tiny Quackzilla', slot: 'hat', boss: 'quackzilla' },  { id: 'tusks', name: 'Ice Tusks', slot: 'wear', boss: 'dumpmoth' },
+  { id: 'reaperhood', name: 'Grim Hood', slot: 'hat', boss: 'grimwiper' },  { id: 'gummycrown', name: 'Gummy Crown', slot: 'hat', boss: 'sugarcrash' },
+  { id: 'monocle', name: 'Monocle and Mustache', slot: 'wear', boss: 'highroller' },  { id: 'planetring', name: 'Rings of Uranus', slot: 'wear', boss: 'uranus' },
+  { id: 'raincloud', name: 'Personal Cloud', slot: 'hat', boss: 'thecloud' },  { id: 'threeflames', name: 'Three Flames', slot: 'hat', boss: 'numberthree' },
 ];
 
 // Guide entries for everyone else.
 export const BIOS = {
+  dirtydiaper: 'Full since breakfast. Folded shut with one weak bit of tape, and the tape is giving up.',
+  baby: 'Three hundred pounds, eleven months old, and overdue for a change. The babysitter lasted four minutes. Throws whatever is closest, and what is closest is never good.',
+  beaker: 'Contents unknown. Label says “probably fine”. Has been boiling since Tuesday.',
+  labcoat: 'The scientist left years ago. The coat finished the experiment.',
+  syringe: 'Your appointment is now. It has been now for the last nine blocks.',
+  culture: 'Somebody swabbed the door handle and it started a civilisation.',
+  memo: 'As per its previous note, it would really appreciate it if you stopped existing.',
+  stapler: 'Borrowed in 2009 and never returned. It remembers who.',
+  necktie: 'Business on the front, chokehold on the back.',
+  chair: 'One wheel is broken. Guess which direction it goes.',
+  dodgeball: 'Rule one was dodge. There is no rule two.',
+  jumprope: 'Counts out loud. Has never let anyone reach a hundred.',
+  shaker: 'Forgotten in a gym bag in July. The lid is the only thing holding it back.',
+  kettle: 'Never been put back on the rack. Has some feelings about that.',
+  glowstick: 'Cracked at the opening act and still going on Monday morning.',
+  tentling: 'Nobody pegged it down, so now it travels.',
+  speaker: 'Only plays the bass. Only the bass.',
+  stall: 'Somebody is still in there. They have stopped knocking.',
+  pancake: 'Flipped too high, landed on the floor, got up again.',
+  ketchup: 'Shake well before use. It has been shaken for eleven years.',
+  meatball: 'On top of spaghetti, then off the table, then after you.',
+  milkshake: 'It brings all the flies to the yard.',
+  floater: 'You have flushed four times. It waved.',
+  wipe: 'The packet said flushable. The packet lied.',
+  shroom: 'Grows wherever it is damp and nobody is looking. So, everywhere.',
+  manhole: 'Popped out one rainy night and decided the street was better.',
+  bat: 'Lives above the third stall. Sleeps upside down, like the paper roll you hung.',
+  waxman: 'Smells of lavender and says terrible things about your posture.',
+  skully: 'Read on the toilet for so long that he forgot to get up. That was in 1911.',
+  badmirror: 'Shows you what you look like from behind. Nobody is ready.',
+  diaper: 'Astronauts wear them for launch. Nobody wrote a plan for afterwards.',
+  raygun: 'Set to stun. The dial broke off a while ago.',
+  oldsat: 'Was sent up to take pictures of Earth. Now mostly takes pictures of you.',
+  moonrock: 'Brought back as a souvenir. It wants to go home, through you.',
   janitor: 'Thirty-one years on nights. Has never once found the floor the way he left it. Keeps a list, and you are on it twice.',
   inspector: 'Closed four hundred restaurants, two hospitals and his own wedding. Carries a clipboard with nothing on it but the word "No".',
   plumber: 'Lost his license after flooding a museum. Swears the pipes talk to him, and that they started it.',
@@ -172,6 +216,8 @@ const BY_AI = {
 };
 /** What finished the run off, in one line. */
 export function ending(r) {
+  if (r.legend) return pick([`${r.legend.name} is gone. The bathroom is silent. You did that.`, `They will name a stall after you. ${r.legend.name} will not be attending.`], r);
+  if (r.won && r.killer?.monster) return pick([`${r.killer.name} got the last word: "${r.killer.quote}"`, `You made it all the way to ${r.killer.name}. It did not even look down.`, `${r.killer.name} is still standing there. So close.`], r);
   if (r.won) return pick(['Nobody will use this bathroom again. You did it.', 'You left it worse than you found it. Perfect.', 'The plumbing will tell stories about you.'], r);
   if (!r.over) return 'Walked out with your head high and your pants low.';
   const k = r.killer; if (!k) return 'Cause unknown. Nobody wants to look.';
@@ -180,6 +226,7 @@ export function ending(r) {
   return pick(BY_AI[k.ai] || ['Defeated by %s. Tell no one.'], r).replace('%s', /[^s]s$/.test(k.name) ? 'some ' + k.name : /^[AEIOU]/.test(k.name) ? 'an ' + k.name : 'a ' + k.name).replace(/^./, c => c.toUpperCase());
 }
 const TITLES = [
+  ['Living Legend of the Lavatory', r => r.tally.monsters], ['Half-Hour Hero', r => r.t >= 1800],
   ['Speedrunner, Wrong Direction', r => !r.won && r.t < 45], ['Professional Snoop', r => r.tally.secret], ['Untouchable Cheeks', r => r.won && r.tally.hits < 40],
   ['Employee of the Month', r => r.tally.jobs >= 4], ['Throne Potato', r => r.t > 150 && r.p.walkedAll < r.t * 45], ['Gas Giant', r => r.tally.dash > r.t / 3.6 && r.t > 60], ['Did Not Read the Terms', r => r.deals.length >= 5],
   ['Ate Off the Floor', r => r.tally.food >= 120], ['Drama Queen', r => r.tally.supers >= 12], ['Vandal', r => r.tally.props >= 10], ['Public Health Hazard', r => r.kills >= 8000], ['Filthy Rich', r => r.coins >= 700],

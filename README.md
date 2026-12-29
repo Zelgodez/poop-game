@@ -14,17 +14,18 @@ Serve `dist/` with an HTTP static server. No build step, package install, accoun
 ## Butt Survivors
 The main game mode is a roguelike horde survival run, opened from the sandbox with "Play Butt Survivors". The sandbox is saved and frozen while you play. It replaces the twelve trials and the duel in the menu; their code is still in `pilot.js`.
 
-- 21 butts, 20 weapons that each evolve, 26 items, 50 deals with a benefit and a drawback, 22 timed buffs, 18 timed debuffs, 14 weapon combos, 10 bathroom events, 63 enemies, 4 elite types, 30 bosses, 16 secret bosses, 16 stages, 32 goals, 6 difficulty settings (stink levels) and 16 permanent upgrades.
+- 21 butts, 20 weapons that each evolve, 26 items, 50 deals with a benefit and a drawback, 22 timed buffs, 18 timed debuffs, 14 weapon combos, 10 bathroom events, 96 enemies, 4 elite types, 31 bosses, 16 secret bosses, 16 monsters at 30:00, 11 endless upgrades, 8 overtime events, 16 stages, 37 goals, 6 difficulty settings (stink levels) and 16 permanent upgrades.
 - Every butt moves its own way (`STYLES` in `run-data.mjs`, rules in `Run.travel`, animation in `pose()`).
 - New enemies and bosses get a splash screen the moment they first appear in a run; it can be skipped, or turned off from the pause screen.
 - Every butt has a super that opens at level 6 and charges with time and kills (E, the button, or B or X on a gamepad). Each stage has its own object to run into, its own secret boss, and its own music with calm, crowd, boss, secret and low-health layers that cross over on the bar.
-- Boss rivalries at 9:00 on nine stages, six side jobs, a daily run (same butt, stage and twist for everyone that day), a ten-boss rush, 60 outfits, and endings that depend on what got you.
+- Boss rivalries at 9:00 on nine stages, six side jobs, a daily run (same butt, stage and twist for everyone that day), a ten-boss rush, 77 outfits, and endings that depend on what got you.
 - `run-powers.mjs` holds supers, objects, jobs, rivals and the rush; `run-lore.mjs` the words and lists; `run-extras.mjs` their drawings; `run-music.mjs` the tunes; `run-sounds.mjs` the effects.
 - Bosses beaten in a run return as small, weaker versions, one at a time, about 45 seconds after the last one fell.
 - Each stage has its own enemies, four bosses and hazards (steam, mud, grease, geysers, wind, ice, darkness, lava, water, spilled milk, falling dice). Three are open; surviving 5:00 opens the next, or the ones that name it in `after`.
-- No emoji: every icon is drawn in code in `run-art.mjs` (short path strings; the format is described at the top). More characters are in `run-cast.mjs`; everything drawn for the Craps Table, Public Stool, the Gross-ery Store and the World Wide Wipe is in `run-cast2.mjs`.
+- No emoji: every icon is drawn in code in `run-art.mjs` (short path strings; the format is described at the top). More characters are in `run-cast.mjs`; everything drawn for the Craps Table, Public Stool, the Gross-ery Store and the World Wide Wipe is in `run-cast2.mjs`; the later enemies, the monsters and their outfits are in `run-cast3.mjs`.
 - Those four stages also have a house rule (`run-rules.mjs`): the table rolls real craps (come-out, point, seven out), the pool has an adult swim whistle and puts you in a floaty, and dead enemies at the store drop Pooponds, each good for one offer, and the World Wide Wipe loses its connection (and pixelates you).
-- Move with WASD, arrows, touch drag or left stick; dash with Space, the button or A. Weapons fire themselves. Win by beating the 12:00 boss, then stop or go endless.
+- Move with WASD, arrows, touch drag or left stick; dash with Space, the button or A. Weapons fire themselves. Win by beating the 12:00 boss, then stop or go endless: a full build gets small upgrades that never run out, something odd happens every three minutes, and at 30:00 the stage's own monster arrives in three phases. All of that is in `run-monsters.mjs`.
+- For testing, "Unlock all stages" on the Stages tab also shows "Skip to 30:00 here", which starts a finished build just before the monster. Such a run saves nothing.
 - `run-data.mjs` holds all content, `run-sim.mjs` the rules (no DOM), `run-view.mjs` the drawing, `run.mjs` the screens and input.
 - Coins, unlocks and records are stored in the browser under `butt-survivors-v1`.
 
@@ -46,6 +47,7 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 `node tests/game.test.mjs`
 `node tests/run.test.mjs` (add `1/3`, `2/3`, `3/3` to split it)
 `node tests/extras.test.mjs`
+`node tests/overtime.test.mjs`
 
 The integration test runs the game logic against DOM/audio/renderer stubs. It checks all eight payload emissions, storage restoration and cleanup, anchored behavior, waiting for input, directional recoil, an actual first-trial landing trajectory, and all twelve completion predicates. Browser checks cover startup, controls, deposits, replay, and trial switching. Physical controller hardware and Steam Deck are not verified.
 

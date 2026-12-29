@@ -99,6 +99,23 @@ export const objects = ({ INK, oval, ink, circle, box, poly, stroke, star }) => 
 
 // ---- Drawing during a run ----------------------------------------------------------------
 const RINGS = { boom: '#ffd9a0', jelly: '#f0a8f5', ice: '#a5f0ff', fire: '#ff8a3a', ghost: '#c9a8ff' };
+/** Monster attacks you walk around in: rings with a gap, beams that turn, and floods with safe spots. */
+function big(c, run, t, kit) {
+  const { circle, stroke, oval } = kit;
+  for (const e of run.ents) {
+    if (e.kind === 'flood') {
+      const u = Math.min(1, e.age / (e.max - .1)); c.beginPath(); c.rect(e.x - 1400, e.y - 1400, 2800, 2800); for (const q of e.safe) { c.moveTo(q.x + q.r, q.y); c.arc(q.x, q.y, q.r, 0, TAU, true); }
+      c.fillStyle = `rgba(226,32,58,${.12 + u * .34 + .05 * Math.sin(t * (8 + u * 24))})`; c.fill('evenodd');
+      for (const q of e.safe) { circle(c, q.x, q.y, q.r); c.fillStyle = '#7dff9a33'; c.fill(); c.strokeStyle = '#1b1530'; c.lineWidth = 11; c.stroke(); c.strokeStyle = '#7dff9a'; c.lineWidth = 6; c.stroke(); c.beginPath(); c.arc(q.x, q.y, q.r - 12, -TAU / 4, -TAU / 4 + TAU * (1 - u)); c.strokeStyle = '#fff'; c.lineWidth = 7; c.stroke(); const b = Math.sin(t * 9) * 7; stroke(c, '#fff', 7, [q.x - 14, q.y - 12 + b], [q.x, q.y + 3 + b], [q.x + 14, q.y - 12 + b]); }
+    }
+    if (e.kind === 'shock') { for (const [w, q] of [[28, '#1b1530'], [19, e.color], [6, '#fff']]) { c.beginPath(); c.arc(e.x, e.y, e.r, e.gap + e.open, e.gap - e.open + TAU); c.strokeStyle = q; c.lineWidth = w; c.stroke(); } }
+    if (e.kind === 'beam') for (let i = 0; i < e.n; i++) {
+      const a = e.ang + i / e.n * TAU, x = Math.cos(a), y = Math.sin(a), line = (q, w) => stroke(c, q, w, [e.x + x * 60, e.y + y * 60], [e.x + x * e.len, e.y + y * e.len]);
+      if (e.age < e.warm) { line(`rgba(255,77,96,${.25 + .2 * Math.sin(t * 30)})`, e.wide * 2); line('#ff4d60', 3); const way = Math.sign(e.spin); for (let j = 1; j < 5; j++) { const d = 90 + j * 95, b = a + way * (.12 + (t * 1.5 % 1) * .16); oval(c, e.x + Math.cos(b) * d, e.y + Math.sin(b) * d, 7, 7, '#ff4d60aa'); } }
+      else { const k = Math.min(1, e.life * 4) * (1 + Math.sin(t * 40 + i) * .07); line('#1b1530', (e.wide * 2 + 12) * k); line(e.color, (e.wide * 2 + 3) * k); line('#fffbe0', e.wide * k); }
+    }
+  }
+}
 /** Things under the enemies' feet. */
 export function under(c, run, t, kit) {
   const { oval, circle, stroke, picture, object } = kit, p = run.p, s = run.sup;
@@ -114,7 +131,7 @@ export function under(c, run, t, kit) {
     const grow = Math.min(1, e.age * 4, e.life * 5 + .05), R = (e.kind === 'hole' ? 78 : 52) * grow; for (let i = 0; i < 3; i++) { const u = 1 - (t * 1.1 + i / 3) % 1; circle(c, e.x, e.y, R + u * 260); c.strokeStyle = e.kind === 'hole' ? `rgba(169,155,242,${(1 - u) * .6})` : `rgba(230,246,255,${(1 - u) * .6})`; c.lineWidth = 5; c.stroke(); }
     c.save(); c.translate(e.x, e.y); c.rotate(-t * 5); for (let i = 0; i < 5; i++) { c.beginPath(); for (let q = 0; q <= 12; q++) { const r = R * (1.9 - q / 12), a = i * TAU / 5 + q * .2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.strokeStyle = e.kind === 'hole' ? '#7a6be0' : '#bfe0f0'; c.lineWidth = 9; c.stroke(); } c.restore(); circle(c, e.x, e.y, R); c.fillStyle = '#0b0718'; c.fill(); c.strokeStyle = e.kind === 'hole' ? '#ffcf8a' : '#8ea2ae'; c.lineWidth = e.kind === 'hole' ? 6 : 12; c.stroke(); for (let i = 0; i < 6; i++) oval(c, e.x + Math.cos(i * 2.2) * R * .55, e.y + Math.sin(i * 2.9) * R * .55, 2, 2, '#fff');
   }
-  job(c, run, t, kit);
+  job(c, run, t, kit); big(c, run, t, kit);
 }
 function job(c, run, t, kit) {
   const j = run.job; if (!j) return; const { oval, circle, picture, box } = kit, gauge = (x, y, r, u) => { circle(c, x, y, r); c.strokeStyle = '#0f203066'; c.lineWidth = 9; c.stroke(); c.beginPath(); c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, u)); c.strokeStyle = '#c3f966'; c.lineWidth = 7; c.stroke(); };

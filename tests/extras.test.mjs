@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import * as D from '../dist/run-data.mjs';
 import * as L from '../dist/run-lore.mjs';
+import { MONSTERS } from '../dist/run-monsters.mjs';
 import { Run } from '../dist/run-sim.mjs';
 import { SUPERS, superReady, RUSH_LENGTH } from '../dist/run-powers.mjs';
 import { TUNES, bars, Music } from '../dist/run-music.mjs';
@@ -13,7 +14,7 @@ const seeded = s => () => ((s = Math.imul(s, 1664525) + 1013904223 | 0) >>> 0) /
 const make = (o = {}) => { const r = new Run({ rng: seeded(o.seed || 5), ...o }); r.dealAt = r.eventAt = r.goblinAt = r.hordeAt = r.eliteAt = r.jobAt = 1e9; r.met = 99; return r; };
 const step = (r, sec, inp = () => ({ x: 0, y: 0 })) => { const seen = {}; for (let i = 0; i < sec * 60; i++) { r.p.hp = r.s.hp; r.p.hurt = 1; if (r.pending) { if (r.pending.type === 'win') r.continueEndless(); else if (r.pending.options) r.choose(0); else r.close(); } r.update(1 / 60, inp(r)); for (const e of r.events) seen[e.e] = (seen[e.e] || 0) + 1; r.events.length = 0; } for (const e of r.enemies) assert(Number.isFinite(e.x + e.y + e.hp), e.def.id); assert(Number.isFinite(r.p.x + r.p.y + r.xp + r.coins)); return seen; };
 const crowd = (r, n = 60) => { r.weapons = []; r.spawnClock = -1e9; for (let i = 0; i < n; i++) r.spawn(D.byId(D.ENEMIES, 'glove'), Math.cos(i * 2.4) * (60 + i * 4), Math.sin(i * 2.4) * (60 + i * 4)); };
-const foes = [...D.ENEMIES, ...D.BOSSES, ...L.SECRETS];
+const foes = [...D.ENEMIES, ...D.BOSSES, ...L.SECRETS, ...MONSTERS];
 
 // Words, art and sounds exist for everything.
 for (const x of [...D.ENEMIES, ...D.BOSSES, D.GOBLIN]) assert(x.id === 'teal' || (L.BIOS[x.id] || '').length > 15, `${x.id} has a bio`);
@@ -21,7 +22,7 @@ for (const s of L.SECRETS) assert(s.bio.length > 40 && s.hint && s.quote, s.id);
 assert.equal(new Set(foes.map(x => x.id)).size, foes.length, 'no two enemies share an id');
 for (const b of D.BUTTS) { assert(b.sup?.name && b.sup.text && hasIcon(b.sup.icon), b.id); assert(SUPERS[b.id] && SCORES[b.id], `${b.id} super`); }
 assert.equal(new Set(D.BUTTS.map(b => b.sup.name)).size, D.BUTTS.length, 'every super is its own');
-const extras = ['run-extras', 'run-cast2', 'run-view'].map(f => readFileSync(new URL(`../dist/${f}.mjs`, import.meta.url), 'utf8')).join('');
+const extras = ['run-extras', 'run-cast2', 'run-cast3', 'run-view'].map(f => readFileSync(new URL(`../dist/${f}.mjs`, import.meta.url), 'utf8')).join('');
 for (const s of D.STAGES) { assert(L.PROPS[s.id] && SCORES[L.PROPS[s.id].id], `${s.id} object`); assert.equal(L.SECRETS.filter(x => x.stage === s.id).length, 1, `${s.id} secret`); assert(TUNES[s.id], `${s.id} tune`); }
 for (const o of L.OUTFITS) { assert(extras.includes(o.id), `${o.id} is drawn`); assert(o.cost || foes.some(f => f.id === o.boss), `${o.id} can be earned`); }
 for (const s of L.SECRETS) { assert(extras.includes(s.id), `${s.id} is drawn`); assert(L.OUTFITS.some(o => o.boss === s.id), `${s.id} leaves an outfit`); }
