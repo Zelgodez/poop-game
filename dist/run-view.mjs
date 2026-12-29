@@ -237,7 +237,8 @@ export class RunView {
   }
   draw(run, dt) {
     this.zoom ??= 1; this.zoom += ((run.wide ? .8 : 1) - this.zoom) * Math.min(1, dt * 1.5); const k = this.k * this.zoom, { c, w, h, d } = this, p = run.p, t = run.t, s = run.s; this.shake *= Math.exp(-dt * 7); this.squash *= Math.exp(-dt * 6); this.open *= Math.exp(-dt * 5.5);
-    const sx = this.shakeOn ? (Math.random() - .5) * this.shake : 0, sy = this.shakeOn ? (Math.random() - .5) * this.shake : 0;
+    // Behind a menu time stands still (dt is 0), so the shake would never fade: hold the camera steady instead.
+    const shaky = this.shakeOn && dt > 0, sx = shaky ? (Math.random() - .5) * this.shake : 0, sy = shaky ? (Math.random() - .5) * this.shake : 0;
     const from = this.eye || p, jump = Math.hypot(p.x - from.x, p.y - from.y); this.lag ||= { x: 0, y: 0 }; if (jump > 45 && jump < 400) { this.lag.x += from.x - p.x; this.lag.y += from.y - p.y; } this.eye = { x: p.x, y: p.y }; const ease = Math.exp(-dt * 11); this.lag.x *= ease; this.lag.y *= ease;
     const vx = w / 2 / k, vy = h / 2 / k, ox = p.x + sx + this.lag.x, oy = p.y + sy + this.lag.y, seen = (o, r = 60) => Math.abs(o.x - ox) < vx + r && Math.abs(o.y - oy) < vy + r;
     c.setTransform(d * k, 0, 0, d * k, d * w / 2 - ox * d * k, d * h / 2 - oy * d * k); c.lineCap = c.lineJoin = 'round';
