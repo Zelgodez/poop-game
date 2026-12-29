@@ -1,4 +1,5 @@
 // Butt Survivors screens and input. Rules live in run-sim.mjs, drawing in run-view.mjs.
+import { KEYS, loadSave, storeSave } from './platform.mjs';
 import { TYPES, typeOf, BUTTS, WEAPONS, PASSIVES, DEALS, STYLES, AI_TEXT, BOOSTS, AILMENTS, ENEMIES, BOSSES, STAGES, COMBOS, EVENTS, PERMS, GOBLIN, SUPER_LEVEL, OPEN_STAGES, UNLOCK_TIME, MAX_HEAT, SLOTS, describe, heatMods, byId } from './run-data.mjs';
 import { Run, xpNeeded } from './run-sim.mjs';
 import { RunView, portrait, foePortrait, objectPortrait, outfitPortrait, preview, pic } from './run-view.mjs';
@@ -10,11 +11,11 @@ import { loadStats, newStats, withRun, statsHtml } from './run-stats.mjs';
 import { Music } from './run-music.mjs';
 import { sfx } from './run-sounds.mjs';
 
-const KEY = 'butt-survivors-v1';
+const KEY = KEYS[0];
 let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0, butt: 'classic', stage: 'lab', heat: 0, reached: {}, cleared: {}, goals: [], intros: true, allStages: false, music: true, hat: '', wear: '', outfits: [], secrets: [], monsters: [], rush: 0, daily: { day: '', best: 0 }, stats: newStats() };
 const listOf = v => Array.isArray(v) ? v : [];
-try { const x = JSON.parse(localStorage.getItem(KEY)); if (x && typeof x === 'object') save = { ...save, ...x, perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: listOf(x.butts), outfits: listOf(x.outfits), secrets: listOf(x.secrets), monsters: listOf(x.monsters), daily: { ...save.daily, ...x.daily }, stats: loadStats(x.stats) }; } catch {}
-const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
+{ const x = loadSave(KEY); if (x) save = { ...save, ...x, perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: listOf(x.butts), outfits: listOf(x.outfits), secrets: listOf(x.secrets), monsters: listOf(x.monsters), daily: { ...save.daily, ...x.daily }, stats: loadStats(x.stats) }; }
+const persist = () => storeSave(KEY, save);
 const owned = b => !b.cost || save.butts.includes(b.id);
 const before = i => STAGES[i].after || STAGES[i - 1].id;
 const stageOpen = i => save.allStages || i < OPEN_STAGES || (save.reached[before(i)] || 0) >= UNLOCK_TIME;
@@ -312,8 +313,10 @@ function build() {
     else if ((e.code === 'Escape' || e.code === 'KeyP') && screen === 'pause' && !e.repeat) hide();
   }, true);
   addEventListener('keyup', e => { keys.delete(e.code); if (open) e.stopImmediatePropagation(); }, true);
-  addEventListener('blur', () => { keys.clear(); if (open && screen === 'intro') pauseNext = true; else if (open) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && open) { if (screen === 'intro') pauseNext = true; else pause(); } });
-  addEventListener('pagehide', () => { if (open && run && !run.over && run.t > 20 && screen !== 'over') bank(); });
+  addEventListener('blur', () => { keys.clear(); if (open && screen === 'intro') pauseNext = true; else if (open) pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && open) { keepRun(); if (screen === 'intro') pauseNext = true; else pause(); } });
+  addEventListener('pagehide', keepRun);
 }
 function exit() { music?.stop(); open = false; run = null; root.hidden = true; onExit?.(); }
+// A phone may close the game at any time after it leaves the screen, without another word.
+function keepRun() { if (open && run && !run.over && run.t > 20 && screen !== 'over') bank(); }
 export function openRun(opts) { sound = opts.sound; onExit = opts.onExit; if (!root) build(); music ??= new Music(sound); music.on = save.music; open = true; root.hidden = false; run = null; $('#rsHud').hidden = true; $('#rsBanner').hidden = true; view.size(); tab = 'butts'; lobby(); last = 0; requestAnimationFrame(frame); }

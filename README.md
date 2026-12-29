@@ -28,7 +28,10 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 - For testing, "Unlock all stages" on the Stages tab also shows "Skip to 30:00 here", which starts a finished build just before the monster. Such a run saves nothing.
 - The Stats tab is in `run-stats.mjs`. Every hit carries a source (a weapon's id or one of `SOURCES`), and each finished run is added to a record per butt in the save. Goals are in `run-goals.mjs`; lifetime ones read that same record.
 - `run-data.mjs` holds all content, `run-sim.mjs` the rules (no DOM), `run-view.mjs` the drawing, `run.mjs` the screens and input.
-- Coins, unlocks and records are stored in the browser under `butt-survivors-v1`.
+- Coins, unlocks and records are stored in the browser under `butt-survivors-v1`, through `platform.mjs`.
+
+## Platforms
+`platform.mjs` is the only file that knows where the game is running. In a browser it needs nothing. A store version (Steam, iPhone, Android) sets `globalThis.ButtHost` before the game loads, with `kind`, `load(key)`, `save(key, text)` and any extras; the game checks `can('name')` and calls `ask('name')`. Saves are counted, kept with a backup, and the copy saved most often wins, so cleared browser storage or a damaged file does not lose progress. The store wrappers themselves do not exist yet.
 
 ## Content
 - (Not in the menu) Twelve selectable trials across sanitation lab, executive washroom, and orbital lavatory.
@@ -50,6 +53,7 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 `node tests/extras.test.mjs`
 `node tests/overtime.test.mjs`
 `node tests/stats.test.mjs`
+`node tests/platform.test.mjs`
 
 The integration test runs the game logic against DOM/audio/renderer stubs. It checks all eight payload emissions, storage restoration and cleanup, anchored behavior, waiting for input, directional recoil, an actual first-trial landing trajectory, and all twelve completion predicates. Browser checks cover startup, controls, deposits, replay, and trial switching. Physical controller hardware and Steam Deck are not verified.
 

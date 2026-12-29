@@ -1,16 +1,17 @@
+import {KEYS,loadSave,storeSave} from './platform.mjs';
 import {W,H,FLOOR,clamp,exhaust,spring,bounceBall,hitRect,landing,STOOLS,LEVELS,WIPES,WIPE_POWER,GRIME,flightPenalty,insideBody} from './physics.mjs';
 import {Sound} from './audio.mjs?v=68';
 import {Renderer} from './render.mjs?v=45';
 import {pic} from './run-view.mjs';
-import {openRun,runRecord} from './run.mjs?v=80';
+import {openRun,runRecord} from './run.mjs?v=81';
 const $=id=>document.getElementById(id),canvas=$('world'),sound=new Sound();
-const SAVE='butt-simulator-flight-v3';let saved={medals:{},achievements:[],settings:{volume:.65,anatomy:true,bloody:true,shake:true},sandbox:null,total:0};
-try{const x=JSON.parse(localStorage.getItem(SAVE));if(x&&typeof x==='object')saved={...saved,...x,settings:{...saved.settings,...x.settings}};}catch{}
+const SAVE=KEYS[1];let saved={medals:{},achievements:[],settings:{volume:.65,anatomy:true,bloody:true,shake:true},sandbox:null,total:0};
+{const x=loadSave(SAVE);if(x)saved={...saved,...x,settings:{...saved.settings,...x.settings}};}
 sound.volume=saved.settings.volume;
 const ACHIEVEMENTS=[['first','License to spill','Finish your first trial.'],['mess','Environmental incident','Leave 100 pieces of mess in a room.'],['snake','Snake charmer','Deploy a snakey stool.'],['gas','Extended director’s cut','Sustain one gas burst for 10 seconds.'],['wreck','Load-bearing everything','Destroy 5 props in one room.'],['pilot','Porcelain pilot','Complete all 12 trials.'],['clean','Plausible deniability','Clean up at least 50 pieces of mess.'],['rainbow','Party foul','Deploy a rainbow stool.']];
 let state={grime:0,wipes:WIPES,bodySplats:[],aimOffset:0,wipe:0,mode:'campaign',level:0,room:'lab',started:false,paused:false,elapsed:0,running:false,ended:false,stool:'regular',material:'rubber',food:'beans',aim:130,power:.65,duration:15,rubber:.7,pressure:100,gas:false,gasLeft:0,gasUsed:0,clench:false,emission:null,particles:[],stains:[],props:[],clouds:[],shards:[],score:0,damage:0,made:0,actions:0,suspicion:0,quiet:0,cleaned:0,peakMess:0,body:null,springs:[],held:-1,drag:null,target:{x:970,y:550,w:150},replay:null,history:[],recordClock:0,shake:0,caption:'Your application for indoor privileges is pending.',captionUntil:10,partyPlayer:1,partyScores:[],fountain:0,skinSeed:19,settings:saved.settings};
 const renderer=new Renderer(canvas,state);let last=0,saveClock=0,uiClock=0,gasPuff=0,groupId=0,pausedByModal=false,padPrevious=[],activePointer=null,simTime=0;
-function persist(){try{if(state.mode==='sandbox')saved.sandbox={room:state.room,particles:state.particles.slice(-800),stains:state.stains.slice(-600),props:state.props,body:{x:state.body.x,y:state.body.y},made:state.made,damage:state.damage};localStorage.setItem(SAVE,JSON.stringify(saved));$('saveStatus').textContent='Progress and sandbox mess saved on this device.';}catch{$('saveStatus').textContent='Storage unavailable. This session still works.';}}
+function persist(){try{if(state.mode==='sandbox')saved.sandbox={room:state.room,particles:state.particles.slice(-800),stains:state.stains.slice(-600),props:state.props,body:{x:state.body.x,y:state.body.y},made:state.made,damage:state.damage};if(!storeSave(SAVE,saved))throw 0;$('saveStatus').textContent='Progress and sandbox mess saved on this device.';}catch{$('saveStatus').textContent='Storage unavailable. This session still works.';}}
 function award(id){if(!saved.achievements.includes(id)){saved.achievements.push(id);const a=ACHIEVEMENTS.find(a=>a[0]===id);say('FIELD RECORD: '+a[1].toUpperCase());persist();}}
 function say(text,seconds=5){state.caption=text;state.captionUntil=simTime+seconds;$('caption').textContent=text;}
 function setupProps(room){const kinds=['crate','vase','tank','bin','crate','fan','vase','tank'];return kinds.map((type,i)=>({type,x:400+i*98,y:FLOOR-(type==='tank'?85:50)/2,w:type==='vase'?34:type==='tank'?65:48,h:type==='tank'?85:50,vx:0,vy:0,hp:type==='tank'?2:1,broken:false,rot:0,id:i}));}
