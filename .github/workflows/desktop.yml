@@ -1,0 +1,31 @@
+# Builds and tests the desktop version on real Windows and Mac machines. Start it from the Actions tab.
+name: Desktop builds
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: Windows, flags: --win --x64, app: out/win-unpacked/Butt Survivors.exe }
+          - { os: macos-latest, name: Mac, flags: --mac --universal, app: out/mac-universal/Butt Survivors.app/Contents/MacOS/Butt Survivors }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run: { working-directory: desktop, shell: bash }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx electron-builder ${{ matrix.flags }} --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - run: npm install --no-save playwright
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1" }
+      - name: Play the packaged app
+        run: node test.js "$PWD/${{ matrix.app }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: Butt Survivors for ${{ matrix.name }}, path: desktop/out/*.zip, compression-level: 0, if-no-files-found: error }

@@ -35,7 +35,7 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 
 `options.mjs` holds the settings every version shares: sound effects and music (each with a switch and a volume), text size, screen shake, flashing, less movement, game speed, damage taken, automatic super, vibration and keys. Good and bad effects differ in shape as well as colour, nothing blinks more than three times a second, menus work with a keyboard or controller alone, and the game contacts no other company's servers. `tests/options.test.mjs` guards the last three where it can.
 
-`desktop/` is the desktop version: a window around `dist/`, with saves as files. In that folder, `npm install`, then `npm start` to run it, `npx electron-builder --win --x64` (or `--linux`) to package it, and `node test.js` to test it (needs Playwright; give it a path to test a packaged app). Mac builds have to be made on a Mac.
+`desktop/` is the desktop version: a window around `dist/`, with saves as files. In that folder, `npm install`, then `npm start` to run it, `npx electron-builder --win --x64` (or `--linux`) to package it, and `node test.js` to test it (needs Playwright; give it a path to test a packaged app). Mac builds have to be made on a Mac: "Desktop builds" in the Actions tab on GitHub makes and tests both.
 
 ## Content
 - (Not in the menu) Twelve selectable trials across sanitation lab, executive washroom, and orbital lavatory.

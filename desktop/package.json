@@ -21,7 +21,7 @@
     "extraResources": [{ "from": "../dist", "to": "game", "filter": ["**/*", "!lab.html", "!game.js"] }],
     "directories": { "output": "out", "buildResources": "art" },
     "win": { "target": "zip", "signAndEditExecutable": false },
-    "mac": { "target": { "target": "zip", "arch": "universal" }, "category": "public.app-category.games", "identity": null },
+    "mac": { "target": { "target": "zip", "arch": "universal" }, "category": "public.app-category.games", "identity": "-" },
     "linux": { "target": "tar.gz", "category": "Game" }
   }
 }
