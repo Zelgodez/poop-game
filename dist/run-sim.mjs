@@ -203,7 +203,7 @@ export class Run {
     const p = this.p; if (p.hurt > 0 || p.dash > 0 || this.over) return;
     if (this.s.taken <= 0) return;
     if (this.rng() < this.s.dodge) { p.hurt = .3; this.events.push({ e: 'dodge', x: p.x, y: p.y - 40 }); return; }
-    const n = Math.max(1, (dmg * (1 + this.t / 60 * .05) - this.s.armor)) * this.s.taken;
+    const n = Math.max(1, (dmg * (1 + this.t / 60 * .05) - this.s.armor)) * this.s.taken * (this.ease ?? 1);
     p.hp -= n; p.hurt = .5; this.damageTaken += n; this.killer = cause; { const h = this.tally.hurtBy, id = cause?.id || cause || 'other'; h[id] = (h[id] || 0) + n; } if (this.stage.floaty) this.near(p.x, p.y, 110, e => { if (e.boss) return; const l = Math.hypot(e.x - p.x, e.y - p.y) || 1; e.kx += (e.x - p.x) / l * 420; e.ky += (e.y - p.y) / l * 420; }); this.tally.hits++; this.tally.lastHit = this.t; this.tally.cleanDash = 0; if (cause === 'lava') this.tally.lava++; this.events.push({ e: 'ouch', n: Math.round(n) });
     this.beating += n / this.s.hp; if (this.beating > .4 && p.hp > 0 && p.hp < this.s.hp * .35 && this.t > this.kickAt) { this.kickAt = this.t + 25; this.events.push({ e: 'kicked' }); }
     if (from && this.s.thorns) this.hurt(from, this.s.thorns * this.might, { k: 200, src: 'thorns' });

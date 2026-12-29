@@ -93,7 +93,7 @@ export class Music {
   toggle(on) { this.on = on; this.mix(); if (!on) this.clear(); else this.next = 0; }
   clear() { if (!this.bus) return; const old = this.bus, c = this.ctx; this.bus = null; try { old.gain.setTargetAtTime(0, c.currentTime, .06); setTimeout(() => old.disconnect(), 500); } catch {} }
   rig(c) {
-    this.ctx = c; const t = c.currentTime; this.bus = c.createGain(); this.bus.gain.setValueAtTime(0, t); this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.frequency.value = 9000; this.tone.connect(this.bus); this.bus.connect(this.sound.master);
+    this.ctx = c; const t = c.currentTime; this.bus = c.createGain(); this.bus.gain.setValueAtTime(0, t); this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.frequency.value = 9000; this.tone.connect(this.bus); this.bus.connect(this.sound.song || this.sound.master);
     // A short echo gives everything a tiled room to live in.
     const d = c.createDelay(1), f = c.createGain(), w = c.createGain(), lp = c.createBiquadFilter(); d.delayTime.value = .23; f.gain.value = .3; w.gain.value = .2; lp.type = 'lowpass'; lp.frequency.value = 2400; this.echo = w; w.connect(d); d.connect(lp); lp.connect(f); f.connect(d); lp.connect(this.tone);
     this.crash = c.createBuffer(1, c.sampleRate, c.sampleRate); const a = this.crash.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; this.mix();

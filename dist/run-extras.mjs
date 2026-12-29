@@ -111,7 +111,7 @@ function big(c, run, t, kit) {
     if (e.kind === 'shock') { for (const [w, q] of [[28, '#1b1530'], [19, e.color], [6, '#fff']]) { c.beginPath(); c.arc(e.x, e.y, e.r, e.gap + e.open, e.gap - e.open + TAU); c.strokeStyle = q; c.lineWidth = w; c.stroke(); } }
     if (e.kind === 'beam') for (let i = 0; i < e.n; i++) {
       const a = e.ang + i / e.n * TAU, x = Math.cos(a), y = Math.sin(a), line = (q, w) => stroke(c, q, w, [e.x + x * 60, e.y + y * 60], [e.x + x * e.len, e.y + y * e.len]);
-      if (e.age < e.warm) { line(`rgba(255,77,96,${.25 + .2 * Math.sin(t * 30)})`, e.wide * 2); line('#ff4d60', 3); const way = Math.sign(e.spin); for (let j = 1; j < 5; j++) { const d = 90 + j * 95, b = a + way * (.12 + (t * 1.5 % 1) * .16); oval(c, e.x + Math.cos(b) * d, e.y + Math.sin(b) * d, 7, 7, '#ff4d60aa'); } }
+      if (e.age < e.warm) { line(`rgba(255,77,96,${.25 + .2 * Math.sin(t * 15)})`, e.wide * 2); line('#ff4d60', 3); const way = Math.sign(e.spin); for (let j = 1; j < 5; j++) { const d = 90 + j * 95, b = a + way * (.12 + (t * 1.5 % 1) * .16); oval(c, e.x + Math.cos(b) * d, e.y + Math.sin(b) * d, 7, 7, '#ff4d60aa'); } }
       else { const k = Math.min(1, e.life * 4) * (1 + Math.sin(t * 40 + i) * .07); line('#1b1530', (e.wide * 2 + 12) * k); line(e.color, (e.wide * 2 + 3) * k); line('#fffbe0', e.wide * k); }
     }
   }

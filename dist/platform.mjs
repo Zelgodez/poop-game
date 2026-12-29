@@ -16,7 +16,7 @@ export async function ask(what, ...args) { try { return can(what) ? await host[w
 // Every save is counted in `_n`. Up to three copies exist: the browser's, the browser's backup from the start of the
 // session, and the store's own file. Whichever readable copy has been saved most often is the one that counts, so a
 // phone clearing its browser storage, or a half-written file, costs nothing. Clocks are not trusted for this.
-export const KEYS = ['butt-survivors-v1', 'butt-simulator-flight-v3'];
+export const KEYS = ['butt-survivors-v1', 'butt-simulator-flight-v3', 'butt-options-v1'];
 const BACKUP = '.backup', BROKEN = '.broken';
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key, text) => { try { localStorage.setItem(key, text); return true; } catch { return false; } };

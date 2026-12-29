@@ -1,17 +1,18 @@
+import {onOpts} from './options.mjs';
 export class Sound{
- constructor(){this.ctx=null;this.master=null;this.volume=.65;this.muted=false;this.gasVoice=null;this.lastImpact=0;this.stuck=this.checking=false;this.listen();}
+ constructor(){this.ctx=null;this.master=null;this.volume=.65;this.muted=false;this.gasVoice=null;this.lastImpact=0;this.stuck=this.checking=false;this.song=null;this.songVolume=.65;this.listen();onOpts(o=>{this.volume=o.sfxVol/100;this.muted=!o.sfx;this.songVolume=o.musicVol/100;this.apply();});}
  // Phones suspend audio after a call, an app switch or a lock screen, and sometimes leave it stuck. Any touch or key brings it back.
  listen(){const wake=()=>this.unlock();for(const e of ['pointerup','touchend','click','keydown'])addEventListener(e,wake,{capture:true,passive:true});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&this.ctx)this.ctx.resume().catch(()=>{});});}
  unlock(){try{
-  if(this.stuck){this.stuck=false;this.gasVoice=null;this.ctx.close().catch(()=>{});this.ctx=this.master=null;this.lastImpact=this.lastWet=0;}
+  if(this.stuck){this.stuck=false;this.gasVoice=null;this.ctx.close().catch(()=>{});this.ctx=this.master=this.song=null;this.lastImpact=this.lastWet=0;}
   // Ask iPhones to treat this as media, so the silent switch does not mute the game.
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
   this.ctx??=new(window.AudioContext||window.webkitAudioContext)();const c=this.ctx;
-  if(!this.master){this.master=c.createGain();const comp=c.createDynamicsCompressor(),out=c.createGain();out.gain.value=1.9;this.master.connect(comp);comp.connect(out);const lim=c.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.09;out.connect(lim);lim.connect(c.destination);}
+  if(!this.master){this.master=c.createGain();const comp=c.createDynamicsCompressor(),out=c.createGain();out.gain.value=1.9;this.master.connect(comp);this.song=c.createGain();this.song.gain.value=this.songVolume;this.song.connect(comp);comp.connect(out);const lim=c.createDynamicsCompressor();lim.threshold.value=-4;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.09;out.connect(lim);lim.connect(c.destination);}
   if(c.state!=='running')c.resume().catch(()=>{});this.apply();
   if(!this.checking){this.checking=true;const t=c.currentTime;setTimeout(()=>{this.checking=false;if(this.ctx===c&&!document.hidden&&c.currentTime===t)this.stuck=true;},400);}
  }catch{}}
- apply(){if(this.master)this.master.gain.setTargetAtTime(this.muted?0:this.volume,this.ctx.currentTime,.025);}
+ apply(){if(this.master)this.master.gain.setTargetAtTime(this.muted?0:this.volume,this.ctx.currentTime,.025);if(this.song)this.song.gain.setTargetAtTime(this.songVolume,this.ctx.currentTime,.025);}
  noise(seconds){const c=this.ctx,b=c.createBuffer(1,Math.ceil(c.sampleRate*seconds),c.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;return b;}
  // Buzzing source and noise are saturated, shaped by two body resonances, then chopped by a flutter LFO.
  startGas(){if(!this.ctx||this.gasVoice)return;const c=this.ctx,t=c.currentTime,o=c.createOscillator(),l=c.createOscillator(),lg=c.createGain(),noise=c.createBufferSource(),ng=c.createGain(),drive=c.createWaveShaper(),low=c.createBiquadFilter(),mid=c.createBiquadFilter(),mg=c.createGain(),flutter=c.createGain(),g=c.createGain();
