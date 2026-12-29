@@ -54,8 +54,10 @@ export class Run {
   get radius() { return 24 * this.s.size; }
   get might() { return this.s.might + (this.p.hp < this.s.hp * .4 ? this.s.rage : 0); }
   addEffect(def, bad) {
-    const old = this.effects.find(e => e.def === def);
-    if (old) old.left = def.time; else this.effects.push({ def, left: def.time, bad });
+    // Puddles pass a shortened copy every frame, so match by name: an effect never stacks with itself.
+    const old = this.effects.find(e => e.def.id === def.id && e.def.name === def.name);
+    if (old) { old.left = Math.max(old.left, def.time); return; }
+    this.effects.push({ def, left: def.time, bad });
     this.recalc();
   }
   /** Switch on any combo whose two weapons are both owned. */

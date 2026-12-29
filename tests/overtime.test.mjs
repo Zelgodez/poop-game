@@ -58,6 +58,11 @@ for (const m of MONSTERS) {
 { const r = late({ stage: 'candy' }), quiet = () => { r.weapons = []; r.spawnClock = -1e9; r.enemies.length = 0; }; quiet(); r.p.x = r.p.y = 0; const e = r.spawn(D.byId(D.BOSSES, 'baby'), 260, 0, { boss: D.BOSS_SLOTS[0] }); r.bossAct(e, 0, 'diapers'); assert.equal(r.zones.filter(z => z.fuse && z.look === 'foe:dirtydiaper').length, 7);
   const seen = step(r, 2.6, () => still, q => { q.spawnClock = -1e9; e.clock = 9; }); assert(r.zones.filter(z => z.stink).length >= 5); assert(r.enemies.filter(q => q.def.id === 'dirtydiaper').length >= 1 || seen.kill); assert(r.has('smelly') || seen.ail, 'the patches stink');
   r.bossAct(e, 0, 'tantrum'); const cry = step(r, 3, () => still, q => { q.spawnClock = -1e9; }); assert(cry.cry.length === 4); }
+// Standing in a puddle gives its ailment once, however long you stay.
+for (const stink of [true, false]) { const r = late({ stage: 'candy' }); r.weapons = []; r.zones.push({ x: r.p.x, y: r.p.y, r: 60, life: 9, max: 9, kind: 'spill', stink, seed: 1 }); step(r, 2, () => still, q => { q.spawnClock = -1e9; q.enemies.length = 0; }); assert.equal(r.effects.filter(e => e.def.id === (stink ? 'smelly' : 'slippery')).length, 1, 'puddles do not stack'); }
+// Every shot has a picture of its own.
+{ const { thrown } = await import('../dist/run-bolts.mjs'), bolts = readFileSync(new URL('../dist/run-bolts.mjs', import.meta.url), 'utf8'), { hasIcon } = await import('../dist/run-art.mjs'), { SECRETS } = await import('../dist/run-lore.mjs');
+  for (const d of [...D.ENEMIES.filter(e => e.ai === 'shoot'), ...[...D.BOSSES, ...SECRETS, ...MONSTERS].filter(b => b.moves.flat().some(m => ['ring', 'aimed', 'spiral', 'wall', 'blink', 'tantrum', 'stream'].includes(m)))]) { assert(bolts.includes(`${d.id}: '`), `${d.id} throws something`); const n = thrown(d); assert(hasIcon(n) || new RegExp(`(^|[ {])${n}: (c =>|blob)`, 'm').test(bolts), n); } }
 // Testing shortcut: such a run is marked, so nothing from it is kept.
 assert(late().test && !make().test); { const r = make({ mode: 'rush' }); r.won = true; r.continueEndless(); assert.equal(r.ot.next, Infinity, 'boss rush has no monster'); }
 assert(MONSTER_AT === 1800 && openOvertime && monsterAct);

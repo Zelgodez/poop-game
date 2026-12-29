@@ -38,7 +38,10 @@ function sprite(name, boss, kit) {
   ring(tint(DARK), boss ? 14 : 11); ring(tint(RED), boss ? 10 : 7); o.drawImage(art, 0, 0); made.set(key, out); return out;
 }
 export function foeShots(c, list, t, kit, seen) {
-  for (const b of list) if (seen(b)) { const hint = TRAIL[b.ail]; if (hint) { const v = Math.hypot(b.vx, b.vy) || 1; c.fillStyle = hint; for (let i = 1; i <= 3; i++) { const d = b.r * (1.35 + i * .75); c.globalAlpha = .95 - i * .2; c.beginPath(); c.arc(b.x - b.vx / v * d, b.y - b.vy / v * d, b.r * (.78 - i * .15), 0, TAU); c.fill(); } } }
+  // Trails are gathered into one path per colour and step, which is far cheaper than one circle at a time.
+  const trails = new Map();
+  for (const b of list) { const hint = TRAIL[b.ail]; if (!hint || !seen(b)) continue; if (!trails.has(hint)) trails.set(hint, []); trails.get(hint).push(b); }
+  for (const [hint, shots] of trails) { c.fillStyle = hint; for (let i = 1; i <= 3; i++) { c.globalAlpha = .95 - i * .2; c.beginPath(); for (const b of shots) { const v = Math.hypot(b.vx, b.vy) || 1, d = b.r * (1.35 + i * .75), x = b.x - b.vx / v * d, y = b.y - b.vy / v * d, q = b.r * (.78 - i * .15); c.moveTo(x + q, y); c.arc(x, y, q, 0, TAU); } c.fill(); } }
   c.globalAlpha = 1;
   for (const b of list) if (seen(b)) { const name = thrown(b.by), z = b.r * (b.by?.quote ? 4.1 : 4.7), a = POINTED.has(name) ? Math.atan2(b.vy, b.vx) + (name === 'tear' ? -Math.PI / 2 : name === 'price' ? Math.PI : 0) : UPRIGHT.has(name) ? 0 : b.x * .012 + t * 2.4; c.save(); c.translate(b.x, b.y); c.rotate(a); c.drawImage(sprite(name, b.by?.quote ? 1 : 0, kit), -z / 2, -z / 2, z, z); c.restore(); }
 }
