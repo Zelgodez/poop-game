@@ -1,5 +1,6 @@
 // Butt Survivors artwork. Everything is drawn by code: each creature is painted once
 // to a small canvas in the sandbox's ink-outline cartoon style, then reused.
+import { foeShots } from './run-bolts.mjs';
 import { TYPES, typeOf, describe, STYLES, BUTTS, WEAPONS, ENEMIES, BOSSES, GOBLIN, PATCHES, PATCH_CELL, patchIn, mix, byId } from './run-data.mjs';
 import { hasIcon, paintIcon } from './run-art.mjs';
 import { moreFoes, moreDeco } from './run-cast.mjs';
@@ -263,7 +264,7 @@ export class RunView {
     for (const o of run.drops) if (o.kind !== 'gem' && o.kind !== 'coin' && seen(o)) this.dropLabel(c, o);
     for (const o of run.props) if (seen(o)) this.dropLabel(c, { ...o, y: o.y + 16 });
     this.player(c, run); above(c, run, t, this.kit); // On top, so you never lose yourself in the crowd.
-    for (const b of run.foeShots) if (seen(b)) { oval(c, b.x, b.y, b.r + 3, b.r + 3, '#8d1c3c'); oval(c, b.x, b.y, b.r, b.r, '#ff5f7c'); oval(c, b.x - 2, b.y - 2, b.r * .4, b.r * .4, '#fff'); }
+    foeShots(c, run.foeShots, t, this.kit, seen);
     for (const q of run.waves) if (q.kind === 'swing') { const u = q.life / q.max; c.beginPath(); c.arc(q.x, q.y, q.r, q.a - q.half, q.a + q.half); c.arc(q.x, q.y, q.r * (.45 + .3 * (1 - u)), q.a + q.half, q.a - q.half, true); c.closePath(); c.globalAlpha = u; c.fillStyle = '#e9f6ff'; c.fill(); c.strokeStyle = '#5a8fd0'; c.lineWidth = 4; c.stroke(); c.globalAlpha = 1; } else { const a = q.life / q.max, r = q.r * (1 - a * .6); c.globalAlpha = a * .8; circle(c, q.x, q.y, r); c.strokeStyle = WAVE[q.kind] || '#fff'; c.lineWidth = 5 + a * 9; c.stroke(); c.globalAlpha = a * .25; c.fillStyle = WAVE[q.kind] || '#fff'; c.fill(); c.globalAlpha = 1; }
     for (const b of run.bolts) if (b.laser) { const [m, n] = b.path, u = b.life / .22; stroke(c, `rgba(255,60,120,${u * .6})`, b.laser * 2.4 * u + 3, [m.x, m.y], [n.x, n.y]); stroke(c, `rgba(255,240,250,${u})`, b.laser * .8 * u + 1, [m.x, m.y], [n.x, n.y]); } else b.path.slice(1).forEach((q, i) => { const o = b.path[i], mx = (o.x + q.x) / 2 + (Math.random() - .5) * 26, my = (o.y + q.y) / 2 + (Math.random() - .5) * 26, hue = (i * 47 + t * 300) % 360; stroke(c, `hsla(${hue},90%,62%,${b.life * 3})`, 8, [o.x, o.y], [mx, my], [q.x, q.y]); stroke(c, `rgba(255,255,255,${b.life * 4})`, 3, [o.x, o.y], [mx, my], [q.x, q.y]); });
     for (const b of this.bits) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; c.globalAlpha = Math.max(0, Math.min(1, b.life * 3)); oval(c, b.x, b.y, b.r, b.r, b.color); } this.bits = this.bits.filter(b => b.life > 0);

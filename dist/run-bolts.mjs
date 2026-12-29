@@ -1,0 +1,44 @@
+// What enemies throw. Every shot keeps the same red outline, because red is what says "this hurts";
+// the picture inside it belongs to whoever threw it, and a coloured trail hints at the ailment it carries.
+const TAU = Math.PI * 2, RED = '#ff3b5f', DARK = '#5c0f26';
+const p = (c, d, fill, ink = '#2a1c30', w = 5) => { const q = new Path2D(d); c.lineJoin = c.lineCap = 'round'; if (w) { c.strokeStyle = ink; c.lineWidth = w * 2; c.stroke(q); } c.fillStyle = fill; c.fill(q); };
+const dot = (c, x, y, r, fill) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = fill; c.fill(); };
+const blob = (fill, shine) => c => { p(c, 'M-4 -34Q14 -38 22 -22Q40 -16 32 4Q36 24 16 26Q4 40 -10 28Q-34 30 -30 8Q-40 -10 -22 -18Q-20 -34 -4 -34Z', fill); dot(c, -9, -12, 8, shine); dot(c, 10, 9, 5, shine); };
+/** Pictures drawn for this; everything else is one of the game's icons. They fit a radius of about 38. */
+const DRAWN = {
+  staple: c => { c.lineCap = 'square'; c.lineJoin = 'miter'; for (const [s, w] of [['#2a1c30', 24], ['#dfe8ee', 13]]) { c.strokeStyle = s; c.lineWidth = w; c.stroke(new Path2D('M-27 20V-14H27V20')); } },
+  egg: c => { p(c, 'M0 -36Q30 -20 29 8Q26 34 0 34Q-26 34 -29 8Q-30 -20 0 -36Z', '#fff6e0'); dot(c, -9, -8, 7, '#fff'); for (const [x, y] of [[10, 4], [-7, 17], [13, -13]]) dot(c, x, y, 4, '#c99a6a'); },
+  fry: c => { p(c, 'M-34 -9L30 -15L34 9L-30 15Z', '#ffcf4d'); p(c, 'M-26 -3L25 -8L26 -2L-26 3Z', '#ffe89a', '', 0); },
+  bean: c => { p(c, 'M-30 -8Q-26 -30 -4 -22Q6 -18 16 -24Q36 -26 34 -4Q30 26 -4 26Q-34 24 -30 -8Z', '#c8743a'); p(c, 'M-18 -8Q-14 -16 -5 -13Q-13 -9 -14 -2Q-18 -2 -18 -8Z', '#f0b07a', '', 0); },
+  cherry: c => { for (const w of [13, 6]) { c.strokeStyle = w > 6 ? '#2a1c30' : '#8fd04a'; c.lineWidth = w; c.stroke(new Path2D('M0 4Q0 -20 18 -32')); } dot(c, 0, 10, 29, '#2a1c30'); dot(c, 0, 10, 24, '#ff9ac0'); dot(c, -8, 2, 8, '#fff'); },
+  price: c => { p(c, 'M-34 0L-14 -24H32V24H-14Z', '#ffe45c'); dot(c, -14, 0, 6, '#2a1c30'); p(c, 'M2 -10H22M2 8H22', '#0000', '#2a1c30', 3); },
+  tile: c => { p(c, 'M-28 -28H28V28H-28Z', '#f4f7fa'); p(c, 'M-15 0L-4 12L16 -13', '#0000', '#27a35a', 5); },
+  hook: c => { for (const [k, w] of [['#2a1c30', 22], ['#dfe8ee', 11]]) { c.strokeStyle = k; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.stroke(new Path2D('M12 -28V10Q12 28 -5 28Q-22 28 -22 8L-10 14')); } },
+  snowball: c => { dot(c, 0, 0, 35, '#2a1c30'); dot(c, 0, 0, 29, '#8fcdea'); dot(c, -5, -5, 23, '#f4fcff'); dot(c, 9, 4, 5, '#b9e2f4'); dot(c, -8, 8, 4, '#b9e2f4'); },
+  zap: c => { dot(c, 0, 0, 34, '#2a1c30'); dot(c, 0, 0, 28, '#8a4dff'); dot(c, 0, 0, 17, '#dcc6ff'); dot(c, 0, 0, 8, '#fff'); },
+  tear: c => { p(c, 'M0 -38Q30 -2 26 14Q20 36 0 36Q-20 36 -26 14Q-30 -2 0 -38Z', '#6fd0ff'); p(c, 'M-14 8Q-14 24 0 27Q-8 18 -8 6Z', '#e4f8ff', '', 0); },
+  goo: blob('#9bd43f', '#e2ffa0'), grease: blob('#f0c24a', '#fff0b0'), wax: blob('#ff9b3d', '#ffe0a8'), mud: blob('#9a6236', '#d9a878'),
+};
+const THROWS = {
+  spritz: 'tear', fries: 'fry', imp: 'flame', snowman: 'snowball', mask: 'goo', snakeeyes: 'dice', slot: 'cherry', meanduck: 'tear', beans: 'bean', pricegun: 'price', phish: 'hook', captcha: 'tile', beaker: 'goo', stapler: 'staple', speaker: 'note', ketchup: 'grease', waxman: 'wax', raygun: 'zap',
+  teal: 'tire', janitor: 'tear', inspector: 'paper', plumber: 'nut', throne: 'bolt', coach: 'whistle', flylord: 'goo', chef: 'egg', sludge: 'grease', kraken: 'tear', yeti: 'snowball', phantom: 'skull', baby: 'tear', unicorn: 'star', devil: 'flame', ufo: 'zap', pitboss: 'chip', ladyluck: 'card', hardeight: 'dice', bigone: 'rock', lifeguard: 'floaty', carl: 'tear', filter: 'goo', butcher: 'bone', queen: 'price', manager: 'paper', checkout: 'zap', loading: 'hourglass', troll: 'rage', bluescreen: 'monitor', deadpixel: 'pixel',
+  ceo: 'briefcase', rocker: 'note', meatloaf: 'fork', whale: 'tear', icecream: 'ice', larry: 'eye', tooth: 'fangs', hal: 'zap', nana: 'flame', house: 'chip', warmspot: 'steam', rotisserie: 'bone', history: 'eye',
+  superbug: 'goo', board: 'briefcase', portatitan: 'mud', buffet: 'fry', blackfriday: 'price', mainline: 'nut', browntide: 'shell', quackzilla: 'flame', dumpmoth: 'snowball', grimwiper: 'skull', sugarcrash: 'candy', highroller: 'chip', uranus: 'rock', thecloud: 'cursor', numberthree: 'flame',
+};
+const TRAIL = { smelly: '#b4e34d', clogged: '#b4e34d', cold: '#a8ecff', soaked: '#6fd0ff', feverish: '#ffb03d', sticky: '#ffd95a', slippery: '#ffd95a', spooked: '#d0b0ff', dizzy: '#ffe9f4', reversed: '#d0b0ff', shrunk: '#d0b0ff' };
+const POINTED = new Set(['fry', 'staple', 'tear', 'cursor', 'fork', 'price']), UPRIGHT = new Set(['skull', 'flame', 'monitor', 'eye', 'steam', 'hourglass']);
+export const thrown = def => THROWS[def?.id] || 'goo';
+const made = new Map(), SIZE = 112;
+function sprite(name, boss, kit) {
+  const key = name + boss; if (made.has(key)) return made.get(key);
+  const make = () => { const v = document.createElement('canvas'); v.width = v.height = SIZE; return v; }, art = make(), a = art.getContext('2d'); a.translate(SIZE / 2, SIZE / 2);
+  if (DRAWN[name]) DRAWN[name](a); else a.drawImage(kit.picture(name, 96), -40, -40, 80, 80);
+  // The outline is the picture's own silhouette, stamped in a circle: dark red outside, bright red inside.
+  const out = make(), o = out.getContext('2d'), tint = colour => { const v = make(), q = v.getContext('2d'); q.drawImage(art, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = colour; q.fillRect(0, 0, SIZE, SIZE); return v; }, ring = (v, r) => { for (let i = 0; i < 20; i++) o.drawImage(v, Math.cos(i / 20 * TAU) * r, Math.sin(i / 20 * TAU) * r); };
+  ring(tint(DARK), boss ? 14 : 11); ring(tint(RED), boss ? 10 : 7); o.drawImage(art, 0, 0); made.set(key, out); return out;
+}
+export function foeShots(c, list, t, kit, seen) {
+  for (const b of list) if (seen(b)) { const hint = TRAIL[b.ail]; if (hint) { const v = Math.hypot(b.vx, b.vy) || 1; c.fillStyle = hint; for (let i = 1; i <= 3; i++) { const d = b.r * (1.35 + i * .75); c.globalAlpha = .95 - i * .2; c.beginPath(); c.arc(b.x - b.vx / v * d, b.y - b.vy / v * d, b.r * (.78 - i * .15), 0, TAU); c.fill(); } } }
+  c.globalAlpha = 1;
+  for (const b of list) if (seen(b)) { const name = thrown(b.by), z = b.r * (b.by?.quote ? 4.1 : 4.7), a = POINTED.has(name) ? Math.atan2(b.vy, b.vx) + (name === 'tear' ? -Math.PI / 2 : name === 'price' ? Math.PI : 0) : UPRIGHT.has(name) ? 0 : b.x * .012 + t * 2.4; c.save(); c.translate(b.x, b.y); c.rotate(a); c.drawImage(sprite(name, b.by?.quote ? 1 : 0, kit), -z / 2, -z / 2, z, z); c.restore(); }
+}
