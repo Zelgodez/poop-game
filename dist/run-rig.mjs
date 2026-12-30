@@ -189,7 +189,6 @@ export const rigs = kit => {
   /** Steam, sweat, shields and warnings over the top. */
   function extras(c, e, t, o, ph, f, wind, entry, tint) {
     if (e.ghosted) return; const top = e.y - e.r * 1.1;
-    if (wind > .2 && !e.decoy) { c.beginPath(); c.arc(e.x, e.y, e.r * (1.6 - wind * .35), 0, TAU); c.strokeStyle = `rgba(255,77,96,${wind * .75})`; c.lineWidth = 5; c.stroke(); }
     if (ph > 1 && entry === 1) for (let j = 0; j < (ph === 3 ? 7 : 3); j++) { const u = (t * (.7 + ph * .2) + j * .19) % 1, x = e.x + sin(j * 2.700) * e.r * .75, y = e.y - e.r * .3 - u * e.r * 1.2; if (f.end === 'burn' || ph === 3 && ['nova', 'shatter'].includes(f.end)) oval(c, x, y, 7 * (1 - u) + 1, 9 * (1 - u) + 1, j % 2 ? '#ffe25e' : '#ff7a2a'); else { c.globalAlpha = (1 - u) * .6; oval(c, x, y, 5 + u * 12, 5 + u * 10, j % 2 ? '#ffffff' : tint); c.globalAlpha = 1; } }
     if (e.guard || e.plate > 0) { for (let j = 0; j < 6; j++) { const a = t * 1.4 + j * TAU / 6; c.save(); c.translate(e.x + cos(a) * e.r * 1.25, e.y + sin(a) * e.r * 1.05); c.rotate(a); box(c, -7, -e.r * .34, 14, e.r * .68, 5); c.strokeStyle = INK; c.lineWidth = 6; c.stroke(); c.fillStyle = e.plate > 0 ? '#eef6fa' : '#ffd84f'; c.fill(); c.restore(); } }
     if (e.shield > t && !(e.entry > t)) { const u = clamp((t - (e.changed ?? t)) / 1.35); for (let j = 0; j < 12; j++) { const a = j / 12 * TAU + t * 2, l = e.r * (1.1 + u * .9); star(c, e.x + cos(a) * l, e.y + sin(a) * l, 11, j % 2 ? '#fff' : tint); } c.beginPath(); c.arc(e.x, e.y, e.r * 1.4, 0, TAU); c.strokeStyle = '#fff'; c.lineWidth = 5; c.stroke(); }
