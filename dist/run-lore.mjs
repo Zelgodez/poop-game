@@ -267,7 +267,7 @@ const BY_AI = {
 export function ending(r) {
   if (r.legend) return pick([`${r.legend.name} is gone. The bathroom is silent. You did that.`, `They will name a stall after you. ${r.legend.name} will not be attending.`], r);
   if (r.won && r.killer?.monster) return pick([`${r.killer.name} got the last word: "${r.killer.quote}"`, `You made it all the way to ${r.killer.name}. It did not even look down.`, `${r.killer.name} is still standing there. So close.`], r);
-  if (r.won) return pick(['Nobody will use this bathroom again. You did it.', 'You left it worse than you found it. Perfect.', 'The plumbing will tell stories about you.'], r);
+  if (r.won && !r.over) return pick(['Nobody will use this bathroom again. You did it.', 'You left it worse than you found it. Perfect.', 'The plumbing will tell stories about you.'], r);
   if (!r.over) return 'Walked out with your head high and your pants low.';
   const k = r.killer; if (!k) return 'Cause unknown. Nobody wants to look.';
   if (typeof k === 'string') return pick(CAUSES[k] || ['Something burst. It was you.'], r);

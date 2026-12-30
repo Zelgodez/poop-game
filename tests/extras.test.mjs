@@ -63,5 +63,6 @@ for (const j of all) { let done = 0, over = 0; for (let q = 0; q < 4; q++) { con
 { const go = () => { const r = new Run({ rng: seeded(99), twist: L.TWISTS[0] }); step(r, 40); return [r.kills, r.xp, r.p.x].join(); }; assert.equal(go(), go()); }
 for (const t of L.TWISTS) { const r = new Run({ rng: seeded(3), twist: t }); step(r, 5); }
 // Endings always have words, whoever did it.
+{ const r = make(); r.won = r.over = true; r.killer = foes[0]; assert(!/You did it|worse than you found|tell stories/.test(L.ending(r)), 'dying after the win is not told as a win'); }
 for (const f of [null, ...foes]) { const r = make(); r.over = true; r.killer = f; assert(L.ending(r).length > 10); assert(!/undefined|null/.test(L.ending(r) + L.titleFor(r))); }
 console.log('Super, object, secret, rival, job, rush, outfit, music and ending checks passed.');
