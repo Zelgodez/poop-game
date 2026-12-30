@@ -3,7 +3,9 @@
 // about 40, outfits sit on a butt painted at r = 78.
 const TAU = Math.PI * 2;
 // Characters with `words: true` in the data get a second sprite for facing left, so nothing reads backwards.
+import { mood, faceMouth } from './run-faces.mjs';
 let mirrored = false;
+export const mirror = on => { mirrored = on; };
 export const facing = art => Object.fromEntries(Object.entries(art).map(([id, draw]) => [id, (c, f, turn, flip) => { mirrored = !!flip; draw(c, f); mirrored = false; }]));
 export const tools = ({ INK, oval, ink, circle, box, stroke, poly }) => {
   const sh = (c, d, fill, w = 4) => { const p = new Path2D(d); c.strokeStyle = INK; c.lineWidth = w * 2; c.stroke(p); if (fill) { c.fillStyle = fill; c.fill(p); } };
@@ -13,7 +15,7 @@ export const tools = ({ INK, oval, ink, circle, box, stroke, poly }) => {
   const poo = (c, x, y, k) => at(c, x, y, k, () => { sh(c, 'M-20 16Q-28 4 -15 0Q-20 -11 -7 -13Q-4 -20 3 -26Q14 -18 8 -12Q20 -9 15 0Q28 4 20 16Z', '#8a5630', 3); li(c, '#5b351d', 3, 'M-13 1Q0 7 13 1'); });
   const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
   const die = (c, x, y, z, n, fill = '#fffdf4', pip = '#2b2033', rot = 0) => at(c, x, y, 1, () => { box(c, -z / 2, -z / 2, z, z, z * .22); ink(c, fill, Math.max(2, z * .08)); for (const [a, b] of PIPS[n]) oval(c, a * z * .25, b * z * .25, z * .095, z * .095, pip); }, rot);
-  const grin = (c, x, y, w, h, n = 5, dark = '#4b1420') => { c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y + h * 2, x + w, y); c.closePath(); c.fillStyle = dark; c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); for (let i = 0; i < n; i++) { const q = x - w * .8 + i * w * 1.6 / n; poly(c, [q, y + 1], [q + w * 1.6 / n, y + 1], [q + w * .8 / n, y + h * .6]); c.fillStyle = '#fff'; c.fill(); } };
+  const grin = (c, x, y, w, h, n = 5, dark = '#4b1420') => { if (mood.style) return faceMouth(c, x, y, w, h, n, dark); c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y + h * 2, x + w, y); c.closePath(); c.fillStyle = dark; c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); for (let i = 0; i < n; i++) { const q = x - w * .8 + i * w * 1.6 / n; poly(c, [q, y + 1], [q + w * 1.6 / n, y + 1], [q + w * .8 / n, y + h * .6]); c.fillStyle = '#fff'; c.fill(); } };
   const body = (c, coat, skin = '#efc19b', w = 38) => { box(c, -w, -8, w * 2, 62, 18); ink(c, coat); circle(c, 0, -28, 26); ink(c, skin); };
   const arm = (c, color, w, ...p) => { stroke(c, INK, w + 8, ...p); stroke(c, color, w, ...p); };
   return { sh, li, at, word, poo, die, grin, body, arm };

@@ -39,10 +39,10 @@ export function redeem(r, d) { r.tally.pooponds++; if (d.now) { r.src = 'boost';
 
 const RULES = {
   dice(r) {
-    const T = r.table ??= { at: 16, point: 0 }; if (r.t < T.at) return; T.at = r.t + 19;
+    const T = r.table ??= { at: 16, point: 0 }; T.rolling = r.t < T.shown; if (r.t < T.at) return; T.at = r.t + 19; T.shown = r.t + 1.3;
     const a = 1 + Math.floor(r.rng() * 6), b = 1 + Math.floor(r.rng() * 6), side = r.rng() < .5 ? -1 : 1;
     r.ents.push({ kind: 'dice', a, b, x: r.p.x + side * 130, y: r.p.y - 110, vx: 0, vy: 0, side, r: 30, age: 0, life: 3.6, hit: new Map(), seed: r.rng() * 9 });
-    r.events.push({ e: 'rule', id: 'rattle' }); r.plans.push({ at: r.t + 1.3, fn: () => settle(r, a, b) });
+    r.events.push({ e: 'rule', id: 'rattle' }); r.plans.push({ at: r.t + 1.3, fn: () => { T.last = { a, b, out: settle(r, a, b), at: r.t }; } });
   },
   swim(r) {
     if (r.t < (r.swimAt ??= 52)) return; r.swimAt = r.t + 78; say(r, 'Adult swim! Everybody out', 'whistle');

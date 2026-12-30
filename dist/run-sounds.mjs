@@ -96,3 +96,40 @@ export const SCORES = {
   stomp({ tone, noise }) { tone(0, 120, 30, .5, .6, 'sine'); noise(0, .4, 600, 80, .9); },
   quack({ tone }) { for (const at of [0, .13]) tone(at, 620, 430, .11, .16, 'sawtooth'); },
 };
+
+// ---- Bosses ----------------------------------------------------------------
+// Each boss belongs to a family of sounds and has a short tune of its own, worked out from its name, so no two
+// sound alike. kind: intro, wind (an attack is coming), phase, finale, trick, crack or down.
+const VOICES = {
+  engine: (k, at, f, l, v) => { k.tone(at, f * .5, f * .62, l, v * .9, 'sawtooth'); k.tone(at, f * .51, f * .6, l, v * .7, 'square'); }, metal: (k, at, f, l, v) => { for (const [m, q] of [[1, 1], [2.76, .5], [5.4, .25]]) k.tone(at, f * m, f * m * .99, l * 1.4, v * q, 'sine'); },
+  glass: (k, at, f, l, v) => { k.tone(at, f * 2, f * 2, l * 1.6, v * .7, 'sine'); k.tone(at, f * 5.02, f * 5, l, v * .2, 'sine'); }, buzz: (k, at, f, l, v) => { k.tone(at, f, f * 1.06, l, v * .6, 'sawtooth'); k.tone(at, f * 1.03, f * .98, l, v * .6, 'sawtooth'); },
+  beast: (k, at, f, l, v) => { k.toot(at, f * .5, f * .34, l * 1.5, v * 1.7); k.noise(at, l, 700, 160, v, 1.5); }, choir: (k, at, f, l, v) => { for (const m of [1, 1.26, 1.5]) k.tone(at, f * m, f * m, l * 1.7, v * .45, 'sine'); },
+  chip: (k, at, f, l, v) => { k.tone(at, f, f, l * .5, v * .6, 'square'); k.tone(at + l * .5, f * 1.5, f * 1.5, l * .5, v * .5, 'square'); }, whistle: (k, at, f, l, v) => { k.tone(at, f * 4, f * 4.3, l, v * .5, 'sine'); k.noise(at, l, 5200, 6200, v * .35, 6); },
+  bass: (k, at, f, l, v) => { k.tone(at, f * .5, f * .25, l * 1.3, v * 2.2, 'sine'); k.tone(at, f, f * .5, l, v * .5, 'square'); }, wet: (k, at, f, l, v) => { k.tone(at, f * .8, f * 1.7, l * .7, v * 1.2, 'sine'); k.pop(at + l * .3, v); k.noise(at, l, 900, 300, v * .5, 3); },
+  squeak: (k, at, f, l, v) => { k.tone(at, f * 2.4, f * 3.6, l * .5, v * .7, 'sine'); k.tone(at + l * .5, f * 3.4, f * 2.2, l * .5, v * .7, 'sine'); }, drum: (k, at, f, l, v) => { k.tone(at, f * .8, f * .28, .22, v * 2.4, 'sine'); k.noise(at, .09, 1700, 500, v); },
+  brass: (k, at, f, l, v) => { k.tone(at, f * .97, f, l, v * .8, 'sawtooth'); k.tone(at, f * 1.5, f * 1.5, l, v * .4, 'sawtooth'); }, wind: (k, at, f, l, v) => { k.noise(at, l * 1.7, f * 2, f * 5, v * 1.5, 5); k.tone(at, f, f * 1.1, l * 1.4, v * .3, 'sine'); },
+  bell: (k, at, f, l, v) => { for (const [m, q] of [[1, 1], [2.4, .4], [3.02, .25]]) k.tone(at, f * m, f * m, l * 2.2, v * .8 * q, 'sine'); }, ghost: (k, at, f, l, v) => { k.tone(at, f * 1.5, f * 1.33, l * 1.6, v * .8, 'sine'); k.tone(at + .05, f * 1.52, f * 1.31, l * 1.6, v * .5, 'triangle'); },
+  theremin: (k, at, f, l, v) => { k.tone(at, f * 1.8, f * 2.1, l * 1.4, v * .9, 'sine'); k.tone(at, f * .9, f * 1.05, l * 1.4, v * .4, 'triangle'); },
+};
+const STEPS = [0, 1, 3, 5, 6, 7, 8, 11, 12], hash = id => [...id].reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+const bossTune = id => { let n = hash(id); return Array.from({ length: 5 }, (_, i) => { n = Math.imul(n ^ n >>> 13, 1540483477) >>> 0; return i ? STEPS[n % STEPS.length] : 0; }); };
+const EVEN = { wind: 2, whistle: 1.7, chip: 1.35, buzz: 1.3, brass: 1.3, squeak: 1.25, drum: .75, bass: .75 };
+export const voiceOf = v => VOICES[v] ? v : 'brass';
+export function bossSfx(sound, id, voice, kind, force = 1) {
+  const V = VOICES[voiceOf(voice)], root = 130 * 2 ** (hash(id) % 9 / 12), tune = bossTune(id), note = s => root * 2 ** (s / 12);
+  SCORES['~boss'] = k => {
+    if (kind === 'intro') { tune.forEach((s, i) => V(k, i * .19, note(s), i === 4 ? .8 : .2, .2)); V(k, .76, note(tune[4] - 12), .9, .16); }
+    if (kind === 'wind') { V(k, 0, note(tune[1]), .12, .13); V(k, .1, note(tune[1] + 5), .16, .15); }
+    if (kind === 'phase') { k.noise(0, .8, 1300, 110, .45, 1); [0, 1, 6].forEach((s, i) => V(k, i * .05, note(s), .7, .16)); tune.slice(0, 4).forEach((s, i) => V(k, .75 + i * .12, note(s + 12), .16, .15)); }
+    if (kind === 'finale') { for (let i = 0; i < 8; i++) V(k, i * .1, note(tune[i % 5] + (i > 3 ? 12 : 0)), .12, .15); k.toot(.8, 70, 44, .8, .35); }
+    if (kind === 'trick') { V(k, 0, note(12), .14, .13); V(k, .14, note(tune[2]), .28, .14); }
+    if (kind === 'crack') { k.noise(0, .35, 6500, 1800, .5); V(k, .05, note(18), .3, .12); }
+    if (kind === 'down') { [...tune].reverse().forEach((s, i) => V(k, i * .17, note(s - i * 2), i === 4 ? .9 : .18, .17)); k.noise(.6, .8, 900, 70, .4, 1); }
+  }; return sfx(sound, '~boss', force * (EVEN[voiceOf(voice)] || 1));
+}
+Object.assign(SCORES, {
+  cheer({ tone, noise }) { noise(0, 1.1, 1100, 2300, .34, .7); noise(.1, .9, 2400, 3300, .18, 1); seq([523, 659, 784, 1047, 1319], .08, (at, f) => tone(at, f, f, .22, .1)); for (let i = 0; i < 8; i++) noise(.2 + i * .09, .03, 3000, 1500, .3); },
+  groan({ tone, noise }) { for (const f of [196, 233, 277]) tone(0, f, f * .62, .9, .1, 'sawtooth'); noise(0, .8, 700, 260, .25, 1); },
+  seven({ tone }) { for (let i = 0; i < 3; i++) { tone(i * .34, 740, 740, .16, .13, 'square'); tone(i * .34 + .17, 523, 523, .16, .13, 'square'); } },
+  drop({ tone }) { seq([784, 1175, 1568], .07, (at, f) => { tone(at, f, f, .35, .11); tone(at, f * 1.5, f * 1.5, .35, .05, 'sine'); }); },
+});

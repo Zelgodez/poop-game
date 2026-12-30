@@ -82,12 +82,16 @@ const NOTE = m => 440 * 2 ** ((m - 69) / 12);
 const degree = ch => ch >= '1' && ch <= '9' ? +ch : ch >= 'a' && ch <= 'g' ? ch.charCodeAt(0) - 103 : null;
 export const bars = tune => tune.split('|');
 
+/** Who plays the tune when a boss is around, by the boss's voice. */
+const LEADS = { engine: 'fuzz', metal: 'steel', glass: 'glass', buzz: 'reed', beast: 'tuba', choir: 'choir', chip: 'chip', whistle: 'vibes', bass: 'fuzz', wet: 'clarinet', squeak: 'clarinet', drum: 'brass', brass: 'brass', wind: 'reed', bell: 'box', ghost: 'theremin', theremin: 'theremin' }, TURNS = [[1, 1, 6, 5], [1, 6, 4, 5], [1, 4, 1, 5], [1, 3, 6, 5], [1, 2, 1, 5]];
 export class Music {
   constructor(sound) { this.sound = sound; this.on = true; this.id = null; this.want = 'calm'; this.now = 'calm'; this.danger = this.hot = this.rolling = false; this.heat = 0; this.soft = 0; this.level = .42; this.timer = null; this.bar = this.step = 0; }
   /** Start a stage's tune, or 'menu'. Playing the same one again changes nothing. */
   play(id, section = 'calm') { if (this.id === id) return; this.id = id; this.want = this.now = section; this.danger = this.hot = this.rolling = false; this.heat = 0; this.bar = this.step = 0; this.next = 0; this.clear(); this.timer ??= setInterval(() => this.tick(), 50); }
   stop() { clearInterval(this.timer); this.timer = null; this.id = null; this.clear(); }
   set(section, danger) { this.want = section; this.danger = danger; }
+  /** Each boss leads the band in its own way: its instrument, its key and its chords. Null for nobody in particular. */
+  star(b) { this.boss = b && { lead: LEADS[b.voice] || 'brass', shift: [0, 2, -2, 3, 5, -1][b.n % 6], chords: TURNS[b.n % TURNS.length], turn: b.n % 4, phase: b.phase }; }
   /** 0 normal, 1 muffled behind a menu, 2 out of the way of an alarm. */
   hush(n) { if (n !== this.soft) { this.soft = n; this.mix(); } }
   toggle(on) { this.on = on; this.mix(); if (!on) this.clear(); else this.next = 0; }
@@ -113,16 +117,16 @@ export class Music {
     if (this.danger && !this.hot) { if (s % 4 === 0) { if (this.rolling) { this.hot = true; this.rolling = false; this.hit(t, .3); } else this.rolling = true; } }
     else { this.rolling = false; if (!this.danger && this.hot && s === 0) this.hot = false; }
     this.heat += ((this.hot ? 1 : 0) - this.heat) * (this.hot ? .2 : .06); // the tempo leans in and eases off
-    const beast = this.now === 'monster', heavy = beast || this.now === 'boss' || this.now === 'secret', bpm = (beast ? 138 : T.bpm) * (heavy ? 1.1 : this.now === 'fight' ? 1.04 : 1) * (1 + .2 * this.heat), q = 15 / Math.min(172 + 22 * this.heat, bpm);
+    const beast = this.now === 'monster', heavy = beast || this.now === 'boss' || this.now === 'secret', bpm = (beast ? 138 : T.bpm) * (heavy ? 1.1 : this.now === 'fight' ? 1.04 : 1) * (1 + .2 * this.heat) * (heavy && this.boss ? 1 + .04 * (this.boss.phase - 1) : 1), q = 15 / Math.min(172 + 22 * this.heat, bpm);
     this.compose(T, t, s, q, len); this.next += q * (T.swing && !heavy && !this.hot ? (s % 4 < 2 ? 1 + T.swing : 1 - T.swing) : 1); if (++this.step >= len) { this.step = 0; this.bar++; }
   }
   compose(T, t, s, q, len) {
     const now = this.now, hot = this.hot, beast = now === 'monster', secret = beast || now === 'secret', own = beast ? MONSTER : SECRET, heavy = secret || now === 'boss', fight = now === 'fight', K = secret ? own : T, scale = SCALES[hot && !heavy ? (['major', 'lydian', 'mixo'].includes(K.scale) ? 'minor' : K.scale) : heavy && !secret ? (['major', 'lydian', 'mixo'].includes(T.scale) ? 'harm' : T.scale) : K.scale], three = T.beats === 3, busy = fight || hot, lift = hot && heavy ? 2 : 0;
-    const phrase = heavy ? 'X' : Math.floor(this.bar / 4) % 4 === 2 || (fight && Math.floor(this.bar / 4) % 2) ? 'B' : 'A', tune = bars(secret ? (three ? own.X3 : own.X) : T[phrase]), chords = secret ? own.chords : heavy ? [1, 1, 6, 5] : phrase === 'B' ? T.chordsB : T.chords, chord = chords[this.bar % 4];
-    const pitch = (d, up = 0) => { const n = d - 1, o = Math.floor(n / 7); return NOTE(T.root + lift + 12 * (o + up) + scale[(n % 7 + 7) % 7]); };
+    const phrase = heavy ? 'X' : Math.floor(this.bar / 4) % 4 === 2 || (fight && Math.floor(this.bar / 4) % 2) ? 'B' : 'A', tune = bars(secret ? (three ? own.X3 : own.X) : T[phrase]), chords = secret ? own.chords : heavy ? this.boss?.chords || [1, 1, 6, 5] : phrase === 'B' ? T.chordsB : T.chords, chord = chords[this.bar % 4];
+    const pitch = (d, up = 0) => { const n = d - 1, o = Math.floor(n / 7); return NOTE(T.root + lift + (heavy && !beast && this.boss ? this.boss.shift : 0) + 12 * (o + up) + scale[(n % 7 + 7) % 7]); };
     // The tune. The first time round a boss theme, only the bass and drums play the odd bars.
-    const line = tune[this.bar % 4], i = s / 2;
-    if (s % 2 === 0) { const d = degree(line[i] || '.'); if (d !== null) { let n = 1; while (line[i + n] === '-') n++; const rest = !heavy && Math.floor(this.bar / 4) % 4 === 3 && !busy; if (!rest) { const lead = heavy ? (secret ? own.lead : T.lead === 'chip' || T.lead === 'fuzz' ? T.lead : 'brass') : T.lead, up = T.root < 46 ? 2 : 1; this.voice(lead, t, pitch(d, up), n * q * 2, .17); if (heavy || busy) this.voice(lead, t, pitch(d - 2, up), n * q * 2, .07); if (hot) this.voice('chip', t, pitch(d, up + (up > 1 ? 0 : 1)), n * q * 1.6, .06); } } }
+    const line = tune[(this.bar + (heavy && !beast && this.boss ? this.boss.turn : 0)) % 4], i = s / 2;
+    if (s % 2 === 0) { const d = degree(line[i] || '.'); if (d !== null) { let n = 1; while (line[i + n] === '-') n++; const rest = !heavy && Math.floor(this.bar / 4) % 4 === 3 && !busy; if (!rest) { const lead = heavy ? (secret ? own.lead : this.boss ? this.boss.lead : T.lead === 'chip' || T.lead === 'fuzz' ? T.lead : 'brass') : T.lead, up = T.root < 46 ? 2 : 1; this.voice(lead, t, pitch(d, up), n * q * 2, .17); if (heavy || busy) this.voice(lead, t, pitch(d - 2, up), n * q * 2, .07); if (hot) this.voice('chip', t, pitch(d, up + (up > 1 ? 0 : 1)), n * q * 1.6, .06); } } }
     if (beast && s === 0) for (const f of [1, 3, 5]) this.voice('choir', t, pitch(chord + f - 1, 1), len * q * .98, .036); // a choir behind everything
     if (beast && s % 8 === 0) this.thump(t, .4);
     // Chords.

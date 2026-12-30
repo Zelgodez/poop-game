@@ -2,10 +2,10 @@ import {KEYS,loadSave,storeSave} from './platform.mjs';
 import {opts,setOpt,onOpts} from './options.mjs';
 import {W,H,FLOOR,clamp,exhaust,spring,bounceBall,hitRect,landing,STOOLS,LEVELS,WIPES,WIPE_POWER,GRIME,flightPenalty,insideBody} from './physics.mjs';
 import {Sound} from './audio.mjs?v=82';
-import {Renderer} from './render.mjs?v=47';
+import {Renderer} from './render.mjs?v=48';
 import {Recorder,frameAt,SPEED} from './replay.mjs';
 import {pic} from './run-view.mjs';
-import {openRun,runRecord} from './run.mjs?v=90';
+import {openRun,runRecord} from './run.mjs?v=91';
 const $=id=>document.getElementById(id),canvas=$('world'),sound=new Sound();
 const SAVE=KEYS[1];let saved={medals:{},achievements:[],settings:{volume:.65,anatomy:true,bloody:true,shake:true},sandbox:null,total:0};
 {const x=loadSave(SAVE);if(x)saved={...saved,...x,settings:{...saved.settings,...x.settings}};}

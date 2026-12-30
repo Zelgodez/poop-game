@@ -1,6 +1,7 @@
 // The big stuff: super abilities, stage objects, side jobs, secret bosses, rivalries and boss rush.
 // Like run-sim.mjs this has no drawing. Everything that moves by itself is an entry in run.ents;
 // run-extras.mjs draws each kind.
+import { arrive } from './run-boss.mjs';
 import { BOSS_SLOTS, LATE_SLOT, RUN_LENGTH, BOSSES, BOOSTS, SUPER_LEVEL, byId } from './run-data.mjs';
 import { SECRETS, RIVALS, PROPS, JOBS } from './run-lore.mjs';
 import { stepBig } from './run-monsters.mjs';
@@ -161,7 +162,7 @@ function stepSecret(r) {
   if (r.tally.secret || r.secretDone || r.t < 60 || (r.secretClock || 0) > r.t) return; r.secretClock = r.t + .5;
   const d = SECRETS.find(s => s.stage === r.stage.id); if (!r.secretOn && d.test(r)) r.secretOn = true; if (!r.secretOn) return;
   const next = BOSS_SLOTS[r.bossIndex]; if (r.enemies.some(e => e.boss && !e.mini) || (next && next.at - r.t < 14)) return;
-  r.secretDone = true; const e = r.spawn(d, ...r.rim(), { boss: slotNow(r, .95) }); e.secret = true; r.events.push({ e: 'boss', name: d.name, def: d, secret: true });
+  r.secretDone = true; const e = r.spawn(d, ...r.rim(), { boss: { ...slotNow(r, .95), late: 3 } }); e.secret = true; arrive(r, e); r.events.push({ e: 'boss', name: d.name, def: d, secret: true });
 }
 /** The secret boss went down: called from Run.kill. */
 export function secretReward(r, e) {
@@ -169,7 +170,7 @@ export function secretReward(r, e) {
   r.drops.push({ kind: 'jackpot', x: e.x, y: e.y + 60 }); r.events.push({ e: 'secretdown', def: e.def });
 }
 export function rivals(r) {
-  const [a, b, one, two] = RIVALS[r.stage.id], slot = BOSS_SLOTS[2], half = { ...slot, hp: slot.hp * .62, xp: slot.xp * .6 }, at = r.rng() * TAU, pair = [a, b].map((id, i) => { const e = r.spawn(byId(BOSSES, id), ...r.rim(at + i * Math.PI), { boss: half }); e.rival = true; return e; });
+  const [a, b, one, two] = RIVALS[r.stage.id], slot = BOSS_SLOTS[2], half = { ...slot, late: 2, hp: slot.hp * .62, xp: slot.xp * .6 }, at = r.rng() * TAU, pair = [a, b].map((id, i) => { const e = r.spawn(byId(BOSSES, id), ...r.rim(at + i * Math.PI), { boss: half }); arrive(r, e, at + i * Math.PI); e.rival = true; return e; });
   pair[0].foe = pair[1]; pair[1].foe = pair[0]; pair[0].say = { text: one, left: 3.2 }; r.plans.push({ at: r.t + 3.4, fn: () => { if (!pair[1].dead) pair[1].say = { text: two, left: 3 }; } });
   r.feud = { pair, at: r.t + 5 }; r.events.push({ e: 'rivals', a: pair[0].def, b: pair[1].def, one, two });
 }
@@ -188,7 +189,7 @@ export function setupRush(r) { const list = BOSSES.slice(); r.rush = { list: [],
 export function stepRush(r) {
   const q = r.rush; if (q.done >= RUSH_LENGTH || r.t < q.next || r.enemies.some(e => e.boss)) return;
   const def = q.list[q.done], final = q.done === RUSH_LENGTH - 1; q.next = Infinity;
-  r.spawn(def, ...r.rim(), { boss: { at: r.t, hp: 750 * 1.42 ** q.done, dmg: 13 + q.done * 1.3, xp: 60 + q.done * 26 }, final }); r.events.push({ e: 'boss', name: def.name, def, final, count: q.done + 1 });
+  arrive(r, r.spawn(def, ...r.rim(), { boss: { at: r.t, hp: 750 * 1.42 ** q.done, dmg: 13 + q.done * 1.3, xp: 60 + q.done * 26 }, final })); r.events.push({ e: 'boss', name: def.name, def, final, count: q.done + 1 });
 }
 
 export function stepPowers(r, dt, inp) {

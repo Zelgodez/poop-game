@@ -1,5 +1,6 @@
 // Words and lists for the bigger features: secret bosses, rivalries, side jobs, stage objects,
 // outfits, daily twists, biographies and endings. Rules for them live in run-powers.mjs.
+import { GEAR } from './run-dossier.mjs';
 
 // One hidden boss per stage. test(run) watches what the player has been up to; hint is shown in the Guide.
 export const SECRETS = [
@@ -121,6 +122,8 @@ export const OUTFITS = [
   { id: 'reaperhood', name: 'Grim Hood', slot: 'hat', boss: 'grimwiper' },  { id: 'gummycrown', name: 'Gummy Crown', slot: 'hat', boss: 'sugarcrash' },
   { id: 'monocle', name: 'Monocle and Mustache', slot: 'eyes', also: 'face', boss: 'highroller' },  { id: 'planetring', name: 'Rings of Uranus', slot: 'back', boss: 'uranus' },
   { id: 'raincloud', name: 'Personal Cloud', slot: 'hat', boss: 'thecloud' },  { id: 'threeflames', name: 'Three Flames', slot: 'hat', boss: 'numberthree' },
+  // Four or five things from every boss; see run-dossier.mjs.
+  ...GEAR,
 ];
 
 // Guide entries for everyone else.

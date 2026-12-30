@@ -11,7 +11,7 @@ export const still = () => { show = null; };
 
 /** One frame. With less movement the new look is simply there. */
 export function fitting(canvas, def, t, worn, calm) {
-  let look = worn, pose = {}, dice = null, burst = -1; const u = show ? Math.max(0, t - show.at) : 9; if (show && (calm || u > 2.4)) show = null;
+  let look = worn, pose = { calm }, dice = null, burst = -1; const u = show ? Math.max(0, t - show.at) : 9; if (show && (calm || u > 2.4)) show = null;
   if (show?.kind === 'twirl') { look = u < TWIRL * .28 ? show.was : show.now; pose = spin(u / TWIRL); burst = u - TWIRL * .8; }
   if (show?.kind === 'roll') {
     if (u < ROLL) { const n = Math.floor(u / .13), q = u / .13 % 1; look = show.tries[n % show.tries.length]; pose = { lift: Math.sin(q * Math.PI) * 5, small: .94, squash: q < .25 ? .5 : 0 }; }

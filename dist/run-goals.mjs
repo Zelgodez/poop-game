@@ -108,6 +108,11 @@ export const GOALS = [
   { group: 'life', id: 'million', name: 'Seven-Figure Stink', text: 'Deal 1,000,000 damage', pay: 200, of: 1000000, have: s => all(s, 'dealt') },
   { group: 'life', id: 'deaths25', name: 'Down the Drain', text: 'Get wiped out 25 times', pay: 100, of: 25, have: s => all(s, 'deaths') },
   { group: 'life', id: 'dress', name: 'Overdressed', text: 'Collect 20 outfits', pay: 200, of: 20, have: s => s.outfits.length },
+  { group: 'life', id: 'dress100', name: 'Walk-In Closet', text: 'Collect 100 outfits', pay: 500, of: 100, have: s => s.outfits.length },
+  { group: 'life', id: 'dress300', name: 'Needs a Bigger Bathroom', text: 'Collect 300 outfits', pay: 1500, of: 300, have: s => s.outfits.length },
+  { group: 'life', id: 'whole1', name: 'The Full Set', text: 'Complete one boss collection', pay: 150, of: 1, have: s => s.outfits.filter(id => id.endsWith('_aura')).length },
+  { group: 'life', id: 'whole15', name: 'Curator of Crap', text: 'Complete 15 boss collections', pay: 1000, of: 15, have: s => s.outfits.filter(id => id.endsWith('_aura')).length },
+  { group: 'life', id: 'dares', name: 'Triple Dog Dare', text: 'Finish 10 secret boss challenges', pay: 400, of: 10, have: s => Object.values(s.trophies || {}).filter(t => t.dare).length },
   { group: 'life', id: 'bestiary', name: 'People Person', text: 'Kill 60 different kinds of enemy', pay: 300, of: 60, have: s => new Set(Object.values(s.stats.butts).flatMap(b => Object.keys(b.kinds))).size },
   // One for every butt, stage and weapon
   { group: 'stage', id: 'hell', name: 'Burn Notice', text: 'Win in the Bathroom of the Damned', pay: 400, test: r => r.won && r.stage.id === 'hell' },
