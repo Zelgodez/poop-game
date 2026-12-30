@@ -4,7 +4,8 @@
 // run-cast3.mjs draws the monsters themselves.
 import { cast } from './run-lore.mjs';
 import { BOSSES, BOSS_SLOTS, LATE_SLOT, ENEMIES, GOBLIN, STAGES, PASSIVES, WEAPONS, byId } from './run-data.mjs';
-const TAU = Math.PI * 2;
+import { STEPS, clear, loosen, chat, signature, scar } from './run-fight.mjs';
+const TAU = Math.PI * 2, lv = e => Math.min(3, e.phase);
 
 // ---- Endless upgrades -----------------------------------------------------------
 // Offered whenever a level-up or a present has nothing better left to give.
@@ -61,8 +62,8 @@ export function stepOvertime(r, dt) {
 }
 
 // ---- The monsters -----------------------------------------------------------------
-// Three phases each, changing at two thirds and one third of their health. The words in `moves`
-// are either ordinary boss moves (run-sim.mjs) or one of the BIG ones below.
+// Four phases each, like every boss: their own attacks are in run-fights.mjs. In between they fall back on `moves`
+// (one list for each of the first three phases), which are either ordinary boss moves (run-sim.mjs) or one of the BIG ones below.
 export const MONSTERS = [
   { id: 'superbug', stage: 'lab', name: 'The Superbug', quote: 'Kills 99.9 percent of butts.', color: '#7ccf4a', speed: 54, ail: 'feverish', rain: 'petri',
     moves: [['quake', 'summon', 'aimed'], ['quake', 'debris', 'stream', 'summon'], ['stream', 'flood', 'quake', 'rampage']], shout: { flood: 'Evacuate the lab!' },
@@ -169,18 +170,23 @@ export function stepMeal(r, dt) {
 }
 function stepMonster(r) {
   const e = r.monster; if (e.dead) return;
-  if (e.phase < 3 && e.hp < e.max * (e.phase === 1 ? .66 : .33)) {
-    e.phase++; e.hp = e.max * (e.phase === 2 ? .66 : .33); e.shield = r.t + 1.8; e.mode = ''; e.clock = 2; e.turnNo = 0; e.pull = 0; e.hold = 0; e.say = { text: e.def.lines[e.phase - 2], left: 3.4 }; e.speed *= 1.1;
-    r.ents = r.ents.filter(q => !['beam', 'flood', 'shock'].includes(q.kind)); r.plans = r.plans.filter(q => q.who !== e); r.foeShots.length = 0;
+  if (e.fake) { playDead(r, e); return; } if (!(e.entry > r.t)) chat(r, e); if (e.guardUntil && r.t > e.guardUntil) { e.guardUntil = 0; e.guard = false; }
+  if (e.phase < 4 && e.hp <= e.max * STEPS[e.phase - 1] + 2) {
+    if (e.phase === 3 && e.def.id === 'numberthree' && !e.faked) { clear(r, e); r.foeShots.length = 0; Object.assign(e, { faked: true, fake: r.t, shield: r.t + 9, mode: '', high: 0, air: 0, pull: 0, push: 0, stun: 0, say: { text: 'Three... two...', left: 1.4 } }); r.safe = r.t + 6; r.events.push({ e: 'fakewin', def: e.def }); return; }
+    e.phase++; e.hp = Math.min(e.hp, e.max * STEPS[e.phase - 2]); e.changed = r.t; e.stun = 0; e.high = e.air = 0; e.push = 0; e.shield = r.t + 1.8; e.mode = ''; e.clock = 2; e.turnNo = 0; e.pull = 0; e.hold = 0; e.say = { text: e.phase === 4 ? signature(e)[0] + '!' : e.def.lines[e.phase - 2], left: 3 }; e.speed *= 1.07; if (e.phase === 2) loosen(r, e); for (let i = 0; i < 6; i++) scar(r, e, e.x + (r.rng() - .5) * 420, e.y + (r.rng() - .5) * 300, 70);
+    clear(r, e); r.foeShots.length = 0; for (const z of r.zones) if (z.fuse && z.by === e.def) { z.life = 0; z.void = true; } r.zones = r.zones.filter(z => !z.void);
     r.waves.push({ x: e.x, y: e.y, r: 330, life: .6, max: .6, kind: 'boom' }); const d = Math.hypot(r.p.x - e.x, r.p.y - e.y) || 1; if (d < 330) { r.p.vx += (r.p.x - e.x) / d * 620; r.p.vy += (r.p.y - e.y) / d * 620; }
     r.drops.push({ kind: 'food', x: r.p.x - 70, y: r.p.y + 60 }, { kind: 'food', x: r.p.x + 70, y: r.p.y + 60 }); r.events.push({ e: 'rage', def: e.def, phase: e.phase });
   }
 }
+/** Number Three only looks finished: the victory screen comes up, and then something reaches through it. */
+export const FAKE = { rip: 4.2, back: 5 };
+function playDead(r, e) { const u = r.t - e.fake; r.p.hurt = Math.max(r.p.hurt, .2); if (u > FAKE.rip && !e.ripped) { e.ripped = true; r.events.push({ e: 'fakerip', def: e.def }); } if (u > FAKE.back) { e.fake = 0; e.shield = 0; r.safe = r.t + 1.2; } }
 /** Nobody deletes a monster in two seconds: past 1.3% of its health in one second, damage counts a tenth. */
-export function soak(r, e, dmg) { const cap = e.max * .013; if (!(e.soakEnd > r.t)) { e.soakEnd = r.t + 1; e.soaked = 0; } const free = Math.max(0, cap - e.soaked); e.soaked += dmg; const n = dmg <= free ? dmg : free + (dmg - free) * .1; return e.phase < 3 ? Math.min(n, e.hp - 1) : n; }
+export function soak(r, e, dmg) { const cap = e.max * .013; if (!(e.soakEnd > r.t)) { e.soakEnd = r.t + 1; e.soaked = 0; } const free = Math.max(0, cap - e.soaked); e.soaked += dmg; const n = dmg <= free ? dmg : free + (dmg - free) * .1; return e.phase < 4 ? Math.max(0, Math.min(n, e.hp - e.max * STEPS[e.phase - 1] + 1)) : n; }
 /** Falls over at last: called from Run.kill. */
 export function monsterDown(r, e) {
-  r.monster = null; if (r.wide) { r.wide = false; r.viewR /= 1.25; } r.ents = r.ents.filter(q => !['beam', 'flood', 'shock'].includes(q.kind)); r.plans = r.plans.filter(q => q.who !== e); r.foeShots.length = 0; r.tally.monsters++; r.bossKills++; r.legend = e.def;
+  r.monster = null; if (r.wide) { r.wide = false; r.viewR /= 1.25; } clear(r, e); for (const o of r.enemies) if (o.holder === e) o.dead = true; for (const z of r.zones) if ((z.fuse || z.kind === 'ember') && z.by === e.def) { z.life = 0; z.void = true; } r.zones = r.zones.filter(z => !z.void); r.foeShots.length = 0; r.tally.monsters++; r.bossKills++; r.legend = e.def;
   r.p.hp = r.s.hp; r.coins += Math.round(300 * r.s.gold); r.ot.next = r.t + 900; r.ot.omen = false; r.ot.at = Math.max(r.ot.at, r.t + 60); r.nextBoss = r.t + 100;
   for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, d = 40 + i % 4 * 30; r.drops.push({ kind: 'coin', value: 5, x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d }); }
   r.drops.push({ kind: 'gem', value: 900, x: e.x, y: e.y }, { kind: 'jackpot', x: e.x, y: e.y + 70 }); r.events.push({ e: 'monsterdown', def: e.def }); r.plans.push({ at: r.t + 1.8, fn: () => r.queue.push('legend') });
@@ -192,21 +198,21 @@ const toward = (r, e) => Math.atan2(r.p.y - e.y, r.p.x - e.x);
 /** Each returns how long the monster is busy with it. */
 export const BIG = {
   // Turning beams of light, water or whatever this one is full of. Walk around with them.
-  beam(r, e) { const n = e.phase, way = r.rng() < .5 ? -1 : 1; e.hold = r.t + 5.4; ent(r, 'beam', e.x, e.y, { who: e, n, ang: toward(r, e) - way * Math.PI / n * .8, spin: way * (.3 + .05 * e.phase), warm: 1.2, life: 5.4, len: 1100, wide: 21, dmg: e.dmg * .8, color: e.def.color }); return 6; },
+  beam(r, e) { const n = lv(e), way = r.rng() < .5 ? -1 : 1; e.hold = r.t + 5.4; ent(r, 'beam', e.x, e.y, { who: e, n, ang: toward(r, e) - way * Math.PI / n * .8, spin: way * (.3 + .05 * lv(e)), warm: 1.2, life: 5.4, len: 1100, wide: 21, dmg: e.dmg * .8, color: e.def.color }); return 6; },
   // Everything hits except the green spots.
   flood(r, e) { const n = 2, a = r.rng() * TAU, safe = []; for (let i = 0; i < n; i++) { const b = a + i * (2 + r.rng() * 1.6), d = 150 + r.rng() * 90; safe.push({ x: r.p.x + Math.cos(b) * d, y: r.p.y + Math.sin(b) * d, r: 78 }); } e.hold = r.t + 2; ent(r, 'flood', r.p.x, r.p.y, { who: e, safe, life: 3, max: 3, dmg: e.dmg * 1.25, color: e.def.color }); return 4; },
   // Rings that roll outwards with one gap each. Go through the gap, or dash.
-  quake(r, e) { for (let i = 0; i < 1 + e.phase; i++) plan(r, e, .5 + i * 1.05, () => { ent(r, 'shock', e.x, e.y, { who: e, r: e.r * .7, max: 900, v: 250, life: 4, gap: toward(r, e) + (r.rng() - .5) * 2.2, open: .42, dmg: e.dmg * .8, color: e.def.color }); r.events.push({ e: 'land', big: true }); }); return 2.6 + e.phase * .9; },
+  quake(r, e) { for (let i = 0; i < 1 + lv(e); i++) plan(r, e, .5 + i * 1.05, () => { ent(r, 'shock', e.x, e.y, { who: e, r: e.r * .7, max: 900, v: 250, life: 4, gap: toward(r, e) + (r.rng() - .5) * 2.2, open: .42, dmg: e.dmg * .8, color: e.def.color }); r.events.push({ e: 'land', big: true }); }); return 2.6 + lv(e) * .9; },
   stream(r, e) { const spin = (r.rng() < .5 ? -1 : 1) * .19, a = r.rng() * TAU; for (let i = 0; i < 24; i++) plan(r, e, .35 + i * .14, () => { for (let j = 0; j < 3; j++) r.foeShot(e, a + i * spin + j / 3 * TAU, 165, 10); }); return 4.6; },
   slams(r, e) { for (let i = 0; i < 3; i++) plan(r, e, i * 1.55, () => r.bossAct(e, toward(r, e), 'stomp')); return 5.4; },
   rampage(r, e) { for (let i = 0; i < 3; i++) plan(r, e, i * 1.75, () => r.bossAct(e, toward(r, e), 'charge')); return 5.9; },
   vacuum(r, e) { e.pull = 3; plan(r, e, 2.6, () => r.bossAct(e, toward(r, e), 'ring')); return 4.6; },
-  debris(r, e) { for (let i = 0; i < 1 + e.phase; i++) plan(r, e, i * 1.1, () => r.bossAct(e, 0, 'rain')); return 2.4 + e.phase * .9; },
+  debris(r, e) { for (let i = 0; i < 1 + lv(e); i++) plan(r, e, i * 1.1, () => r.bossAct(e, 0, 'rain')); return 2.4 + lv(e) * .9; },
   family(r, e) { const list = cast(r.stage).filter(id => !r.enemies.some(q => q.mini && !q.dead && q.def.id === id)); if (r.enemies.filter(q => q.mini && !q.dead).length > 1 || !list.length) { r.bossAct(e, 0, 'summon'); return 2.4; } const m = r.spawn(byId(BOSSES, any(r, list)), e.x + 90, e.y, { boss: LATE_SLOT, mini: true }); m.hp = m.max *= .6; r.events.push({ e: 'rematch', def: m.def }); return 3; },
 };
 export function monsterAct(r, e, a) {
-  const list = e.def.moves[e.phase - 1], move = list[e.turnNo++ % list.length], say = e.def.shout?.[move]; if (say) e.say = { text: say, left: 2 };
-  let busy = 2.4; if (BIG[move]) busy = BIG[move](r, e); else r.bossAct(e, a, move); e.clock = busy * [1, 1, .92, .84][e.phase];
+  const list = e.def.moves[lv(e) - 1], move = list[(e.oldNo = (e.oldNo || 0) + 1) % list.length], say = e.def.shout?.[move]; if (say) e.say = { text: say, left: 2 };
+  let busy = 2.4; if (BIG[move]) busy = BIG[move](r, e); else r.bossAct(e, a, move); e.clock = busy * [1, 1, .95, .9, .84][e.phase];
 }
 /** Beams, rings and floods, once per frame. */
 export function stepBig(r, e, dt) {

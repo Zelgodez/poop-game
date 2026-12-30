@@ -1,5 +1,6 @@
 // Artwork for secret bosses, outfits, stage objects, supers and side jobs.
 // Everything is drawn here by code. `kit` holds the shared helpers from run-view.mjs.
+import { hazards, tone } from './run-hazards.mjs';
 import { drawDice } from './run-cast2.mjs';
 import { cartAt } from './run-powers.mjs';
 const TAU = Math.PI * 2;
@@ -105,7 +106,7 @@ function big(c, run, t, kit) {
   for (const e of run.ents) {
     if (e.kind === 'flood') {
       const u = Math.min(1, e.age / (e.max - .1)); c.beginPath(); c.rect(e.x - 1400, e.y - 1400, 2800, 2800); for (const q of e.safe) { c.moveTo(q.x + q.r, q.y); c.arc(q.x, q.y, q.r, 0, TAU, true); }
-      c.fillStyle = `rgba(226,32,58,${.12 + u * .34 + .05 * Math.sin(t * (8 + u * 24))})`; c.fill('evenodd');
+      const look = tone(e.look); if (look) { c.globalAlpha = .1 + u * .45; c.fillStyle = look[0]; c.fill('evenodd'); c.save(); c.clip('evenodd'); c.strokeStyle = look[1]; c.lineWidth = 6; c.globalAlpha = .15 + u * .5; for (let j = -9; j < 10; j++) { c.beginPath(); for (let i = -12; i < 13; i++) c.lineTo(e.x + i * 60, e.y + j * 62 + Math.sin(i * .8 + j + (kit.calm ? 0 : t * 3)) * (6 + u * 14)); c.stroke(); } c.restore(); c.globalAlpha = 1; } else { c.fillStyle = `rgba(226,32,58,${.12 + u * .34 + .05 * Math.sin(t * (8 + u * 24))})`; c.fill('evenodd'); }
       for (const q of e.safe) { circle(c, q.x, q.y, q.r); c.fillStyle = '#7dff9a33'; c.fill(); c.strokeStyle = '#1b1530'; c.lineWidth = 11; c.stroke(); c.strokeStyle = '#7dff9a'; c.lineWidth = 6; c.stroke(); c.beginPath(); c.arc(q.x, q.y, q.r - 12, -TAU / 4, -TAU / 4 + TAU * (1 - u)); c.strokeStyle = '#fff'; c.lineWidth = 7; c.stroke(); const b = Math.sin(t * 9) * 7; stroke(c, '#fff', 7, [q.x - 14, q.y - 12 + b], [q.x, q.y + 3 + b], [q.x + 14, q.y - 12 + b]); }
     }
     if (e.kind === 'shock') { for (const [w, q] of [[28, '#1b1530'], [19, e.color], [6, '#fff']]) { c.beginPath(); c.arc(e.x, e.y, e.r, e.gap + e.open, e.gap - e.open + TAU); c.strokeStyle = q; c.lineWidth = w; c.stroke(); } }
@@ -131,7 +132,7 @@ export function under(c, run, t, kit) {
     const grow = Math.min(1, e.age * 4, e.life * 5 + .05), R = (e.kind === 'hole' ? 78 : 52) * grow; for (let i = 0; i < 3; i++) { const u = 1 - (t * 1.1 + i / 3) % 1; circle(c, e.x, e.y, R + u * 260); c.strokeStyle = e.kind === 'hole' ? `rgba(169,155,242,${(1 - u) * .6})` : `rgba(230,246,255,${(1 - u) * .6})`; c.lineWidth = 5; c.stroke(); }
     c.save(); c.translate(e.x, e.y); c.rotate(-t * 5); for (let i = 0; i < 5; i++) { c.beginPath(); for (let q = 0; q <= 12; q++) { const r = R * (1.9 - q / 12), a = i * TAU / 5 + q * .2; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.strokeStyle = e.kind === 'hole' ? '#7a6be0' : '#bfe0f0'; c.lineWidth = 9; c.stroke(); } c.restore(); circle(c, e.x, e.y, R); c.fillStyle = '#0b0718'; c.fill(); c.strokeStyle = e.kind === 'hole' ? '#ffcf8a' : '#8ea2ae'; c.lineWidth = e.kind === 'hole' ? 6 : 12; c.stroke(); for (let i = 0; i < 6; i++) oval(c, e.x + Math.cos(i * 2.2) * R * .55, e.y + Math.sin(i * 2.9) * R * .55, 2, 2, '#fff');
   }
-  job(c, run, t, kit); big(c, run, t, kit);
+  job(c, run, t, kit); big(c, run, t, kit); hazards(c, run, t, kit);
 }
 function job(c, run, t, kit) {
   const j = run.job; if (!j) return; const { oval, circle, picture, box } = kit, gauge = (x, y, r, u) => { circle(c, x, y, r); c.strokeStyle = '#0f203066'; c.lineWidth = 9; c.stroke(); c.beginPath(); c.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, u)); c.strokeStyle = '#c3f966'; c.lineWidth = 7; c.stroke(); };

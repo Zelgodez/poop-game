@@ -60,6 +60,8 @@ export const SCORES = {
   // Paying for something: a handful of coins dropped on the counter, and one that spins to a stop.
   coins({ tone, noise }) { const clink = (at, f, l) => { tone(at, f, f * .998, .22, l, 'sine'); tone(at, f * 2.76, f * 2.75, .12, l * .5, 'sine'); tone(at, f * 5.4, f * 5.39, .05, l * .25, 'sine'); noise(at, .015, 9000, 6000, l * 1.6); }; clink(0, 1976, .16); clink(.08, 2637, .2); [.2, .27, .33, .41].forEach((at, i) => clink(at, [2349, 1865, 2489, 2093][i], .1)); for (let i = 0, at = .5, g = .075; i < 7; i++, at += g, g *= .78) clink(at, 2217, .07 - i * .007); },
   sizzle({ tone, noise }) { noise(0, .55, 7000, 3500, .55, .6); noise(.03, .2, 1800, 700, .5); tone(0, 260, 120, .14, .12, 'sawtooth'); },
+  // The Big One is in the building. Somewhere far away, one toilet flushes.
+  bigflush({ tone, noise, pop }) { noise(0, .5, 340, 620, .22, 1.2); noise(.35, 2.3, 620, 130, .3, 1); tone(.4, 150, 48, 2, .12, 'sine'); for (let i = 0; i < 5; i++) pop(2 + i * .17, .09 - i * .012); },
   squelch({ tone, noise, pop }) { noise(0, .2, 700, 180, .7); tone(.02, 190, 80, .2, .2, 'sine'); pop(.14, .16); pop(.22, .12); },
   slide({ tone }) { tone(0, 520, 1150, .3, .1, 'sine'); tone(.28, 1150, 420, .22, .08, 'sine'); },
   cash({ tone, noise }) { noise(0, .06, 6000, 3000, .6); tone(.05, 1319, 1319, .1, .13, 'square'); seq([1568, 2093, 2637, 3136], .07, (at, f) => { tone(.14 + at, f, f, .35, .1, 'sine'); tone(.14 + at, f * 1.5, f * 1.5, .2, .04, 'sine'); }); },

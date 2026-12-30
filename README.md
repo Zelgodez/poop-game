@@ -58,11 +58,15 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 `node tests/run.test.mjs` (whole runs; add `1/4` to `4/4` to split it)
 `node tests/content.test.mjs`
 `node tests/returns.test.mjs` (add `1/2`, `2/2` to split it)
-`node tests/bosses.test.mjs`
+`node tests/bosses.test.mjs` (every boss through all four phases; add `0/2`, `1/2` to split it)
+`node tests/fights.test.mjs` (every signature attack hits the careless and can be dodged; add `0/4` to `3/4`)
 `node tests/drops.test.mjs`
 `node tests/looks.test.mjs`
 `node tests/extras.test.mjs`
-`node tests/overtime.test.mjs`
+`node tests/overtime.test.mjs` (add `0/4` to `3/4` to split it)
+
+`docs/BOSSES.md` lists every boss, its attacks and what was checked.
+
 `node tests/stats.test.mjs`
 `node tests/platform.test.mjs`
 `node tests/options.test.mjs`
