@@ -3,7 +3,7 @@
 import { STYLES, BASE, BUTTS, WEAPONS, PASSIVES, DEALS, BOOSTS, AILMENTS, ENEMIES, BOSSES, BOSS_SLOTS, GOBLIN, STAGES, FOE_TIMES, PERMS, COMBOS, EVENTS, SLOTS, PATCH_CELL, patchIn, RUN_LENGTH, heatMods, byId } from './run-data.mjs';
 import { newTally, stepPowers, useSuper, secretReward, rivals, setupRush, stepRush, RUSH_LENGTH } from './run-powers.mjs';
 import { RIVALS } from './run-lore.mjs';
-import { PERKS, FANCY, perkOptions, openOvertime, stepOvertime, monsterAct, monsterDown, soak } from './run-monsters.mjs';
+import { PERKS, FANCY, perkOptions, openOvertime, stepOvertime, stepMeal, monsterAct, monsterDown, soak } from './run-monsters.mjs';
 import { stepRules, leaves, redeem } from './run-rules.mjs';
 // What each floor patch does to your speed and grip, and which ones slow enemies down.
 const FLOOR_SPEED = { mud: .6, syrup: .6, grease: 1.2, milk: 1.1 }, FLOOR_GRIP = { grease: 1.6, milk: 2, water: 2.8 }, WADE = ['mud', 'syrup', 'water'];
@@ -152,7 +152,7 @@ export class Run {
     return found.sort((a, b) => a[0] - b[0]).slice(0, n).map(f => f[1]);
   }
   hurt(e, dmg, { x = this.p.x, y = this.p.y, k = 0, w = null, st = null, plain = false, src = w?.id || this.src || 'foe' } = {}) {
-    if (e.dead || e.ghosted || e.shield > this.t) return;
+    if (e.dead || e.ghosted || e.scene || e.shield > this.t) return;
     if (e.boss && st?.bossK) dmg *= st.bossK; const s = this.s, crit = !plain && this.rng() < s.crit; if (crit) dmg *= s.critDmg;
     if (e.monster) dmg = soak(this, e, dmg);
     const tl = this.tally, mark = tl.by[src] ||= { k: 0, d: 0 }, real = Math.min(dmg, Math.max(0, e.hp)); mark.d += real; tl.dealt += real; if (crit) tl.crits++; if (dmg > tl.big) tl.big = dmg;
@@ -202,7 +202,7 @@ export class Run {
   }
   heal(n) { this.tally.healed += Math.max(0, Math.min(this.s.hp - this.p.hp, n)); this.p.hp = Math.min(this.s.hp, this.p.hp + n); }
   hitPlayer(dmg, ail, from, cause = from?.def) {
-    const p = this.p; if (p.hurt > 0 || p.dash > 0 || this.over) return;
+    const p = this.p; if (p.hurt > 0 || p.dash > 0 || this.over || this.meal) return;
     if (this.s.taken <= 0) return;
     if (this.rng() < this.s.dodge) { p.hurt = .3; this.events.push({ e: 'dodge', x: p.x, y: p.y - 40 }); return; }
     const n = Math.max(1, (dmg * (1 + this.t / 60 * .05) - this.s.armor)) * this.s.taken * (this.ease ?? 1);
@@ -257,6 +257,7 @@ export class Run {
   }
   rim(a = this.rng() * TAU, r = this.viewR + 40) { return [this.p.x + Math.cos(a) * r, this.p.y + Math.sin(a) * r]; }
   direct(dt) {
+    if (this.meal) { stepMeal(this, dt); return; }
     // Introduce each kind of enemy the moment it can first turn up.
     while (this.met < this.foes.length && this.foes[this.met].from <= this.t / 60) { const { def } = this.foes[this.met++]; if (this.foes.findIndex(f => f.def === def) === this.met - 1) this.events.push({ e: 'meet', def }); }
     const m = this.t / 60, s = this.s, open = this.foes.filter(e => e.from <= m).map(f => f.def), pick = () => { if (this.guests && this.rng() < .85) return this.guests[Math.floor(this.rng() * this.guests.length)]; const recent = open.slice(-5), d = this.rng() < .72 ? recent[Math.floor(this.rng() * recent.length)] : open[Math.floor(this.rng() * open.length)]; return d.ai === 'nest' && this.enemies.filter(e => e.def === d).length > 3 ? open[0] : d; };
@@ -368,7 +369,7 @@ export class Run {
   update(dt, input = { x: 0, y: 0 }) {
     if (this.over || this.pending) return;
     if (this.queue.length) { this.open(this.queue.shift()); if (this.pending) return; }
-    const p = this.p, s = this.s; this.t += dt; this.spin += dt;
+    const p = this.p, s = this.s; this.t += dt; this.spin += dt; if (this.meal) input = { x: 0, y: 0 }; // everybody watches
     // Timed effects.
     let changed = false; for (const e of this.effects) { e.left -= dt; if (e.left <= 0) changed = true; }
     if (changed) { this.effects = this.effects.filter(e => e.left > 0); this.recalc(); }
@@ -386,7 +387,7 @@ export class Run {
     if (this.over) return;
     if (!this.damageTaken) this.cleanTime = this.t;
     if (input.super) useSuper(this);
-    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt; if (this.meal) { p.x = this.meal.x; p.y = this.meal.y; p.vx = p.vy = 0; }
 
     this.direct(dt);
     this.grid.clear(); this.giants = this.enemies.filter(e => e.r > 60);
@@ -404,7 +405,7 @@ export class Run {
   moveEnemies(dt) {
     const p = this.p, s = this.s, far = this.viewR * 1.75;
     for (const e of this.enemies) {
-      if (e.dead) continue;
+      if (e.dead || e.scene) continue;
       e.flash -= dt; e.immune = (e.immune || 0) - dt; e.clock -= dt; e.wob += dt * 5;
       if (e.burn > 0) { e.burn -= dt; this.hurt(e, e.burnDmg * dt, { plain: true, src: 'burn' }); e.flash = -1; }
       if (e.poison > 0) { e.poison -= dt; this.hurt(e, e.poisonDmg * e.stacks * dt, { plain: true, src: 'poison' }); e.flash = -1; } else e.stacks = 0;
@@ -412,7 +413,12 @@ export class Run {
       if (e.elite?.heals) e.hp = Math.min(e.max, e.hp + e.max * .012 * dt);
       const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx);
       if (e.def.ai === 'flee' && (e.left -= dt) <= 0) { e.dead = true; continue; }
-      if (d > far) { [e.x, e.y] = this.rim(Math.atan2(p.fy, p.fx) + (this.rng() - .5) * 2.4); continue; }
+      if (d > far) {
+        [e.x, e.y] = this.rim(Math.atan2(p.fy, p.fx) + (this.rng() - .5) * 2.4);
+        // Bosses that charge sometimes come back at full speed. A long red lane shows where, a second ahead.
+        if (e.boss && e.def.moves.includes('charge') && !e.mode && !(e.stun > 0) && !(e.nextEntry > this.t) && this.rng() < .4) { e.nextEntry = this.t + 20; e.mode = 'wind'; e.timer = 1; e.lane = this.viewR * 1.3; e.clock = 4; e.dir = Math.atan2(p.y + p.vy - e.y, p.x + p.vx - e.x); if (e.def.charging) e.say = { text: e.def.charging, left: 1.6 }; this.events.push({ e: 'entry' }); }
+        continue;
+      }
       let vx = 0, vy = 0, v = e.speed * s.foeSpeed * (e.chill > 0 ? .5 : 1) * (this.stage.patch && !e.boss && WADE.includes(this.patchAt(e.x, e.y)) ? .65 : 1); e.chill -= dt; if (e.hold > this.t) v = 0;
       if (e.def.trike) {
         if (e.mode === 'rush' && this.t > (e.spunAt || 0)) { const z = this.zones.find(z => z.kind === 'spill' && !z.stink && Math.hypot(z.x - e.x, z.y - e.y) < z.r + 14); if (z) { z.life = 0; e.mode = ''; e.stun = 3; e.immune = 7; e.spunAt = this.t + 8; e.say = { text: 'Not the paint!', left: 2.6 }; this.waves.push({ x: e.x, y: e.y, r: 90, life: .35, max: .35, kind: 'cans' }); this.events.push({ e: 'clap' }); } }
@@ -422,7 +428,7 @@ export class Run {
       // The lap closes in around you, then ends in a charge through the middle.
       else if (e.mode === 'lap') { e.timer -= dt; e.ring += dt * 2; const q = 170 + e.timer * 32, tx = p.x + Math.cos(e.ring) * q - e.x, ty = p.y + Math.sin(e.ring) * q - e.y, l = Math.hypot(tx, ty) || 1, k = Math.min(l * 6, v * 8); vx = tx / l * k; vy = ty / l * k; if (e.timer <= 0) { e.mode = 'wind'; e.timer = .7; e.dir = a; e.clock = 3; e.say = { text: e.def.charging, left: 1.3 }; } }
       else if (e.mode === 'leap') { e.timer -= dt; const q = Math.min(1, 1 - e.timer / 1.05); e.x = e.from.x + (e.to.x - e.from.x) * q; e.y = e.from.y + (e.to.y - e.from.y) * q; e.air = Math.sin(q * Math.PI); e.high = e.air * 260; if (e.timer <= 0) { e.mode = ''; e.air = e.high = 0; this.events.push({ e: 'land', big: true }); } }
-      else if (e.mode === 'wind') { e.timer -= dt; if (e.timer <= 0) { e.mode = 'rush'; e.timer = e.boss ? .75 : .55; } }
+      else if (e.mode === 'wind') { e.timer -= dt; if (e.timer <= 0) { e.mode = 'rush'; e.timer = e.lane ? Math.min(2, e.lane / (v * 6)) : e.boss ? .75 : .55; e.lane = 0; } }
       else if (e.mode === 'fuse') { e.timer -= dt; if (e.timer <= 0) { this.waves.push({ x: e.x, y: e.y, r: 88, life: .3, max: .3, kind: 'boom' }); if (d < 88 + this.radius * .5) this.hitPlayer(e.dmg, null, null, e.def); this.near(e.x, e.y, 88, o => { if (o !== e) this.hurt(o, e.dmg * 2, { x: e.x, y: e.y, k: 200, plain: true }); }); if (e.def.ail === 'smelly') this.zones.push({ x: e.x, y: e.y, r: 46, life: 7, max: 7, kind: 'spill', stink: true, seed: this.rng() * 9 }); this.kill(e); if (this.over) return; continue; } }
       else if (e.mode === 'rush') { e.timer -= dt; const k = e.boss ? 6 : 4.6; vx = Math.cos(e.dir) * v * k; vy = Math.sin(e.dir) * v * k; if (e.timer <= 0) e.mode = ''; }
       else {

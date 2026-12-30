@@ -232,7 +232,7 @@ function start(kind = '') {
   else run = new Run({ butt: save.butt, stage: save.stage, heat: save.heat, perms, mode: kind });
   view.fit = wearing(); view.open = 0; loot = []; superQueued = false; hordeUntil = 0; banked = false; statsWas = save.stats; bestWas = kind === 'rush' ? save.rush : kind === 'daily' ? save.daily.day === run.day ? save.daily.best : 0 : save.reached[run.stage.id] || 0; paid = counted = 0; fresh = []; run.viewR = view.size(); run.ease = opts.hurt / 100; view.reset(); hide(); $('#rsHud').hidden = false; intros = []; pauseNext = false; $('#rsBurst').hidden = true; bannerLock = 0; $('#rsIntro').hidden = true; banner(kind === 'daily' ? `${pic(run.stage.icon)} Daily run: ${run.twist.name}. ${describe(run.twist.mods).map(m => m.text).join(', ')}` : kind === 'rush' ? `${pic('skull')} Boss rush` : `${pic(run.stage.icon)} ${run.stage.name}`, kind ? 4000 : 2200); drawHud();
 }
-function banner(text, ms = 2200, kind = '') { const b = $('#rsBanner'); if (performance.now() < bannerLock && !kind) return; bannerLock = kind ? performance.now() + ms : 0; b.className = kind; b.innerHTML = text; b.hidden = false; bannerUntil = performance.now() + ms; }
+function banner(text, ms = 2200, kind = '') { if (run?.meal) return; const b = $('#rsBanner'); if (performance.now() < bannerLock && !kind) return; bannerLock = kind ? performance.now() + ms : 0; b.className = kind; b.innerHTML = text; b.hidden = false; bannerUntil = performance.now() + ms; }
 
 let hero = null, bannerLock = 0;
 // ---- Introductions ---------------------------------------------------------
@@ -274,7 +274,7 @@ function click(e) {
     allStages() { save.allStages = !save.allStages; if (!stageOpen(STAGES.findIndex(x => x.id === save.stage))) save.stage = 'lab'; persist(); lobby(); },
     unlock() { offer('butt', save.butt); }, buy, keep() { shop(); },
     reroll() { run.reroll(); pendingScreen(); }, banish() { banishing = !banishing; $('#rsPanel').classList.toggle('banishing', banishing); el.innerHTML = banishing ? 'Pick one to remove' : `${pic('nope')} Banish ${run.banishes}`; },
-    skip() { banishing = false; run.skip(); hide(); }, take() { run.close(); hide(); }, endless() { run.continueEndless(); hide(); }, legendOn() { run.close(); hide(); }, skipTo() { start(); skipToMonster(run); banner('Test run: nothing is saved', 4000, 'super'); drawHud(); }, }[d.act];
+    skip() { banishing = false; run.skip(); hide(); }, take() { run.close(); hide(); }, endless() { run.continueEndless(); hide(); }, legendOn() { run.close(); hide(); }, skipTo() { start(); skipToMonster(run, true); banner('Test run: nothing is saved', 4000, 'super'); drawHud(); }, }[d.act];
   act?.();
 }
 
@@ -286,7 +286,7 @@ function drawHud() {
   const slots = run.weapons.map(w => { const d = byId(WEAPONS, w.id); return `<span class="${w.evo ? 'evo' : ''}">${pic(w.evo ? d.evo.icon : d.icon)}<b>${w.evo ? '★' : w.level}</b></span>`; }).join('') + '<br>' + run.passives.map(x => `<span>${pic(byId(PASSIVES, x.id).icon)}<b>${x.level}</b></span>`).join('');
   const el = $('#rsSlots'); if (el.dataset.v !== slots) { el.dataset.v = slots; el.innerHTML = slots; }
   const fx = run.effects.map(e => `<span class="${e.bad ? 'bad' : e.bad === null ? 'event' : ''}">${pic(e.def.icon)} ${e.def.name} ${Math.ceil(e.left)}</span>`).join('') + (run.ot?.def ? `<span class="event">${pic(run.ot.def.icon)} ${run.ot.def.name} ${Math.ceil(run.ot.left)}</span>` : '') + (run.table?.point ? `<span class="event">${pic('dice')} The point is ${run.table.point}</span>` : ''); if (fxShown !== fx) $('#rsFx').innerHTML = fxShown = fx;
-  const bosses = run.enemies.filter(e => e.boss && !e.mini).slice(0, 2), names = bosses.map(b => b.def.id).join(), bar = $('#rsBoss'); bar.hidden = !bosses.length;
+  const bosses = run.enemies.filter(e => e.boss && !e.mini && !(e.scene && e.monster)).slice(0, 2), names = bosses.map(b => b.def.id).join(), bar = $('#rsBoss'); bar.hidden = !bosses.length;
   if (bar.dataset.v !== names) { bar.dataset.v = names; bar.innerHTML = bosses.map(b => `<b class="${b.secret ? 'secret' : ''}">${b.def.name}</b><div class="${b.secret ? 'secret' : b.monster ? 'monster' : ''}"><i></i></div>`).join(''); }
   bosses.forEach((b, i) => { bar.querySelectorAll('i')[i].style.width = Math.max(0, b.hp / b.max * 100) + '%'; });
   const sup = $('#rsSuper'), open = run.level >= SUPER_LEVEL; sup.style.setProperty('--ch', run.sup ? 0 : open ? run.charge : 0); sup.className = superReady(run) ? 'ready' : open ? '' : 'shut'; const word = open ? 'Super' : `Lv ${SUPER_LEVEL}`; if (sup.dataset.v !== run.butt.id + word) { sup.dataset.v = run.butt.id + word; sup.innerHTML = `${pic(run.butt.sup.icon)}<span>${word}</span>`; }
@@ -324,6 +324,7 @@ function events() {
     if (e.e === 'job') { fx('job'); banner(`Side job: ${pic(e.job.def.icon)} ${e.job.def.name}`, 3000); } if (e.e === 'jobdone') { fx('jobdone'); banner(`Job done! ${pic('coin')} ${e.pay}`, 2400); } if (e.e === 'jobfail') { fx('jobfail', .8); banner(`Job failed: ${e.job.def.name}`, 2000); }
     if (e.e === 'rivals') { if (opts.intros) intros.unshift(e); else { banner(`${e.a.name} and ${e.b.name} hate each other`, 3500); fx('rivals', 1, 0); } }
     if (e.e === 'over') { fx('overtime', 1, 0); banner(`${pic(e.def.icon)} ${e.def.name}! ${e.note}`, 4200, 'super'); } if (e.e === 'overdone') { fx('jobdone', 1, 0); banner(`You outlasted ${e.def.name}. There is a present nearby`, 3000); }
+    if (e.e === 'mealstart') bannerUntil = bannerLock = 0; if (e.e === 'mealstart') fx('omen', .7, 0); if (e.e === 'gulp' || e.e === 'burp') fx(e.e, 1, 0); if (e.e === 'mealland') buzz(200, .8); if (e.e === 'entry') play('impact', .5, 400);
     if (e.e === 'omen') { fx('omen', 1, 0); banner('The ground is shaking. Something enormous is coming in thirty seconds', 5000, 'kick'); } if (e.e === 'cry') fx('cry', .8, 300); if (e.e === 'rage') { fx('rage', 1, 0); banner(`${e.def.name} is getting angrier`, 2400, 'kick'); }
     if (e.e === 'monsterdown') { fx('monsterdown', 1, 0); banner(`${e.def.name}: "${e.def.last}"`, 4000, 'super'); if (!run.test) { const o = OUTFITS.find(o => o.boss === e.def.id); if (!save.outfits.includes(o.id)) { save.outfits.push(o.id); loot.push(o); } if (!save.monsters.includes(e.def.id)) save.monsters.push(e.def.id); persist(); } }
     if (e.e === 'bossdown' || e.e === 'secretdown') { const o = OUTFITS.find(o => o.boss === e.def.id); if (o && !save.outfits.includes(o.id)) { save.outfits.push(o.id); loot.push(o); persist(); } music.jingle('win'); }

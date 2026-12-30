@@ -48,7 +48,7 @@ export function stepOvertime(r, dt) {
   const o = r.ot; if (!o) return;
   if (r.monster) { stepMonster(r); return; }
   if (r.t >= o.next - 30 && !o.omen) { o.omen = true; r.events.push({ e: 'omen' }); }
-  if (r.t >= o.next) { closeEvent(r, o); summon(r); return; }
+  if (r.t >= o.next) { closeEvent(r, o); if (r.enemies.some(lunch)) startMeal(r); else summon(r); return; }
   if (o.def) { o.left -= dt; o.def.step?.(r, dt, o); if (o.left <= 0) closeEvent(r, o, true); }
   else if (r.t >= o.at) {
     o.at += EVERY; if (o.next - r.t < 100) return;
@@ -113,13 +113,56 @@ export const MONSTERS = [
 for (const m of MONSTERS) { m.r = 108; m.monster = true; m.last = m.lines[2]; }
 export const SLOT = { at: MONSTER_AT, hp: 150000, dmg: 34, xp: 2600 };
 
-export function summon(r, def) {
-  const o = r.ot; def ||= (r.t < MONSTER_AT + 300 && MONSTERS.find(m => m.stage === r.stage.id)) || any(r, MONSTERS);
+const lunch = e => e.boss && !e.dead && !e.secret && !e.monster;
+const whose = r => (r.t < MONSTER_AT + 300 && MONSTERS.find(m => m.stage === r.stage.id)) || any(r, MONSTERS);
+function scatter(r, stay = () => false) {
   // Everybody else has the sense to leave.
-  let n = 0; for (const e of r.enemies) if (!e.secret) { e.dead = true; if (n++ < 40) r.events.push({ e: 'kill', x: e.x, y: e.y, color: e.def.color, r: e.r }); }
-  r.foeShots.length = 0; const a = r.rng() * TAU, e = r.spawn(def, r.p.x + Math.cos(a) * 420, r.p.y + Math.sin(a) * 420, { boss: { ...SLOT, at: r.t, hp: SLOT.hp * (1 + Math.max(0, r.t - MONSTER_AT) / 900) } });
+  let n = 0; for (const e of r.enemies) if (!e.secret && !stay(e)) { e.dead = true; if (n++ < 40) r.events.push({ e: 'kill', x: e.x, y: e.y, color: e.def.color, r: e.r }); }
+  r.foeShots.length = 0;
+}
+function arrive(r, def, x, y) {
+  const e = r.spawn(def, x, y, { boss: { ...SLOT, at: r.t, hp: SLOT.hp * (1 + Math.max(0, r.t - MONSTER_AT) / 900) } });
   if (!r.wide) { r.wide = true; r.viewR *= 1.25; } // the camera steps back to fit it in
-  e.monster = true; e.phase = 1; e.turnNo = 0; e.clock = 2.4; r.monster = e; o.omen = true; r.events.push({ e: 'boss', name: def.name, def, monster: true }); return e;
+  e.monster = true; e.phase = 1; e.turnNo = 0; e.clock = 2.4; r.monster = e; r.ot.omen = true; return e;
+}
+const announce = (r, e) => r.events.push({ e: 'boss', name: e.def.name, def: e.def, monster: true });
+export function summon(r, def = whose(r)) { scatter(r); const a = r.rng() * TAU, e = arrive(r, def, r.p.x + Math.cos(a) * 420, r.p.y + Math.sin(a) * 420); announce(r, e); return e; }
+
+// ---- Its first meal ---------------------------------------------------------------
+/** If you are busy with a boss when the monster comes, it eats that boss and you get the reward. Nobody can be hurt meanwhile. */
+export const MEAL = { run: .55, drop: 1, land: 1.3, bite: 1.5, gulp: 1.85, burp: 2.25, end: 2.95 };
+const PANIC = ['Oh no.', 'It is behind me, right?', 'Not like this.', 'I taste terrible!'], FULL = ['Excuse me.', 'Needed salt.', 'Just a snack.', 'Next!'];
+const ease = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+function startMeal(r) {
+  const p = r.p, prey = r.enemies.filter(lunch); scatter(r, lunch); r.plans = r.plans.filter(q => !prey.includes(q.who));
+  const main = prey.find(e => !e.mini) || prey[0], cx = p.x + Math.max(-90, Math.min(90, main.x - p.x)), cy = p.y - 150, wide = Math.min(75, 200 / prey.length);
+  prey.sort((a, b) => a.x - b.x).forEach((e, i) => { e.scene = { shade: 1, k: 1, spin: 0, sx: 1, sy: 1, from: { x: e.x, y: e.y }, to: { x: cx + (i - (prey.length - 1) / 2) * wide, y: cy + (i % 2) * 14 } }; e.mode = ''; e.pull = e.air = e.high = e.stun = e.hold = e.kneel = 0; e.ghosted = false; e.fear = 1; e.say = null; });
+  main.say = { text: any(r, PANIC), left: 1.25 };
+  const e = arrive(r, whose(r), cx, cy - 95); e.scene = { shade: 0, k: 1, spin: 0, sx: 1, sy: 1 }; e.high = 1100; e.face = 1;
+  r.meal = { t: 0, prey, main, e, loot: [], x: p.x, y: p.y }; r.events.push({ e: 'mealstart' });
+}
+export function stepMeal(r, dt) {
+  const m = r.meal, { e, prey } = m, was = m.t, t = m.t += dt, at = k => was < MEAL[k] && t >= MEAL[k], s = e.scene, mouth = { x: e.x, y: e.y + e.r * .25 };
+  // The boss runs to you for help, stops, and looks up.
+  for (const q of prey) if (!q.dead) {
+    const c = q.scene, u = ease(t, 0, MEAL.run), v = ease(t, MEAL.bite, MEAL.gulp), hop = t > MEAL.land && t < MEAL.bite ? Math.sin((t - MEAL.land) / (MEAL.bite - MEAL.land) * Math.PI) * 34 : 0;
+    q.wob += dt * (t < MEAL.run ? 16 : 0); q.x = c.from.x + (c.to.x - c.from.x) * u + (t > MEAL.run && !v ? Math.sin(t * 55) * 1.6 : 0) + (mouth.x - c.to.x) * v; q.y = c.from.y + (c.to.y - c.from.y) * u; q.high = hop + (c.to.y - mouth.y) * v; q.face = (t < MEAL.run ? c.to.x - c.from.x : r.p.x - q.x) < 0 ? -1 : 1;
+    c.spin = v * 9 - (1 - v) * ease(t, MEAL.run, MEAL.run + .15) * .16; c.k = 1 - v * .9; c.sx = 1 - v * .35; c.sy = 1 + Math.sin(v * Math.PI) * .7; c.shade = 1 - v;
+  }
+  // The shadow grows, then its owner lands.
+  const fall = Math.max(0, Math.min(1, (t - MEAL.drop) / (MEAL.land - MEAL.drop))); e.high = 1100 * (1 - fall * fall); s.shade = .25 + .75 * ease(t, .15, MEAL.land); if (t < .15) s.shade = 0;
+  const jelly = (from, size, speed) => t > from ? Math.exp(-(t - from) * 7) * Math.cos((t - from) * speed) * size : 0;
+  s.sy = 1 - jelly(MEAL.land, .28, 20) + ease(t, MEAL.bite, MEAL.gulp - .05) * (t < MEAL.gulp ? .14 : 0) - jelly(MEAL.gulp, .2, 22) - jelly(MEAL.burp, .16, 24); s.sx = 2 - s.sy;
+  if (at('land')) { r.waves.push({ x: e.x, y: e.y + e.r * .7, r: 300, life: .55, max: .55, kind: 'boom' }); r.events.push({ e: 'land', big: true }, { e: 'mealland' }); }
+  if (at('bite')) r.events.push({ e: 'gulp' });
+  if (at('gulp')) for (const q of prey) { q.x = e.x; q.y = e.y; q.scene = null; const n = r.drops.length; r.kill(q); m.loot.push(...r.drops.slice(n)); r.drops.length = n; }
+  // Up comes everything it could not digest.
+  if (at('burp')) {
+    let big = 0; m.loot.forEach((d, i) => { const small = d.kind === 'coin' || d.kind === 'gem', a = small ? i * 2.4 : Math.PI * (.5 + (big % 2 ? 1 : -1) * Math.ceil(big++ / 2) * .22), l = small ? 60 + (i * 37) % 70 : 165; d.toss = { x: r.p.x + Math.cos(a) * l, y: r.p.y + Math.sin(a) * l * (small ? .8 : 1) + (small ? 30 : 0) }; d.x = mouth.x; d.y = mouth.y; r.drops.push(d); });
+    e.say = { text: any(r, FULL), left: 1.4 }; r.events.push({ e: 'burp', x: mouth.x, y: mouth.y });
+  }
+  if (t >= MEAL.burp) { const u = Math.min(1, (t - MEAL.burp) / .55); for (const d of m.loot) { d.x = mouth.x + (d.toss.x - mouth.x) * u; d.y = mouth.y + (d.toss.y - mouth.y) * u - Math.sin(u * Math.PI) * 90; } }
+  if (t >= MEAL.end) { for (const d of m.loot) delete d.toss; e.scene = null; e.high = 0; e.clock = 2.4; r.p.hurt = Math.max(r.p.hurt, 1); r.meal = null; announce(r, e); }
 }
 function stepMonster(r) {
   const e = r.monster; if (e.dead) return;
@@ -174,9 +217,10 @@ export function stepBig(r, e, dt) {
 }
 
 /** Testing: finishes a build and jumps to just before the monster. Nothing from such a run is saved. */
-export function skipToMonster(r) {
+export function skipToMonster(r, guest) {
   r.test = r.won = true; r.rush = null; r.continueEndless(); r.queue = []; r.bossIndex = BOSS_SLOTS.length; r.t = MONSTER_AT - 12; r.enemies.length = r.foeShots.length = 0; r.met = 99; r.level = Math.max(r.level, 100); r.xp = 0;
   for (const w of WEAPONS) if (r.weapons.length < 6) r.weapons.some(x => x.id === w.id) || r.addWeapon(w.id); r.passives = r.weapons.map(w => ({ id: byId(WEAPONS, w.id).with, level: 5 })); for (const w of r.weapons) { w.level = 8; w.evo = true; } void PASSIVES;
   for (const p of PERKS) r.perks[p.id] = Math.min(p.max, p.id === 'omight' ? 14 : 6); r.findCombos(); r.p.hp = r.s.hp; openOvertime(r); r.ot.at = MONSTER_AT + EVERY;
   r.eliteAt = r.hordeAt = r.eventAt = r.goblinAt = r.dealAt = r.jobAt = r.nextBoss = r.t + 30;
+  if (guest) r.nextBoss = r.t + 5; // so there is somebody for it to eat
 }

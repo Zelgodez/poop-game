@@ -16,7 +16,7 @@ const step = (r, sec, inp = () => still, each) => { const seen = {}; for (let i 
 
 // Everything has a name, a drawing and a sound.
 for (const p of [...PERKS, ...OVERTIME]) assert(hasIcon(p.icon) && p.name, p.id);
-for (const k of ['overtime', 'omen', 'monster', 'rage', 'monsterdown']) assert(SCORES[k], k);
+for (const k of ['overtime', 'omen', 'monster', 'rage', 'monsterdown', 'gulp', 'burp']) assert(SCORES[k], k);
 assert.equal(MONSTERS.length, D.STAGES.length); for (const s of D.STAGES) assert.equal(MONSTERS.filter(m => m.stage === s.id).length, 1, `${s.id} has one monster`);
 for (const m of MONSTERS) { assert(art.includes(`    ${m.id}(c, f)`), `${m.id} is drawn`); assert(m.quote && m.bio.length > 40 && m.lines.length === 3, m.id); assert(D.byId(D.AILMENTS, m.ail), m.ail); assert.equal(m.moves.length, 3); const o = L.OUTFITS.filter(o => o.boss === m.id); assert.equal(o.length, 1, `${m.id} leaves an outfit`); assert(art.includes(`    ${o[0].id}(c)`) || art.includes(` ${o[0].id}(c)`), o[0].id); if (m.rain.startsWith('foe:')) assert(D.byId(D.ENEMIES, m.rain.slice(4)), m.rain); else assert(hasIcon(m.rain), m.rain); }
 
@@ -40,12 +40,22 @@ for (const d of OVERTIME) for (const stage of ['lab', 'space']) { const r = make
 
 // The monster: warned about, clears the room, three phases, dies, pays out, then the run goes on.
 for (const m of MONSTERS) {
-  const r = late({ stage: m.stage }); r.ot.next = r.t + 31; const calm = step(r, 32); assert(calm.omen, 'the ground shakes first'); const e = r.monster; assert(e && e.def === m && r.enemies.filter(q => !q.dead && q.boss).length === 1, m.id); assert(calm.boss?.at(-1).monster);
+  const r = late({ stage: m.stage }); r.ot.next = r.t + 31; r.nextBoss = r.t + 200; const calm = step(r, 32); assert(calm.omen, 'the ground shakes first'); const e = r.monster; assert(e && e.def === m && r.enemies.filter(q => !q.dead && q.boss).length === 1, m.id); assert(calm.boss?.at(-1).monster);
   const w = r.weapons; r.weapons = []; const sizes = new Set();
   for (let phase = 1; phase <= 3; phase++) { assert.equal(e.phase, phase, `${m.id} phase ${phase}`); const kinds = new Set(); step(r, 24, () => ({ x: Math.cos(r.t * .7), y: Math.sin(r.t * .7) }), () => { for (const q of r.ents) kinds.add(q.kind); assert(r.foeShots.length < 260, `${m.id} shots`); });
     for (const mv of m.moves[phase - 1]) if (['beam', 'flood', 'quake'].includes(mv)) assert(kinds.has(mv === 'quake' ? 'shock' : mv), `${m.id} ${phase} ${mv}`); sizes.add(kinds.size);
     if (phase < 3) { assert.equal(r.hurt(e, e.max * 4, {}), undefined); r.update(1 / 60, still); assert(e.shield > r.t && e.hp >= e.max * .32, 'one phase at a time'); const hp = e.hp; r.hurt(e, 1e9, {}); assert.equal(e.hp, hp, 'cannot be hurt while changing'); step(r, 2); } }
   r.weapons = w; const coins = r.coins, view = r.viewR; e.shield = 0; r.hurt(e, 1e12, {}); assert(e.dead && !r.monster && r.tally.monsters === 1 && r.coins >= coins + 250 && r.viewR < view); let asked = false; for (let i = 0; i < 240 && !asked; i++) { r.queue = r.queue.filter(q => q === 'legend'); r.p.hp = r.s.hp; r.update(1 / 60, still); asked = r.pending?.type === 'legend'; } assert(asked, 'a proper ending'); assert(L.ending(r).length > 20); assert.equal(L.titleFor(r), 'Living Legend of the Lavatory'); r.close(); step(r, 3); assert(r.ot.next > r.t + 800, 'the next one takes a while'); }
+// Busy with a boss when it comes? The monster eats every one of them. You are safe meanwhile and get the whole reward once.
+for (const who of [['teal'], ['phantom', 'baby'], ['teal', 'janitor*', 'kraken*']]) for (const at of [90, 900]) {
+  const r = late(); r.weapons = []; r.t = MONSTER_AT - .5; const prey = who.map((id, i) => r.spawn(D.byId(D.BOSSES, id.replace('*', '')), r.p.x + at * (i ? -1 : 1), r.p.y + 40 * i, { boss: D.BOSS_SLOTS[3], mini: id.endsWith('*') })), kills = r.bossKills;
+  step(r, .2, () => still, q => { q.spawnClock = -1e9; }); while (!r.meal) r.update(1 / 60, still); r.events.length = 0; r.p.hp = 5; const x = r.p.x, y = r.p.y, coins = r.coins, seen = []; let n = 0, most = 0;
+  while (r.meal) { r.queue = r.queue.filter(q => q !== 'level'); if (r.pending) r.close(); r.update(1 / 60, { x: 1, y: 0, dash: true }); r.hitPlayer(1e6); for (const e of prey) r.hurt(e, 1e9, {}); most = Math.max(most, r.drops.length); seen.push(...r.events.map(e => e.e)); r.events.length = 0; assert(++n < 60 * 4, 'it ends'); }
+  assert(!r.over && r.p.hp >= 5 && r.p.x === x && r.p.y === y, 'nobody is hurt or moved'); assert(prey.every(e => e.dead) && r.monster && !r.monster.scene && !r.monster.high);
+  assert.equal(r.bossKills - kills, who.filter(id => !id.endsWith('*')).length); assert(most + r.coins - coins > 10 && r.enemies.filter(e => e.boss).length === 1); for (const k of ['mealland', 'gulp', 'burp', 'boss']) assert.equal(seen.filter(e => e === k).length, 1, k);
+  assert(r.drops.every(d => !d.toss && Math.hypot(d.x - x, d.y - y) < 400), 'the reward lands near you'); const s = step(r, 6); assert(!s.mealstart && r.monster.hp > 0, 'then it fights'); }
+// Bosses that charge sometimes charge back in when left behind, the others never do.
+{ const back = id => { const r = late(); r.weapons = []; const e = r.spawn(D.byId(D.BOSSES, id), 0, 0, { boss: D.BOSS_SLOTS[1] }); let n = 0; for (let i = 0; i < 200; i++) { e.mode = ''; e.nextEntry = 0; e.x = r.p.x + 5000; e.y = r.p.y; r.moveEnemies(1 / 60); if (e.mode === 'wind') { n++; assert(e.lane > r.viewR && e.timer === 1); } } return n; }; const n = back('coach'); assert(n > 50 && n < 110, `${n}`); assert.equal(back('kraken') + back('phantom') + back('sludge'), 0); }
 // Later monsters can be anybody's.
 { const r = late(); r.t = 3000; const got = new Set(); for (let i = 0; i < 40; i++) { got.add(summon(r).def.id); r.enemies.length = 0; } assert(got.size > 8); }
 // Every big move can be survived by doing the right thing, and hurts when ignored.
