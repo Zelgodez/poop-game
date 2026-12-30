@@ -4,7 +4,7 @@ import {W,H,FLOOR,clamp,exhaust,spring,bounceBall,hitRect,landing,STOOLS,LEVELS,
 import {Sound} from './audio.mjs?v=82';
 import {Renderer} from './render.mjs?v=45';
 import {pic} from './run-view.mjs';
-import {openRun,runRecord} from './run.mjs?v=84';
+import {openRun,runRecord} from './run.mjs?v=85';
 const $=id=>document.getElementById(id),canvas=$('world'),sound=new Sound();
 const SAVE=KEYS[1];let saved={medals:{},achievements:[],settings:{volume:.65,anatomy:true,bloody:true,shake:true},sandbox:null,total:0};
 {const x=loadSave(SAVE);if(x)saved={...saved,...x,settings:{...saved.settings,...x.settings}};}

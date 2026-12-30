@@ -16,6 +16,8 @@ export const ELITES = [
 ];
 export const xpNeeded = level => Math.round(level * 5 + Math.max(0, level - 12) * 7 + Math.max(0, level - 28) * 14 + Math.max(0, level - 42) * 45);
 
+/** How much of its old health a beaten boss comes back with: 28%, growing to half between 12:00 and 30:00. */
+export const littler = (minute, endless) => .28 + (endless ? Math.max(0, Math.min(1, (minute - 12) / 18)) * .22 : 0);
 export class Run {
   constructor({ butt = 'classic', stage = 'lab', heat = 0, perms = {}, rng = Math.random, mode = '', twist = null } = {}) {
     this.rng = rng; this.butt = byId(BUTTS, butt) || BUTTS[0]; this.stage = byId(STAGES, stage) || STAGES[0]; this.heat = heat; this.perms = perms; this.mode = mode; this.twist = twist;
@@ -249,7 +251,7 @@ export class Run {
   // ---- Spawning ----------------------------------------------------------
   spawn(def, x, y, { elite = null, child = false, boss = null, final = false, mini = false } = {}) {
     if (!boss && !elite && def.ai !== 'flee' && this.enemies.length >= MAX_ENEMIES) return null;
-    const m = this.t / 60, k = (1 + m * .2 + m * m * .062 + (this.endless ? Math.max(0, m - 12) ** 2 * .12 : 0)) * this.s.foeHp, hp = (boss ? boss.hp * (def.tough || 1) * this.s.foeHp * (this.endless ? 1 + Math.max(0, m - 11) * .5 : 1) : def.hp * k) * (elite?.hp || 1) * (child ? .35 : 1) * (mini ? .28 : 1);
+    const m = this.t / 60, k = (1 + m * .2 + m * m * .062 + (this.endless ? Math.max(0, m - 12) ** 2 * .12 : 0)) * this.s.foeHp, hp = (boss ? boss.hp * (def.tough || 1) * this.s.foeHp * (this.endless ? 1 + Math.max(0, m - 11) * .5 : 1) : def.hp * k) * (elite?.hp || 1) * (child ? .35 : 1) * (mini ? littler(m, this.endless) : 1);
     const e = { id: this.nextId++, def, x, y, hp, max: hp, r: def.r * (elite ? 1.55 : child ? .65 : mini ? .62 : 1), mini, dmg: (boss ? boss.dmg * (def.hit || 1) * (mini ? .65 : 1) : def.dmg) * (elite ? 1.4 : 1), speed: def.speed * (elite?.speed || 1) * (.9 + this.rng() * .2), kx: 0, ky: 0, hit: {}, flash: 0, elite, child, boss: !!boss, slot: boss, final, clock: 1 + this.rng() * 2, wob: this.rng() * TAU, move: 0, mode: '' };
     this.enemies.push(e); return e;
   }

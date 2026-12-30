@@ -60,6 +60,9 @@ for (const m of MONSTERS) {
   r.bossAct(e, 0, 'tantrum'); const cry = step(r, 3, () => still, q => { q.spawnClock = -1e9; }); assert(cry.cry.length === 4); }
 // Standing in a puddle gives its ailment once, however long you stay.
 for (const stink of [true, false]) { const r = late({ stage: 'candy' }); r.weapons = []; r.zones.push({ x: r.p.x, y: r.p.y, r: 60, life: 9, max: 9, kind: 'spill', stink, seed: 1 }); step(r, 2, () => still, q => { q.spawnClock = -1e9; q.enemies.length = 0; }); assert.equal(r.effects.filter(e => e.def.id === (stink ? 'smelly' : 'slippery')).length, 1, 'puddles do not stack'); }
+// Beaten bosses come back tougher the longer a run goes, but never with more than half their health.
+{ const back = (t, endless = true) => { const r = late(); r.t = t; r.endless = endless; const o = { boss: D.BOSS_SLOTS[3] }, full = r.spawn(D.BOSSES[0], 200, 0, o).max; return r.spawn(D.BOSSES[0], 200, 0, { ...o, mini: true }).max / full; };
+  for (const [t, share, endless] of [[600, .28, false], [720, .28], [1260, .39], [1800, .5], [3600, .5]]) assert(Math.abs(back(t, endless) - share) < 1e-9, `little boss at ${t}`); }
 // Every shot has a picture of its own.
 { const { thrown } = await import('../dist/run-bolts.mjs'), bolts = readFileSync(new URL('../dist/run-bolts.mjs', import.meta.url), 'utf8'), { hasIcon } = await import('../dist/run-art.mjs'), { SECRETS } = await import('../dist/run-lore.mjs');
   for (const d of [...D.ENEMIES.filter(e => e.ai === 'shoot'), ...[...D.BOSSES, ...SECRETS, ...MONSTERS].filter(b => b.moves.flat().some(m => ['ring', 'aimed', 'spiral', 'wall', 'blink', 'tantrum', 'stream'].includes(m)))]) { assert(bolts.includes(`${d.id}: '`), `${d.id} throws something`); const n = thrown(d); assert(hasIcon(n) || new RegExp(`(^|[ {])${n}: (c =>|blob)`, 'm').test(bolts), n); } }
