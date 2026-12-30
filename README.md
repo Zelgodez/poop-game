@@ -18,7 +18,7 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 - Every butt moves its own way (`STYLES` in `run-data.mjs`, rules in `Run.travel`, animation in `pose()`).
 - New enemies and bosses get a splash screen the moment they first appear in a run; it can be skipped, or turned off from the pause screen.
 - Every butt has a super that opens at level 6 and charges with time and kills (E, the button, or B or X on a gamepad). Each stage has its own object to run into, its own secret boss, and its own music with calm, crowd, boss, secret and low-health layers that cross over on the bar.
-- Boss rivalries at 9:00 on nine stages, six side jobs, a daily run (same butt, stage and twist for everyone that day), a ten-boss rush, 77 outfits, and endings that depend on what got you.
+- Boss rivalries at 9:00 on nine stages, six side jobs, a daily run (same butt, stage and twist for everyone that day), a ten-boss rush, 81 outfits, and endings that depend on what got you.
 - `run-powers.mjs` holds supers, objects, jobs, rivals and the rush; `run-lore.mjs` the words and lists; `run-extras.mjs` their drawings; `run-music.mjs` the tunes; `run-sounds.mjs` the effects.
 - Bosses beaten in a run return as small, weaker versions, one at a time, about 45 seconds after the last one fell. Their health grows from 28% of the original to half between 12:00 and 30:00.
 - Each stage has its own enemies, four bosses and hazards (steam, mud, grease, geysers, wind, ice, darkness, lava, water, spilled milk, falling dice). Three are open; surviving 5:00 opens the next, or the ones that name it in `after`.
@@ -46,7 +46,7 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 - Grime: messy stool and falling poop dirty the body, adding drag, aim wobble and sideways pull. Four wipes per trial, unlimited in the sandbox (W key).
 - Green gas clouds, impact splashes and cel-shaded cartoon body.
 - Destructible props, tank bursts, slippery stains, connected snake segments, and persistent debris.
-- Eight-second recorded-state slow-motion replay; incident photo export.
+- Smooth slow-motion replay of the last eight seconds of action (`replay.mjs`; idle time is left out); incident photo export.
 - (Not in the menu) Local hot-seat duel and medals; field records, keyboard/touch/mouse and gamepad bindings.
 - Volume, anatomy, red-streaked stool, and camera-shake settings.
 

@@ -10,7 +10,7 @@ function box(c,x,y,w,h,front,depth=10){c.fillStyle=front;rr(c,x,y,w,h,3);c.fill(
 function blob(c,x,y,rx,ry,seed,color){c.beginPath();const n=11,pt=i=>{const a=i/n*Math.PI*2,k=.78+.32*Math.sin(seed*7.3+(i%n)*2.7);return [x+Math.cos(a)*rx*k,y+Math.sin(a)*ry*k];};let [ax,ay]=pt(0),[bx,by]=pt(1);c.moveTo((ax+bx)/2,(ay+by)/2);for(let i=1;i<=n;i++){[ax,ay]=pt(i);[bx,by]=pt(i+1);c.quadraticCurveTo(ax,ay,(ax+bx)/2,(ay+by)/2);}c.fillStyle=color;c.fill();}
 function gasSprite(kind){const el=document.createElement('canvas');el.width=el.height=160;const c=el.getContext('2d');const puff=(x,y,r,rgb,a)=>{const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(.55,`rgba(${rgb},${a*.55})`);g.addColorStop(1,`rgba(${rgb},0)`);c.fillStyle=g;c.fillRect(0,0,160,160);};for(let i=0;i<9;i++){const a=i*2.4+kind*1.7,d=12+(i*13+kind*7)%28;puff(80+Math.cos(a)*d,83+Math.sin(a)*d,24+(i*7)%16,'52,140,38',.34);}for(let i=0;i<7;i++){const a=i*2.1+kind,d=8+(i*11)%24;puff(76+Math.cos(a)*d,74+Math.sin(a)*d,15+(i*5)%12,'150,232,72',.36);}return el;}
 export class Renderer{
- constructor(canvas,state){this.canvas=canvas;this.c=canvas.getContext('2d',{alpha:false});this.state=state;this.backgrounds={};this.gasSprites=[0,1,2].map(gasSprite);this.size();new ResizeObserver(()=>this.size()).observe(canvas.parentElement);}
+ constructor(canvas,state){this.canvas=canvas;this.c=canvas.getContext('2d',{alpha:false});this.state=state;this.backgrounds={};this.layers={};this.gasSprites=[0,1,2].map(gasSprite);this.size();new ResizeObserver(()=>this.size()).observe(canvas.parentElement);}
  size(){const r=this.canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio,1.8);this.width=r.width;this.height=r.height;this.canvas.width=Math.round(r.width*d);this.canvas.height=Math.round(r.height*d);}
  background(room){if(this.backgrounds[room])return this.backgrounds[room];const bg=document.createElement('canvas');bg.width=W;bg.height=H;const c=bg.getContext('2d'),p=palettes[room];c.fillStyle=p.wall;c.fillRect(0,0,W,H);const wall=c.createLinearGradient(0,0,0,580);wall.addColorStop(0,p.dark);wall.addColorStop(.35,p.wall);wall.addColorStop(1,p.tile);c.fillStyle=wall;c.fillRect(0,0,W,575);
  for(let y=0;y<575;y+=65)for(let x=0;x<W;x+=95){c.strokeStyle='#23493c22';c.lineWidth=2;c.strokeRect(x,y,95,65);c.strokeStyle='#ffffff12';c.strokeRect(x+2,y+2,91,61);if(((x/95+y/65)*13)%11===0){c.fillStyle='#ffffff08';c.fillRect(x+4,y+4,87,57);}}
@@ -29,20 +29,27 @@ export class Renderer{
  beam.addColorStop(0,'#faffd532');beam.addColorStop(1,'#ffffff00');
  c.fillStyle=beam;c.beginPath();c.moveTo(400,64);c.lineTo(880,64);c.lineTo(1140,575);c.lineTo(140,575);c.fill();
  const vignette=c.createRadialGradient(640,400,150,640,400,800);vignette.addColorStop(0,'#00000000');vignette.addColorStop(1,'#081c1855');c.fillStyle=vignette;c.fillRect(0,0,W,H);this.backgrounds[room]=bg;return bg;}
- snapshot(){const s=this.state;return {grime:s.grime,aimOffset:s.aimOffset,wipe:s.wipe,bodySplats:s.bodySplats.map(p=>({...p})),anchored:s.anchored,body:{...s.body},springs:s.springs.map(n=>({...n})),aim:s.aim,gas:s.gas,room:s.room,material:s.material,clench:s.clench,target:{...s.target},particles:s.particles.slice(-220).map(p=>({...p})),stains:s.stains.slice(-350).map(p=>({...p})),props:s.props.map(p=>({...p})),clouds:s.clouds.map(p=>({...p})),shards:s.shards.map(p=>({...p})),emission:!!s.emission,settings:s.settings,elapsed:s.elapsed,level:s.level,mode:s.mode,shake:0};}
+ // Mess that no longer moves is painted once on a layer of its own. A few things may vanish before it is worth painting it all again.
+ settled(name,list,paint,sx,sy){const cv=this.canvas,v=this.view,key=[cv.width,cv.height,v.k,v.x,v.y].join();let l=this.layers[name];if(!list.length){if(l)l.done.clear();if(l)l.key='';return;}
+ if(!l){l=this.layers[name]={el:document.createElement('canvas'),done:new Set(),key:''};l.c=l.el.getContext('2d');}
+ let here=0;for(const p of list)if(l.done.has(p))here++;const gone=l.done.size-here;if(l.key!==key||!here||gone>40){if(l.el.width!==cv.width||l.el.height!==cv.height){l.el.width=cv.width;l.el.height=cv.height;}l.c.setTransform(1,0,0,1,0,0);l.c.clearRect(0,0,cv.width,cv.height);l.done.clear();l.key=key;here=0;}
+ const kx=cv.width/this.width,ky=cv.height/this.height;if(here<list.length){l.c.setTransform(kx*v.k,0,0,ky*v.k,kx*v.x,ky*v.y);for(const p of list)if(!l.done.has(p)){paint(l.c,p);l.done.add(p);}}
+ const c=this.c;c.save();c.setTransform(1,0,0,1,sx*kx*v.k,sy*ky*v.k);c.drawImage(l.el,0,0);c.restore();}
+ /** The replay keeps its own layers, thrown away when it ends. */
+ forget(){delete this.layers.oldStains;delete this.layers.oldPieces;}
  draw(override){const s=override||this.state,c=this.c;if(!s.body)return;const w=this.width,h=this.height,close=s.mode==='sandbox'&&s.anchored&&Math.abs(s.body.x-640)<5&&Math.abs(s.body.y-340)<5;
  const k=close?Math.min(w/615,h/755):Math.min(w/W,h/780),x=(w-W*k)/2,y=close?(h-715*k)/2:(h-780*k)*.58;
  this.view={k,x,y};c.setTransform(this.canvas.width/w,0,0,this.canvas.height/h,0,0);c.fillStyle='#327f91';c.fillRect(0,0,w,h);c.save();c.translate(x,y);c.scale(k,k);
  const bg=this.background(s.room);if(y>0)c.drawImage(bg,0,0,W,45,0,-y/k,W,y/k+1);if(y+H*k<h)c.drawImage(bg,0,H-30,W,30,0,H-1,W,(h-y)/k-H+1);if(x>0){for(const side of [-1,1]){c.save();c.translate(side<0?0:2*W,0);c.scale(-1,1);c.drawImage(bg,0,0);c.restore();}}
- if(s.settings.shake&&s.shake>1)c.translate((Math.random()-.5)*s.shake,(Math.random()-.5)*s.shake);c.drawImage(this.background(s.room),0,0);
+ const shaky=s.settings.shake&&s.shake>1,sx=shaky?(Math.random()-.5)*s.shake:0,sy=shaky?(Math.random()-.5)*s.shake:0;c.translate(sx,sy);c.drawImage(this.background(s.room),0,0);
  // Target beacon and ground shadow.
  const t=s.target;ellipse(c,t.x,FLOOR+18,105,20,'#061f2244');const glow=c.createRadialGradient(t.x,t.y+20,10,t.x,t.y+20,120);glow.addColorStop(0,'#d8f97822');glow.addColorStop(1,'#d8f97800');c.fillStyle=glow;c.fillRect(t.x-120,t.y-100,240,240);this.toilet(c,t,s);
- for(const stain of s.stains)this.stain(c,stain);
+ this.settled(override?'oldStains':'stains',s.stains,(q,p)=>this.stain(q,p),sx,sy);
  const height=Math.max(0,FLOOR-s.body.y);ellipse(c,s.body.x,FLOOR+8,Math.max(24,s.body.r*1.1-height*.035),Math.max(6,14-height*.012),`rgba(10,28,19,${clamp(.4-height*.0005,.08,.4)})`);
  for(const p of s.props)if(!p.broken)this.prop(c,p,s);
  // Connected snakes are rendered as shaded continuous ropes.
  const groups=new Map();for(const p of s.particles)if(p.type==='snake'){if(!groups.has(p.group))groups.set(p.group,[]);groups.get(p.group).push(p);}for(const chain of groups.values()){if(chain.length<2)continue;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(chain[0].x,chain[0].y);for(let i=1;i<chain.length;i++)c.lineTo(chain[i].x,chain[i].y);c.strokeStyle='#50331e';c.lineWidth=20;c.stroke();c.strokeStyle='#916537';c.lineWidth=16;c.stroke();c.strokeStyle='#ba945b';c.lineWidth=3;c.stroke();}
- for(const p of s.particles)if(p.type!=='snake')this.particle(c,p);
+ this.settled(override?'oldPieces':'pieces',s.particles.filter(p=>p.settled&&p.type!=='snake'),(q,p)=>this.particle(q,p),sx,sy);for(const p of s.particles)if(!p.settled&&p.type!=='snake')this.particle(c,p);
  for(const p of s.shards){c.save();c.translate(p.x,p.y);c.rotate(p.age*3);c.fillStyle=p.color;if(p.water)ellipse(c,0,0,p.r,p.r*1.6,p.color);else c.fillRect(-p.r,-p.r,p.r*2,p.r*1.5);c.restore();}
  for(const g of s.clouds){const t=clamp(g.life/g.max,0,1),size=g.r*2.5;c.save();c.globalAlpha=Math.min(1,(1-t)*9)*t*.85;c.translate(g.x,g.y);c.rotate(g.rot||0);c.drawImage(this.gasSprites[g.kind||0],-size/2,-size/2,size,size);c.restore();}
  this.butt(c,s);this.arrows(c,s);
@@ -72,7 +79,6 @@ export class Renderer{
  // Grime splats ride along with the stretch and drip further as grime rises.
  for(const p of s.bodySplats||[]){const q=deform(p.x*r,p.y*r),z=p.size*r,drip=z*(1+(s.grime||0)/45);blob(c,q.x,q.y,z*1.2+r*.012,z+r*.012,p.seed,'#2f1c1499');line(c,q.x,q.y,q.x,q.y+drip,p.color,z*.4);ellipse(c,q.x,q.y+drip,z*.24,z*.3,p.color);blob(c,q.x,q.y,z*1.2,z,p.seed,p.color);blob(c,q.x-z*.3,q.y-z*.3,z*.4,z*.22,p.seed+1,'#ffffff45');}
  c.restore();
- if(r>60){const m=deform(.92*r,-.36*r);c.save();c.translate(m.x,m.y);c.rotate(ang+.28);c.scale(r*.13,r*.13);c.fillStyle='#e23b5e';c.strokeStyle=tones[3];c.lineWidth=.22;c.beginPath();c.moveTo(0,.86);c.bezierCurveTo(-2,-.5,-.52,-1.4,0,-.5);c.bezierCurveTo(.52,-1.4,2,-.5,0,.86);c.stroke();c.fill();c.restore();}
  // Perianal anatomy: smoothed reveal, clipped to the joined body silhouette so it
  // can only read as tissue that belongs to the butt rather than a layer on top.
  const outward=s.springs.reduce((a,n)=>a+Math.max(0,n.x*Math.sign(n.px)),0);

@@ -78,6 +78,8 @@ export const OUTFITS = [
   { id: 'cone', name: 'Traffic Cone', slot: 'hat', cost: 120 }, { id: 'tophat', name: 'Top Hat', slot: 'hat', cost: 200 },
   { id: 'viking', name: 'Viking Helmet', slot: 'hat', cost: 260 }, { id: 'wig', name: 'Big Hair', slot: 'hat', cost: 320 },
   { id: 'halo', name: 'Unearned Halo', slot: 'hat', cost: 400 }, { id: 'shades', name: 'Cool Shades', slot: 'wear', cost: 80 },
+  { id: 'heartmark', name: 'Little Heart', slot: 'wear', cost: 40 }, { id: 'bandaid', name: 'Bandage', slot: 'wear', cost: 70 },
+  { id: 'seatmark', name: 'Sat Too Long', slot: 'wear', cost: 110 }, { id: 'stucktp', name: 'Stuck Toilet Paper', slot: 'wear', cost: 160 },
   { id: 'googly', name: 'Googly Eyes', slot: 'wear', cost: 140 },
   { id: 'stache', name: 'Fine Mustache', slot: 'wear', cost: 100 }, { id: 'bowtie', name: 'Bow Tie', slot: 'wear', cost: 120 },
   { id: 'undies', name: 'Tighty Whities', slot: 'wear', cost: 150 }, { id: 'tattoo', name: 'MOM Tattoo', slot: 'wear', cost: 180 },
