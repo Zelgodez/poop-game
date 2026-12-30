@@ -7,6 +7,7 @@ import { moreFoes, moreDeco } from './run-cast.mjs';
 import { secretFoes, outfits, objects, under, over, above } from './run-extras.mjs';
 import { moreFoes2, outfits2, objects2 } from './run-cast2.mjs';
 import { moreFoes3, outfits3 } from './run-cast3.mjs';
+import { layered, place, shows } from './run-looks.mjs';
 import { SECRETS } from './run-lore.mjs';
 import { MONSTERS } from './run-monsters.mjs';
 const TAU = Math.PI * 2, INK = '#2b2033';
@@ -61,7 +62,7 @@ function paintButt(c, def, r) {
   c.fillStyle = line; c.fill(smooth(crease)); if (!CLIPPED.includes(def.deco)) DECO[def.deco]?.(c, r, body); c.restore();
 }
 const buttSprite = def => sprite('butt' + def.id, 320, c => paintButt(c, def, 78));
-// Outfits: one hat and one other thing, painted once each. Some also have a part that goes behind.
+// Outfits, painted once each; run-looks.mjs decides what goes together and where it sits. Some also have a part that goes behind.
 const WEAR = { ...outfits(KIT), ...outfits2(KIT), ...outfits3(KIT) };
 const fitSprite = (id, back) => WEAR[id + (back ? ':back' : '')] && sprite('fit' + id + (back ? 'b' : ''), 400, c => WEAR[id + (back ? ':back' : '')](c));
 // Googly eyes: each pupil is loose in its eye, falls, gets thrown about by every move and bounces off the rim.
@@ -84,7 +85,14 @@ function mosaic(c, r) {
   const z = k / 3; for (let i = 0; i < 36; i++) { const q = '213021302301120332101203302112030213'[i], w = Math.max(Math.abs(i % 6 - 2.5), Math.abs((i / 6 | 0) - 2.5)); c.fillStyle = q > 1 ? `rgba(120,30,30,${(q - 1) * (w < 1 ? .2 : .11)})` : `rgba(255,255,255,${(1 - q) * .16})`; c.fillRect(x + i % 6 * z, y + (i / 6 | 0) * z, z + .5, z + .5); }
   c.restore();
 }
-function dress(c, def, fit, z, back, live) { for (const id of fit || []) { if (id === 'mosaic') { if (!back) mosaic(c, z * 78 / 320); continue; } const im = id && fitSprite(id, back); if (im) { const k = z * 400 / 320; c.drawImage(im, -k / 2 * (def.w || 1), -k / 2, k * (def.w || 1), k); if (id === 'googly') pupils(c, def, z, live); } } }
+function dress(c, def, fit, z, back, live) {
+  const worn = (fit || []).filter(Boolean), k = z * 400 / 320, w = def.w || 1;
+  for (const id of layered(worn)) {
+    if (id === 'mosaic') { if (!back) mosaic(c, z * 78 / 320); continue; } if (!back && !shows(id, worn)) continue;
+    const im = fitSprite(id, back); if (!im) continue; const [x, y, size] = place(id, worn), q = k * size;
+    c.drawImage(im, x * k * w - q / 2 * w, y * k - q / 2, q * w, q); if (id === 'googly') pupils(c, def, z, live);
+  }
+}
 /** As in the sandbox: the cheeks stay put and a small opening shows low in the crease for a moment. */
 function gape(c, def, r, open) {
   const [, shade, , line] = def.tones, y = .4 * r, k = Math.min(1, open * 1.3), w = .115 * r * k, h = .215 * r * (.55 + .45 * k), a = c.globalAlpha;
@@ -229,6 +237,7 @@ export class RunView {
   event(e, run) {
     if (e.e === 'hit') { if (e.crit || Math.random() < .5) this.text(e.x, e.y, e.n + (e.crit ? '!' : ''), e.crit ? '#ffe25e' : '#fff', e.crit ? 21 : 14); }
     if (e.e === 'kill') { for (let i = 0; i < 5; i++) this.bits.push({ x: e.x, y: e.y, vx: (Math.random() - .5) * 230, vy: (Math.random() - .5) * 230, r: 2 + Math.random() * 4, color: e.color, life: .5 }); if (this.bits.length > 260) this.bits.splice(0, this.bits.length - 260); this.stains.push({ x: e.x, y: e.y, r: e.r * (.6 + Math.random() * .5), color: e.color, seed: Math.random() * 9 }); if (this.stains.length > 130) this.stains.shift(); }
+    if (e.e === 'floor') { const [word, tone] = e.free ? ['Too heavy to care', '#ffffff'] : { mud: ['Stuck in mud', '#e9c69a'], syrup: ['Sticky', '#ffd0e6'], grease: ['Greasy!', '#ffe28a'], milk: ['Slippery!', '#ffffff'], water: ['Drifting', '#c8f1ff'], lava: ['Hot! Get off!', '#ffb35c'] }[e.kind]; this.text(run.p.x, run.p.y - 62, word, tone, 20); this.texts.at(-1).life = 1.3; }
     if (e.e === 'ouch') { this.shake = 9; this.text(run.p.x, run.p.y - 45, '-' + e.n, '#ff6b72', 20); }
     if (e.e === 'take' && (e.kind === 'food' || e.kind === 'cooler')) this.text(run.p.x, run.p.y - 50, e.kind === 'food' ? '+25 health' : '+50% health', '#a6f58f', 20);
     if (e.e === 'dodge') this.text(e.x, e.y, 'Dodged', '#a8f3ff', 16);
@@ -357,6 +366,7 @@ export class RunView {
     if (e.ghosted) c.globalAlpha = .28; if (e.shield > t) { circle(c, e.x, e.y, e.r * (1.5 + Math.sin(t * 20) * .06)); c.fillStyle = '#fff6'; c.fill(); c.strokeStyle = '#ffe25e'; c.lineWidth = 6; c.stroke(); }
     c.save(); c.translate(e.x, e.y - hop); c.rotate(e.def.trike && e.stun > 1 ? (3 - e.stun) * (3 - e.stun) * Math.PI * 1.5 : Math.sin(e.dance > t ? t * 12 + e.id : e.wob) * (e.def.trike ? .025 : e.dance > t ? .4 : .07) + (e.kneel > t ? (e.face || 1) * .45 : 0)); c.scale(e.face || 1, e.kneel > t ? .8 : 1); if (act) { c.rotate(act.spin); c.translate(0, (1 - act.sy) * z * .4); c.scale(act.k * act.sx, act.k * act.sy); } const turn = e.def.wheels ? Math.floor((e.turn || 0) / 5) % 4 : 0, flip = !!(e.def.wheels || e.def.words) && e.face < 0; c.drawImage(foeSprite(e.def, (e.flash > 0 && !e.boss && this.flashOn) || (e.mode === 'fuse' && this.flashOn && Math.sin(t * 15) > 0), turn, flip), -z / 2, -z / 2, z, z); if (e.boss && e.flash > 0) { c.globalAlpha = .35; c.drawImage(foeSprite(e.def, true, turn, flip), -z / 2, -z / 2, z, z); c.globalAlpha = 1; } c.restore(); c.globalAlpha = 1;
     if (e.fear > 0) for (const s of [-1, 1]) oval(c, e.x + s * e.r * .9, e.y - e.r * (.7 + (t * 2 + s) % .5), 3, 5, '#8de8ff'); if (e.root > t) c.drawImage(picture('leaf', 48), e.x - 12, e.y + e.r * .4, 24, 24);
+    if (e.scald > t - .1) for (let i = 0; i < 3; i++) { const q = (t * 1.8 + i / 3) % 1; oval(c, e.x + (i - 1) * e.r * .5, e.y + e.r * .7 - q * e.r, 5 * (1 - q) + 1, 6 * (1 - q) + 1, i % 2 ? '#ffd24a' : '#ff7a2a'); }
     const tint = e.stun > 0 ? '#fff27a' : e.chill > 0 ? '#7fdcff' : e.burn > 0 ? '#ff7a3d' : e.poison > 0 ? '#9be24f' : ''; if (tint) for (let i = 0; i < 3; i++) { const q = (t * 1.4 + i / 3 + e.id * .13) % 1; oval(c, e.x + Math.sin(i * 2.4 + e.id) * e.r * .7, e.y + e.r * .4 - q * e.r * 1.5, 3.5 * (1 - q) + 1, 3.5 * (1 - q) + 1, tint); }
     if (e.mini || (e.elite && !e.boss)) { const w = e.r * 2, top = e.y - e.r * (e.mini ? 1.75 : 1.6) - (e.def.tall || 0) * .35; c.fillStyle = '#1b1530'; c.fillRect(e.x - w / 2 - 1, top - 1, w + 2, 6); c.fillStyle = '#ffd84f'; c.fillRect(e.x - w / 2, top, w * Math.max(0, e.hp / e.max), 4); }
   }
@@ -367,6 +377,8 @@ export class RunView {
     if (p.dash > 0 && !p.high) for (let i = 1; i < 4; i++) { c.globalAlpha = .6 / i; const z = r * 3; c.drawImage(gas(i % 3), p.x - p.vx * .03 * i - z / 2, p.y - p.vy * .03 * i - z / 2, z, z); } c.globalAlpha = 1;
     if (p.hurt > 0 && Math.floor(t * 18) % 2 && !run.over) c.globalAlpha = .45;
     const high0 = p.high || 0, z0 = 1 + high0 / 900; walker(c, run.butt, high0 ? { ...p, y: p.y - high0 } : p, r * z0, t, this.squash, run.stage.fit ? [...this.fit || [], run.stage.fit] : this.fit, this.open); c.globalAlpha = 1;
+    // Standing in something: it comes up over the feet.
+    if (p.floor && p.floor !== 'ice' && !p.high && !(p.air > .2) && PATCHES[p.floor] && !(run.style.solid && p.floor !== 'lava' && !run.style.sit)) { const look = PATCHES[p.floor], y = p.y + r * 1.22, moving = Math.min(1, Math.hypot(p.vx, p.vy) / 120); oval(c, p.x, y, r * 1.05, r * .34, look.color); c.strokeStyle = look.edge; c.lineWidth = 3; c.stroke(); for (let i = 0; i < 5; i++) { const u = (t * 1.6 + i * .2) % 1, a = i * 2.4 + 1, h = p.floor === 'lava' ? 1 : moving; if (h > .15) oval(c, p.x + Math.cos(a) * r * (.7 + u * .7), y - Math.sin(u * Math.PI) * r * .8 * h, 4.5 * (1 - u) + 1, 4.5 * (1 - u) + 1, look.edge); } }
     if (run.s.taken <= 0) { circle(c, p.x, p.y, r * 1.75); c.strokeStyle = '#ffd84f'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#ffd84f33'; c.fill(); }
     const w = 52, y = p.y + r * 1.75; c.fillStyle = '#1b1530'; c.fillRect(p.x - w / 2 - 2, y - 2, w + 4, 9); c.fillStyle = p.hp < run.s.hp * .3 ? '#ff5f6e' : '#8df25f'; c.fillRect(p.x - w / 2, y, w * Math.max(0, p.hp / run.s.hp), 5);
   }

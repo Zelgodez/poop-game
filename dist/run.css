@@ -123,3 +123,6 @@ ic-n{display:inline-block;width:1.35em;height:1.35em;background:center/contain n
 @media(max-width:699px){#run.big .rs-tabs,#run.big .rs-top{flex-wrap:wrap}#run.big .rs-tabs button{flex:1 0 auto;min-height:36px}#run.big .rs-foot small{display:none}#run.big .rs-hero{flex-direction:column;text-align:left}#run.big .rs-top h2{flex-basis:100%}#run.big .rs-coins{flex:1}}
 #run{scrollbar-color:#527191 #0000;scrollbar-width:thin}
 .rs-ware{display:flex;align-items:center;gap:16px}.rs-ware>i{font-size:64px;font-style:normal}#run .rs-ware canvas{width:120px;height:120px;flex:none}
+.rs-fitting{position:sticky;top:0;z-index:2;box-shadow:0 6px 0 #0d223833}#run .rs-fitting canvas{width:min(30%,130px)}#run .rs-fitting h3{margin:0}#run .rs-fitting p{margin:3px 0 7px;font-size:14px;line-height:1.25}.rs-fitting .rs-row{margin:0;flex-wrap:wrap}#run .rs-fitting .rs-row button{min-height:44px;color:#fff;padding:4px 8px}
+@media(max-width:559px){.rs-fitting{padding:4px 10px 6px 2px!important;gap:6px!important}#run .rs-fitting canvas{width:104px}.rs-fitting .rs-row{gap:6px;flex-wrap:nowrap}#run .rs-fitting .rs-row button{font-size:13px}}
+@media(max-height:559px){.rs-fitting{position:static}}

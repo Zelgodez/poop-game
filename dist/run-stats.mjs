@@ -12,6 +12,7 @@ export const SOURCES = [
   { id: 'dash', name: 'Dash', icon: 'gas' },
   { id: 'object', name: 'Stage objects', icon: 'bell' },
   { id: 'burn', name: 'Fire', icon: 'flame' },
+  { id: 'floor', name: 'Lava pools', icon: 'flame' },
   { id: 'poison', name: 'Poison', icon: 'skull' },
   { id: 'boom', name: 'Chain explosions', icon: 'bomb' },
   { id: 'thorns', name: 'Thorns', icon: 'butt:cactus' },

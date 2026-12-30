@@ -6,6 +6,7 @@ import { Run, xpNeeded } from './run-sim.mjs';
 import { RunView, portrait, foePortrait, objectPortrait, outfitPortrait, preview, pic } from './run-view.mjs';
 import { SECRETS, RIVALS, PROPS, JOBS, TWISTS, OUTFITS, BIOS, ending, titleFor } from './run-lore.mjs';
 import { RUSH_LENGTH, superReady } from './run-powers.mjs';
+import { LOOKS, clashes, putOn, tidy } from './run-looks.mjs';
 import { PERKS, OVERTIME, MONSTERS, MONSTER_AT, skipToMonster } from './run-monsters.mjs';
 import { GOALS, goalsHtml, reached } from './run-goals.mjs';
 import { loadStats, newStats, withRun, statsHtml } from './run-stats.mjs';
@@ -13,9 +14,9 @@ import { Music } from './run-music.mjs';
 import { sfx } from './run-sounds.mjs';
 
 const KEY = KEYS[0];
-let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0, butt: 'classic', stage: 'lab', heat: 0, reached: {}, cleared: {}, goals: [], allStages: false, hat: '', wear: '', outfits: [], secrets: [], monsters: [], rush: 0, daily: { day: '', best: 0 }, stats: newStats() };
+let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0, butt: 'classic', stage: 'lab', heat: 0, reached: {}, cleared: {}, goals: [], allStages: false, worn: [], outfits: [], secrets: [], monsters: [], rush: 0, daily: { day: '', best: 0 }, stats: newStats() };
 const listOf = v => Array.isArray(v) ? v : [];
-{ const x = loadSave(KEY); if (x) save = { ...save, ...x, perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: listOf(x.butts), outfits: listOf(x.outfits), secrets: listOf(x.secrets), monsters: listOf(x.monsters), daily: { ...save.daily, ...x.daily }, stats: loadStats(x.stats) }; }
+{ const x = loadSave(KEY); if (x) save = { ...save, ...x, perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: listOf(x.butts), outfits: listOf(x.outfits), worn: tidy(x.worn || [x.wear, x.hat]), secrets: listOf(x.secrets), monsters: listOf(x.monsters), daily: { ...save.daily, ...x.daily }, stats: loadStats(x.stats) }; delete save.hat; delete save.wear; }
 const persist = () => storeSave(KEY, save);
 const owned = b => !b.cost || save.butts.includes(b.id);
 const before = i => STAGES[i].after || STAGES[i - 1].id;
@@ -34,7 +35,10 @@ const chips = list => list.map(m => `<span class="${m.good ? 'up' : 'down'}">${m
 const effectLines = def => def.text ? [{ text: def.text, good: BOOSTS.includes(def) }] : describe(def.mods);
 function play(kind, force = 1, gap = 90) { const now = performance.now(); if (now - (heard[kind] || 0) < gap) return; heard[kind] = now; sound?.effect(kind, force); }
 function fx(name, force = 1, gap = 120) { const now = performance.now(); if (now - (heard[name] || 0) < gap) return; heard[name] = now; sfx(sound, name, force); }
-const wearing = () => [save.wear, save.hat];
+const wearing = () => save.worn;
+/** Puts an outfit on, or takes it off, and says what had to go. */
+function wear(id) { if (save.worn.includes(id)) { save.worn = save.worn.filter(x => x !== id); looksNote = ''; return; } const { worn, off } = putOn(save.worn, id); save.worn = worn; looksNote = off.length ? `${off.map(x => byId(OUTFITS, x).name).join(', ').replace(/, ([^,]*)$/, ' and $1')} came off to make room.` : ''; }
+let looksNote = '';
 const everyBoss = [...BOSSES, ...SECRETS, ...MONSTERS];
 // ---- Daily run ---------------------------------------------------------------
 // The date picks the butt, the stage, the twist and every random number, so it is the same for everybody.
@@ -124,15 +128,15 @@ function lobby() {
     <div class="rs-butts">${BUTTS.map(x => `<button data-butt="${x.id}" aria-pressed="${x === b}" class="${owned(x) ? '' : 'locked'}"><canvas width="160" height="160"></canvas><span>${x.name}</span>${owned(x) ? '' : `<small>${pic('coin')} ${x.cost}</small>`}</button>`).join('')}</div>`;
   if (tab === 'stages') body = `<div class="rs-row" style="margin:0 0 9px"><button data-act="allStages">${save.allStages ? 'Lock stages again' : 'Unlock all stages (for testing)'}</button>${save.allStages ? `<button data-act="skipTo">Skip to 30:00 here (for testing)</button>` : ''}</div><div class="rs-stages">${STAGES.map((x, i) => { const on = stageOpen(i), extra = describe(x.mods); return `<button data-stage="${x.id}" aria-pressed="${save.stage === x.id}" ${on ? '' : 'disabled'} style="--a:${x.floor[0]};--b:${x.floor[1]};--l:${x.line}"><u>${pic(on ? x.icon : 'lock')}</u><div><b>${x.name}${save.cleared[x.id] !== undefined ? ' ' + pic('star') : ''}${save.monsters.includes(MONSTERS.find(m => m.stage === x.id).id) ? ' ' + pic('medal') : ''}</b><small>${on ? x.text : `Survive ${clock(UNLOCK_TIME)} in ${byId(STAGES, before(i)).name}`}</small>${on && extra.length ? `<span class="rs-chips">${chips(extra)}</span>` : ''}${save.reached[x.id] ? `<small>Best ${clock(save.reached[x.id])}</small>` : ''}</div></button>`; }).join('')}</div>
     <div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>`;
-  if (tab === 'looks') { const cell = o => { const on = save.hat === o.id || save.wear === o.id, has = save.outfits.includes(o.id), boss = o.boss && byId(everyBoss, o.boss), known = (!SECRETS.includes(boss) || save.secrets.includes(o.boss)) && (!boss?.monster || save.monsters.includes(o.boss)); return `<button data-fit="${o.id}" aria-pressed="${on}" class="${has || (o.cost && save.coins >= o.cost) ? '' : 'locked'}" ${has || (o.cost && save.coins >= o.cost) ? '' : 'disabled'}><canvas width="160" height="160"></canvas><span>${known ? o.name : 'Unknown'}</span>${has ? '' : `<small>${o.cost ? `${pic('coin')} ${o.cost}` : known ? `Beat ${boss.name}` : boss.monster ? `30:00, ${byId(STAGES, boss.stage).name}` : 'Beat a secret boss'}</small>`}</button>`; };
-    body = `<p>Outfits only change how you look. Wear one hat and one other thing. Tap again to take it off.</p>${[['hat', 'Hats'], ['wear', 'Other things']].map(([k, n]) => `<h4>${n}</h4><div class="rs-butts">${OUTFITS.filter(o => o.slot === k).map(cell).join('')}</div>`).join('')}`; }
+  if (tab === 'looks') { const cell = o => { const on = save.worn.includes(o.id), has = save.outfits.includes(o.id), boss = o.boss && byId(everyBoss, o.boss), known = has || (!SECRETS.includes(boss) || save.secrets.includes(o.boss)) && (!boss?.monster || save.monsters.includes(o.boss)); return `<button data-fit="${o.id}" aria-pressed="${on}" class="${has || (o.cost && save.coins >= o.cost) ? '' : 'locked'}" ${has || (o.cost && save.coins >= o.cost) ? '' : 'disabled'}><canvas width="160" height="160"></canvas><span>${known ? o.name : 'Unknown'}</span>${has ? '' : `<small>${o.cost ? `${pic('coin')} ${o.cost}` : known ? `Beat ${boss.name}` : boss.monster ? `30:00, ${byId(STAGES, boss.stage).name}` : 'Beat a secret boss'}</small>`}</button>`; };
+    body = `<div class="rs-hero rs-fitting"><canvas id="rsHero" width="320" height="320"></canvas><div><h3>Wearing ${save.worn.length || 'nothing'}</h3><p>${looksNote || 'One from each group, plus any extras. Tap again to take off. Looks only.'}</p><div class="rs-row"><button data-act="undress" ${save.worn.length ? '' : 'disabled'}>Take all off</button><button data-act="surprise" ${save.outfits.length > 1 ? '' : 'disabled'}>Surprise me</button></div></div></div>${LOOKS.map(([k, n]) => `<h4>${n}</h4><div class="rs-butts">${OUTFITS.filter(o => o.slot === k).map(cell).join('')}</div>`).join('')}`; }
   if (tab === 'goals') body = goalsHtml(save, pic);
   if (tab === 'shop') body = `<p>Permanent upgrades. They apply to every run and every butt.</p><div class="rs-shop">${PERMS.map(p => { const n = save.perms[p.id] || 0, full = n >= p.max; return `<button data-perm="${p.id}" ${full || save.coins < price(p) ? 'disabled' : ''}><i>${pic(p.icon)}</i><div><b>${p.name}</b><small>${p.text || describe(p.mods).map(m => m.text).join(', ')}</small><span class="rs-pips">${'●'.repeat(n)}${'○'.repeat(p.max - n)}</span></div><strong>${full ? 'Max' : pic('coin') + ' ' + price(p)}</strong></button>`; }).join('')}</div>`;
   if (tab === 'stats') body = statsHtml(save, statsUi, pic);
   if (tab === 'book') body = book();
   show('lobby', `<div class="rs-top"><h2>Butt Survivors</h2><span class="rs-coins">${pic('coin')} ${save.coins}</span><button data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></button><button data-act="exit">Sandbox</button></div><div class="rs-tabs">${tabs}</div><div class="rs-scroll">${body}</div>${tab === 'butts' || tab === 'stages' ? `<div class="rs-modes"><button data-act="daily">${pic('calendar')}<div><b>Daily run</b><small>${day.butt.name}, ${day.stage.name}, ${day.twist.name}.${save.daily.day === day.day ? ` Best ${save.daily.best}` : ''}</small></div></button><button data-act="rush" ${has ? '' : 'disabled'}>${pic('skull')}<div><b>Boss rush</b><small>${RUSH_LENGTH} bosses in a row.${save.rush ? ` Best ${save.rush}` : ''}</small></div></button></div>` : ''}<div class="rs-foot">${has ? `<button class="go" data-act="start">Start in ${byId(STAGES, save.stage).name}</button>` : `<button class="go" data-act="unlock" ${save.coins < b.cost ? 'disabled' : ''}>Unlock ${b.name} · ${pic('coin')} ${b.cost}</button>`}<small>${runRecord()}</small></div>`, true);
   if (tab === 'butts') { hero = b; $('#rsHero').classList.toggle('locked', !has); root.querySelectorAll('[data-butt]').forEach((el, i) => portrait(el.querySelector('canvas'), BUTTS[i], !owned(BUTTS[i]))); }
-  if (tab === 'looks') root.querySelectorAll('[data-fit]').forEach(el => { const o = byId(OUTFITS, el.dataset.fit), hidden = o.boss && !save.outfits.includes(o.id) && byId([...SECRETS, ...MONSTERS], o.boss) && ![...save.secrets, ...save.monsters].includes(o.boss); outfitPortrait(el.querySelector('canvas'), b, hidden ? null : o.id); });
+  if (tab === 'looks') hero = b; if (tab === 'looks') root.querySelectorAll('[data-fit]').forEach(el => { const o = byId(OUTFITS, el.dataset.fit), hidden = o.boss && !save.outfits.includes(o.id) && byId([...SECRETS, ...MONSTERS], o.boss) && ![...save.secrets, ...save.monsters].includes(o.boss); outfitPortrait(el.querySelector('canvas'), b, hidden ? null : o.id); });
   if (tab === 'book') root.querySelectorAll('[data-obj]').forEach(el => objectPortrait(el, el.dataset.obj));
   if (tab === 'book') root.querySelectorAll('[data-foe]').forEach(el => foePortrait(el, byId([...ENEMIES, GOBLIN, ...everyBoss], el.dataset.foe), el.dataset.hidden));
 }
@@ -140,7 +144,7 @@ function lobby() {
 let offered = null;
 function wares(kind, id) {
   if (kind === 'perm') { const p = byId(PERMS, id), n = save.perms[id] || 0; return { name: p.name, cost: price(p), free: n < p.max, text: `${p.text || describe(p.mods).map(m => m.text).join(', ')}. Level ${n} of ${p.max} now. It lasts for good.`, icon: p.icon, take() { save.perms[id] = n + 1; } }; }
-  if (kind === 'fit') { const o = byId(OUTFITS, id); return { name: o.name, cost: o.cost, free: !!o.cost && !save.outfits.includes(id), text: 'It only changes how you look, and it is yours for good.', draw: el => outfitPortrait(el, byId(BUTTS, save.butt), id), take() { save.outfits.push(id); save[o.slot] = id; } }; }
+  if (kind === 'fit') { const o = byId(OUTFITS, id); return { name: o.name, cost: o.cost, free: !!o.cost && !save.outfits.includes(id), text: 'It only changes how you look, and it is yours for good.', draw: el => outfitPortrait(el, byId(BUTTS, save.butt), id), take() { save.outfits.push(id); wear(id); } }; }
   const b = byId(BUTTS, id); return { name: b.name, cost: b.cost, free: !owned(b), text: 'It is yours for good.', draw: el => portrait(el, b, false), take() { save.butts.push(id); } };
 }
 function offer(kind, id) {
@@ -148,7 +152,9 @@ function offer(kind, id) {
   show('buy', `<h2>Buy ${w.name}?</h2><div class="rs-ware">${w.draw ? '<canvas id="rsWare" width="240" height="240"></canvas>' : `<i>${pic(w.icon)}</i>`}<div><p>${w.text}</p><p>Costs ${pic('coin')} <b>${w.cost}</b>. You have ${save.coins}, so ${save.coins - w.cost} would be left.</p></div></div><div class="rs-row"><button data-act="keep">No thanks</button><button class="go" data-act="buy">Buy for ${pic('coin')} ${w.cost}</button></div>`);
   w.draw?.($('#rsWare')); if (root.classList.contains('nav')) $('[data-act=keep]').focus();
 }
-function buy() { const w = offered && wares(offered.kind, offered.id); if (w?.free && save.coins >= w.cost) { save.coins -= w.cost; w.take(); persist(); play('win', .5); } shop(); }
+/** A random look from what you own. */
+function surprise() { const pick = l => l[Math.floor(Math.random() * l.length)], have = save.outfits.filter(id => byId(OUTFITS, id)); let worn = []; for (const [slot] of LOOKS) { const list = have.filter(id => byId(OUTFITS, id).slot === slot && !worn.some(w => clashes(w, id))); if (list.length && Math.random() < (slot === 'hat' ? .9 : .55)) worn.push(pick(list)); } if (!worn.length) worn = [pick(have)]; save.worn = tidy(worn); looksNote = ''; }
+function buy() { const w = offered && wares(offered.kind, offered.id); if (w?.free && save.coins >= w.cost) { save.coins -= w.cost; w.take(); persist(); fx('coins', 1, 0); } shop(); }
 /** Back to the list, where you left it. */
 function shop() { const o = offered; offered = null; lobby(); if (!o) return; $('.rs-scroll').scrollTop = o.y; if (root.classList.contains('nav')) root.querySelector(`[data-${o.kind}="${o.id}"]`)?.focus({ preventScroll: true }); }
 function book() {
@@ -266,12 +272,13 @@ function click(e) {
   if (d.sort || d.row || d.all || d.run) { if (d.sort) { const [k, v] = d.sort.split(':'); statsUi.sort[k] = v; } if (d.row) statsUi.open = statsUi.open === d.row ? '' : d.row; if (d.all) statsUi.all[d.all] = !statsUi.all[d.all]; if (d.run) statsUi.run = d.run; drawStats(d); return; }
   if (d.opt) { setOpt(d.opt, !opts[d.opt]); el.setAttribute('aria-checked', opts[d.opt]); if (d.opt === 'sfx') play('boing', .6, 0); return; }
   if (d.key) { binding = binding === d.key ? '' : d.key; settings(); return; }
-  if (d.tab) { tab = d.tab; lobby(); return; }
+  if (d.tab) { tab = d.tab; looksNote = ''; lobby(); return; }
   if (d.butt || d.stage || d.heat) { const y = $('.rs-scroll').scrollTop; if (d.butt) save.butt = d.butt; if (d.stage && stageOpen(STAGES.findIndex(x => x.id === d.stage))) save.stage = d.stage; if (d.heat) save.heat = Math.max(0, Math.min(MAX_HEAT, save.heat + +d.heat)); persist(); lobby(); $('.rs-scroll').scrollTop = d.butt ? 0 : y; return; }
   if (d.perm || (d.fit && !save.outfits.includes(d.fit))) { offer(d.perm ? 'perm' : 'fit', d.perm || d.fit); return; }
-  if (d.fit) { const o = byId(OUTFITS, d.fit), y = $('.rs-scroll').scrollTop; save[o.slot] = save[o.slot] === o.id ? '' : o.id; play('boing', .4); persist(); lobby(); $('.rs-scroll').scrollTop = y; return; }
+  if (d.fit) { const o = byId(OUTFITS, d.fit), y = $('.rs-scroll').scrollTop; wear(o.id); play('boing', .4); persist(); lobby(); $('.rs-scroll').scrollTop = y; return; }
   const act = { start: () => start(screen === 'over' ? mode : ''), daily: () => start('daily'), rush: () => start('rush'), exit, settings() { from = screen; settings(); }, leave, reset() { resetOpts(); settings(); }, fullscreen, close() { persist(); ask('quit'); }, lobby() { if (d.view) { tab = d.view; statsUi.run = statsUi.butt = ''; } run = null; $('#rsHud').hidden = true; lobby(); }, pause, resume: hide, quit: () => finish(),
     allStages() { save.allStages = !save.allStages; if (!stageOpen(STAGES.findIndex(x => x.id === save.stage))) save.stage = 'lab'; persist(); lobby(); },
+    undress() { save.worn = []; looksNote = ''; persist(); lobby(); }, surprise() { surprise(); persist(); play('boing', .4); lobby(); },
     unlock() { offer('butt', save.butt); }, buy, keep() { shop(); },
     reroll() { run.reroll(); pendingScreen(); }, banish() { banishing = !banishing; $('#rsPanel').classList.toggle('banishing', banishing); el.innerHTML = banishing ? 'Pick one to remove' : `${pic('nope')} Banish ${run.banishes}`; },
     skip() { banishing = false; run.skip(); hide(); }, take() { run.close(); hide(); }, endless() { run.continueEndless(); hide(); }, legendOn() { run.close(); hide(); }, skipTo() { start(); skipToMonster(run, true); banner('Test run: nothing is saved', 4000, 'super'); drawHud(); }, }[d.act];
@@ -316,7 +323,7 @@ function gamepad() {
 function events() {
   for (const e of run.events) {
     view.event(e, run);
-    if (e.e === 'kill') play('wet', .22, 130); if (e.e === 'ouch') { play('slap', .8); buzz(90); } if (e.e === 'level') play('win', .5, 400); if (e.e === 'dash') play('wet', .8); if (e.e === 'clap') play('slap', .5, 300);
+    if (e.e === 'kill') play('wet', .22, 130); if (e.e === 'ouch') { if (e.by === 'lava') fx('sizzle', .9, 0); else play('slap', .8); buzz(90); } if (e.e === 'floor' && !e.free && e.kind !== 'lava') fx(['mud', 'syrup'].includes(e.kind) ? 'squelch' : 'slide', .6, 0); if (e.e === 'level') play('win', .5, 400); if (e.e === 'dash') play('wet', .8); if (e.e === 'clap') play('slap', .5, 300);
     if (e.e === 'take' && e.kind === 'gem') play('boing', .12, 110); if (e.e === 'take' && e.kind === 'lostduck') fx('quack', 1, 0); else if (e.e === 'take' && e.kind !== 'gem') play('boing', .6);
     if (e.e === 'super') { fx(e.id, 1, 0); banner(`${pic(e.def.icon)} ${e.def.name}!`, 1500, 'super'); }
     if (e.e === 'superopen') { fx('open'); banner(`${pic(e.def.icon)} Super unlocked: ${e.def.name}. ${matchMedia('(pointer:coarse)').matches ? 'Tap the big button' : padUsed ? 'Press B or X' : `Press ${keyName(keyFor('super'))}`}`, 4500, 'super'); } if (e.e === 'superready') fx('ready', .8);
@@ -346,7 +353,7 @@ function conduct() {
   music.hush(screen === 'intro' ? 2 : screen && !['burst', 'picked'].includes(screen) ? 1 : 0);
 }
 function frame(now) {
-  if (!open) return; requestAnimationFrame(frame); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby' && tab === 'butts' && hero) preview($('#rsHero'), hero, now / 1000, wearing()); conduct(); if (!run) return;
+  if (!open) return; requestAnimationFrame(frame); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby' && (tab === 'butts' || tab === 'looks') && hero) preview($('#rsHero'), hero, now / 1000, wearing()); conduct(); if (!run) return;
   if (pauseNext && !screen) { pauseNext = false; pause(); }
   if (!screen) {
     const move = input(); let left = dt * opts.speed / 100; while (left > 1e-4 && !run.pending && !run.over) { const step = Math.min(1 / 60, left); run.update(step, move); move.dash = move.super = false; left -= step; }

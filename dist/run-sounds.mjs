@@ -52,6 +52,11 @@ export const SCORES = {
   power({ tone, noise }) { noise(0, .06, 2600, 900, .9); tone(.04, 700, 40, 1.1, .2, 'sawtooth'); seq([523, 784, 1047, 1568], .09, (at, f) => tone(1.3 + at, f, f, .5, .12, 'sine')); noise(1.3, .5, 900, 5000, .3); },
   // House rules.
   rattle({ noise, tone }) { for (let i = 0; i < 9; i++) noise(i * .055, .035, 3600 - i % 2 * 900, 1700, .5); for (const [at, v] of [[.72, .8], [.86, .6], [1.02, .7], [1.14, .4], [1.24, .3]]) { noise(at, .05, 1900, 600, v); tone(at, 330, 170, .05, v * .3, 'sine'); } },
+  // Paying for something: a handful of coins dropped on the counter, and one that spins to a stop.
+  coins({ tone, noise }) { const clink = (at, f, l) => { tone(at, f, f * .998, .22, l, 'sine'); tone(at, f * 2.76, f * 2.75, .12, l * .5, 'sine'); tone(at, f * 5.4, f * 5.39, .05, l * .25, 'sine'); noise(at, .015, 9000, 6000, l * 1.6); }; clink(0, 1976, .16); clink(.08, 2637, .2); [.2, .27, .33, .41].forEach((at, i) => clink(at, [2349, 1865, 2489, 2093][i], .1)); for (let i = 0, at = .5, g = .075; i < 7; i++, at += g, g *= .78) clink(at, 2217, .07 - i * .007); },
+  sizzle({ tone, noise }) { noise(0, .55, 7000, 3500, .55, .6); noise(.03, .2, 1800, 700, .5); tone(0, 260, 120, .14, .12, 'sawtooth'); },
+  squelch({ tone, noise, pop }) { noise(0, .2, 700, 180, .7); tone(.02, 190, 80, .2, .2, 'sine'); pop(.14, .16); pop(.22, .12); },
+  slide({ tone }) { tone(0, 520, 1150, .3, .1, 'sine'); tone(.28, 1150, 420, .22, .08, 'sine'); },
   cash({ tone, noise }) { noise(0, .06, 6000, 3000, .6); tone(.05, 1319, 1319, .1, .13, 'square'); seq([1568, 2093, 2637, 3136], .07, (at, f) => { tone(.14 + at, f, f, .35, .1, 'sine'); tone(.14 + at, f * 1.5, f * 1.5, .2, .04, 'sine'); }); },
   sevenout({ tone }) { seq([392, 370, 349, 311], .19, (at, f) => { tone(at, f, at > .5 ? f * .8 : f, at > .5 ? .7 : .17, .13, 'sawtooth'); tone(at, f / 2, f / 2, .2, .1); }); },
   whistle({ tone, noise }) { for (const [at, l] of [[0, .16], [.24, .65]]) { for (let i = 0; i < l / .035; i++) tone(at + i * .035, 2350 + i % 2 * 190, 2250 + i % 2 * 190, .045, .1, 'sine'); noise(at, l, 3000, 2600, .16); } },

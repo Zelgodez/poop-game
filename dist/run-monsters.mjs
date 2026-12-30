@@ -27,10 +27,12 @@ export function perkOptions(r, n) {
 // ---- Something odd every three minutes --------------------------------------------
 export const FANCY = { name: 'Fancy', hp: 2.6, speed: 1.08, lite: true };
 const any = (r, list) => list[Math.floor(r.rng() * list.length)];
+/** Bosses that come back belong to this stage. The same one never comes twice in a row. */
+export function ownBoss(r) { const all = [...new Set(r.stage.bosses)], id = any(r, all.filter(x => x !== r.lastBoss)); r.lastBoss = id; return byId(BOSSES, id); }
 const boss = (r, def, mini) => { const e = r.spawn(def, ...r.rim(), { boss: BOSS_SLOTS[3], mini }); return e; };
 export const OVERTIME = [
   { id: 'fancy', name: 'Black Tie Event', icon: 'crystal', text: 'Most newcomers are elites', time: 50, start(r) { r.fancy = true; }, end(r) { r.fancy = false; } },
-  { id: 'double', name: 'Double Booking', icon: 'skull', text: 'Two bosses at the same time', time: 40, start(r) { const a = any(r, BOSSES), b = any(r, BOSSES.filter(x => x !== a)); for (const d of [a, b]) boss(r, d); r.nextBoss = r.t + 110; return `${a.name} and ${b.name}`; } },
+  { id: 'double', name: 'Double Booking', icon: 'skull', text: 'Two bosses at the same time', time: 40, start(r) { const a = ownBoss(r), b = ownBoss(r); for (const d of [a, b]) boss(r, d); r.nextBoss = r.t + 110; return `${a.name} and ${b.name}`; } },
   { id: 'invasion', name: 'Wrong Bathroom', icon: 'door', text: 'The enemies of another stage walk in', time: 60, start(r) { const s = any(r, STAGES.filter(x => x !== r.stage)); r.guests = [...new Set(s.foes)].map(id => byId(ENEMIES, id)).filter(d => d.ai !== 'nest'); return `Everybody from ${s.name} walks in`; }, end(r) { r.guests = null; } },
   { id: 'dice', name: 'Somebody Dropped the Dice', icon: 'dice', text: 'Giant dice rain on everybody', time: 45, step(r, dt, o) { if ((o.clock = (o.clock || 0) - dt) > 0) return; o.clock = .75; const a = r.rng() * TAU, d = r.rng() * 260; r.warn(r.p.x + r.p.vx * .6 + Math.cos(a) * d, r.p.y + r.p.vy * .6 + Math.sin(a) * d, 66, 1.1, 13, { foes: true, erupt: 'dice' }); } },
   { id: 'dark', name: 'Who Turned Off the Light', icon: 'candle', text: 'You only see what is close', time: 45, ok: r => !r.stage.dark, start(r) { r.blackout = true; }, end(r) { r.blackout = false; } },
