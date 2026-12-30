@@ -6,6 +6,7 @@ const O = await import('../dist/options.mjs');
 assert.deepEqual([O.opts.music, O.opts.intros, O.opts.shake, O.opts.sfxVol, O.opts.sfx], [false, false, false, 40, true], 'older settings carry over');
 O.setOpt('sfx', false); assert.equal(JSON.parse(box.get('butt-options-v1')).sfx, false); let told = 0; O.onOpts(o => { told = o.speed; }); O.setOpt('speed', 5); assert.equal(told, 50, 'kept in range and everyone is told');
 assert.deepEqual(O.tidy({ sfx: 'no', sfxVol: NaN, text: 900, keys: { dash: 4, junk: 'KeyA' }, evil: 1 }), { ...O.DEFAULTS, text: 140 }, 'nonsense is dropped');
+for (const [id] of O.HANDS) assert.equal(O.tidy({ hands: id }).hands, id); assert.equal(O.tidy({ hands: 'nose' }).hands, 'right');
 // Keys: changing one never leaves an action without a key or two actions on one key.
 assert.equal(O.actionOf('KeyE'), 'super'); assert.equal(O.actionOf('ArrowUp'), 'up'); assert.equal(O.actionOf('KeyZ'), undefined);
 let keys = O.bind('dash', 'KeyE', {}); assert.equal(O.actionOf('KeyE', keys), 'dash'); assert.equal(O.actionOf('Space', keys), 'super'); assert.equal(O.bind('dash', 'Escape', keys), keys, 'Escape always gets you out');

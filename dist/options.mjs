@@ -3,14 +3,17 @@ import { KEYS, loadSave, storeSave } from './platform.mjs';
 export const DEFAULTS = {
   sfx: true, sfxVol: 65, music: true, musicVol: 65,
   shake: true, flashes: true, calm: false, text: 100,
-  speed: 100, hurt: 100, autoSuper: false, buzz: true, intros: true, keys: {},
+  speed: 100, hurt: 100, autoSuper: false, buzz: true, intros: true, hands: 'right', keys: {},
 };
+/** Where the Dash and Super buttons sit. */
+export const HANDS = [['right', 'Both on the right'], ['left', 'Both on the left'], ['dashleft', 'Dash left, Super right'], ['superleft', 'Super left, Dash right']];
 const LIMITS = { sfxVol: [0, 100], musicVol: [0, 100], text: [100, 140], speed: [50, 100], hurt: [25, 100] };
 /** Keep only settings we know, of the right kind and in range. */
 export function tidy(raw) {
   const o = { ...DEFAULTS, keys: {} };
   for (const k in DEFAULTS) if (raw && typeof raw[k] === typeof DEFAULTS[k]) o[k] = raw[k];
   for (const [k, [a, b]] of Object.entries(LIMITS)) o[k] = Number.isFinite(o[k]) ? Math.max(a, Math.min(b, o[k])) : DEFAULTS[k];
+  if (!HANDS.some(([id]) => id === o.hands)) o.hands = DEFAULTS.hands;
   o.keys = {}; for (const a of ACTIONS) if (typeof raw?.keys?.[a.id] === 'string') o.keys[a.id] = raw.keys[a.id];
   return o;
 }

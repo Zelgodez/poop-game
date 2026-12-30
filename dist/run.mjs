@@ -1,6 +1,6 @@
 // Butt Survivors screens and input. Rules live in run-sim.mjs, drawing in run-view.mjs.
 import { KEYS, loadSave, storeSave, platform, can, ask } from './platform.mjs';
-import { opts, setOpt, resetOpts, onOpts, ACTIONS, actionOf, bind, keyFor, keyName } from './options.mjs';
+import { opts, setOpt, resetOpts, onOpts, ACTIONS, HANDS, actionOf, bind, keyFor, keyName } from './options.mjs';
 import { TYPES, typeOf, BUTTS, WEAPONS, PASSIVES, DEALS, STYLES, AI_TEXT, BOOSTS, AILMENTS, ENEMIES, BOSSES, STAGES, COMBOS, EVENTS, PERMS, GOBLIN, SUPER_LEVEL, OPEN_STAGES, UNLOCK_TIME, MAX_HEAT, SLOTS, describe, shrugs, heatMods, byId } from './run-data.mjs';
 import { Run, xpNeeded } from './run-sim.mjs';
 import { bossSfx } from './run-sounds.mjs';
@@ -110,6 +110,7 @@ function settings() {
   show('settings', `<h2>Settings</h2>
     <h4>Sound</h4>${toggle('sfx', 'Sound effects')}${slider('sfxVol', 'Sound effects volume', 0, 100, 5)}${toggle('music', 'Music')}${slider('musicVol', 'Music volume', 0, 100, 5)}
     <h4>Screen</h4>${canFill() ? '<button class="rs-wide" data-act="fullscreen">Switch fullscreen on or off</button>' : ''}${slider('text', 'Text size', 100, 140, 10)}${toggle('shake', 'Screen shake')}${toggle('flashes', 'Flashing effects', 'Off also stops enemies blinking white when hit')}${toggle('calm', 'Less movement', 'No sliding or bouncing menus')}
+    <h4 id="rsHands">Dash and Super buttons</h4><div class="rs-hands" role="radiogroup" aria-labelledby="rsHands">${HANDS.map(([id, name]) => `<button role="radio" data-hands="${id}" aria-checked="${opts.hands === id}"><i class="${id}" aria-hidden="true"><u></u><u></u></i>${name}</button>`).join('')}</div>
     <h4>Comfort</h4>${slider('speed', 'Game speed', 50, 100, 10, 'Slows everything down equally')}${slider('hurt', 'Damage you take', 25, 100, 25)}${toggle('autoSuper', 'Use the super by itself', 'As soon as it is ready')}${toggle('intros', 'Enemy and boss intros')}${toggle('buzz', 'Vibration', 'On phones and controllers that have it')}
     ${hasKeys.matches ? `<h4>Keys</h4><div class="rs-keys">${ACTIONS.map(a => `<button data-key="${a.id}" aria-pressed="${binding === a.id}"><span>${a.name}</span><b>${binding === a.id ? 'Press a key' : keyName(keyFor(a.id))}</b></button>`).join('')}</div><p>The arrow keys, left Shift, Q and Escape also work. On a controller: left stick to move, A to dash, B or X for the super, Start to pause.</p>` : ''}
     <div class="rs-row"><button data-act="reset">Reset settings</button>${can('quit') && from === 'lobby' ? '<button data-act="close">Quit to desktop</button>' : ''}<button class="go" data-act="leave">Done</button></div>`);
@@ -117,7 +118,7 @@ function settings() {
 }
 function leave() { binding = ''; if (from === 'pause') { screen = ''; pause(); } else lobby(); }
 function fullscreen() { if (can('fullscreen')) ask('fullscreen'); else if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
-function comfort(o) { if (!root) return; root.classList.toggle('calm', o.calm); root.classList.toggle('noflash', !o.flashes); root.classList.toggle('big', o.text > 110); root.style.setProperty('--ts', o.text / 100); view.shakeOn = o.shake; view.calm = o.calm || system.matches; view.flashOn = o.flashes; if (run) run.ease = o.hurt / 100; if (music && music.on !== o.music) music.toggle(o.music); }
+function comfort(o) { if (!root) return; root.classList.toggle('calm', o.calm); root.dataset.side = o.hands; root.classList.toggle('noflash', !o.flashes); root.classList.toggle('big', o.text > 110); root.style.setProperty('--ts', o.text / 100); view.shakeOn = o.shake; view.calm = o.calm || system.matches; view.flashOn = o.flashes; if (run) run.ease = o.hurt / 100; if (music && music.on !== o.music) music.toggle(o.music); }
 onOpts(comfort);
 /** A short rumble, on whatever is being held. */
 function buzz(ms, strong = .5) { if (!opts.buzz) return; try { if (padUsed) navigator.getGamepads().find(Boolean)?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * .6 }); else navigator.vibrate?.(ms * .4); } catch {} }
@@ -313,6 +314,7 @@ function click(e) {
   sound?.unlock();
   if (d.pick !== undefined) { if (banishing) { banishing = false; run.banish(+d.pick); pendingScreen(); return; } run.choose(+d.pick); picked(el); return; }
   if (d.sort || d.row || d.all || d.run) { if (d.sort) { const [k, v] = d.sort.split(':'); statsUi.sort[k] = v; } if (d.row) statsUi.open = statsUi.open === d.row ? '' : d.row; if (d.all) statsUi.all[d.all] = !statsUi.all[d.all]; if (d.run) statsUi.run = d.run; drawStats(d); return; }
+  if (d.hands) { setOpt('hands', d.hands); root.querySelectorAll('[data-hands]').forEach(b => b.setAttribute('aria-checked', b === el)); return; }
   if (d.opt) { setOpt(d.opt, !opts[d.opt]); el.setAttribute('aria-checked', opts[d.opt]); if (d.opt === 'sfx') play('boing', .6, 0); return; }
   if (d.key) { binding = binding === d.key ? '' : d.key; settings(); return; }
   if (d.tab) { tab = d.tab; looksNote = ''; crap = ''; lobby(); return; }
