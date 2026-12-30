@@ -7,6 +7,7 @@ import { moreFoes, moreDeco } from './run-cast.mjs';
 import { secretFoes, outfits, objects, under, over, above } from './run-extras.mjs';
 import { moreFoes2, outfits2, objects2 } from './run-cast2.mjs';
 import { moreFoes3, outfits3 } from './run-cast3.mjs';
+import { moreFoes4, outfits4 } from './run-cast4.mjs';
 import { layered, place, shows } from './run-looks.mjs';
 import { SECRETS } from './run-lore.mjs';
 import { MONSTERS } from './run-monsters.mjs';
@@ -63,7 +64,7 @@ function paintButt(c, def, r) {
 }
 const buttSprite = def => sprite('butt' + def.id, 320, c => paintButt(c, def, 78));
 // Outfits, painted once each; run-looks.mjs decides what goes together and where it sits. Some also have a part that goes behind.
-const WEAR = { ...outfits(KIT), ...outfits2(KIT), ...outfits3(KIT) };
+const WEAR = { ...outfits(KIT), ...outfits2(KIT), ...outfits3(KIT), ...outfits4(KIT) };
 const fitSprite = (id, back) => WEAR[id + (back ? ':back' : '')] && sprite('fit' + id + (back ? 'b' : ''), 400, c => WEAR[id + (back ? ':back' : '')](c));
 // Googly eyes: each pupil is loose in its eye, falls, gets thrown about by every move and bounces off the rim.
 const REST = [[-40, -23, 33, 17, -.25, .97], [40, -17, 29, 14, .5, .86]]; // x, y, eye, pupil, where it sits when still
@@ -167,7 +168,7 @@ const FOES = {
   plumber(c, f) { box(c, -40, -6, 80, 58, 18); ink(c, f); box(c, -24, 8, 48, 44, 8); ink(c, '#3b63a8', 4); for (const s of [-1, 1]) oval(c, s * 16, 14, 5, 5, '#ffd84f'); circle(c, 0, -26, 27); ink(c, '#efbd97'); c.beginPath(); c.arc(0, -34, 29, Math.PI, 0); c.closePath(); ink(c, '#b43c32'); box(c, -34, -38, 68, 9, 4); ink(c, '#b43c32', 3); eyes(c, 0, -24, 11, 6); c.beginPath(); c.moveTo(-22, -8); c.quadraticCurveTo(0, -24, 22, -8); c.quadraticCurveTo(10, 0, 0, -6); c.quadraticCurveTo(-10, 0, -22, -8); c.fillStyle = '#3e2720'; c.fill(); c.save(); c.translate(-46, 6); c.rotate(-.5); box(c, -5, -32, 10, 52, 3); ink(c, '#a7b3bd', 4); box(c, -14, -44, 28, 16, 4); ink(c, '#a7b3bd', 4); c.restore(); },
   throne(c, f) { box(c, -38, -62, 76, 52, 10); ink(c, '#dfe5de'); box(c, -44, -68, 88, 13, 5); ink(c, f, 4); poly(c, [-26, -68], [-30, -80], [-13, -73], [0, -80], [13, -73], [30, -80], [26, -68]); ink(c, '#ffd24a', 3); c.beginPath(); c.moveTo(-50, 0); c.bezierCurveTo(-50, 40, -28, 46, -24, 60); c.lineTo(24, 60); c.bezierCurveTo(28, 46, 50, 40, 50, 0); c.closePath(); ink(c, f); c.beginPath(); c.ellipse(0, 0, 54, 20, 0, 0, TAU); ink(c, '#fbfbf3'); oval(c, 0, 1, 40, 13, '#3c1530'); for (let i = -3; i < 4; i++) poly(c, [i * 11 - 5, -10 + Math.abs(i)], [i * 11 + 5, -10 + Math.abs(i)], [i * 11, 1]), c.fillStyle = '#fff', c.fill(); eyes(c, 0, -34, 17, 10); },
 };
-Object.assign(FOES, moreFoes(KIT), secretFoes(KIT), moreFoes2(KIT), moreFoes3(KIT));
+Object.assign(FOES, moreFoes(KIT), secretFoes(KIT), moreFoes2(KIT), moreFoes3(KIT), moreFoes4(KIT));
 const SCALE = 1 / 50, FOE_SIZE = 180;
 const OBJECTS = { ...objects(KIT), ...objects2(KIT) }, object = id => sprite('obj' + id, 240, c => { c.scale(2, 2); OBJECTS[id](c); });
 const foeSprite = (def, white, turn = 0, flip = false) => sprite(`foe${def.id}${white ? 'w' : ''}${turn}${flip ? 'f' : ''}`, FOE_SIZE * (def.monster ? 4 : 1), c => { if (def.monster) c.scale(3.7, 3.7); FOES[def.id](c, def.color, turn, flip); if (white) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#fff'; c.fillRect(0, 0, FOE_SIZE, FOE_SIZE); } });
@@ -249,7 +250,7 @@ export class RunView {
   event(e, run) {
     if (e.e === 'hit') { if (e.crit || Math.random() < .5) this.text(e.x, e.y, e.n + (e.crit ? '!' : ''), e.crit ? '#ffe25e' : '#fff', e.crit ? 21 : 14); }
     if (e.e === 'kill') { for (let i = 0; i < 5; i++) this.bits.push({ x: e.x, y: e.y, vx: (Math.random() - .5) * 230, vy: (Math.random() - .5) * 230, r: 2 + Math.random() * 4, color: e.color, life: .5 }); if (this.bits.length > 260) this.bits.splice(0, this.bits.length - 260); this.stains.push({ x: e.x, y: e.y, r: e.r * (.6 + Math.random() * .5), color: e.color, seed: Math.random() * 9 }); if (this.stains.length > 130) this.stains.shift(); }
-    if (e.e === 'floor') { const [word, tone] = e.free ? ['Too heavy to care', '#ffffff'] : { mud: ['Stuck in mud', '#e9c69a'], syrup: ['Sticky', '#ffd0e6'], grease: ['Greasy!', '#ffe28a'], milk: ['Slippery!', '#ffffff'], water: ['Drifting', '#c8f1ff'], lava: ['Hot! Get off!', '#ffb35c'] }[e.kind]; this.text(run.p.x, run.p.y - 62, word, tone, 20); this.texts.at(-1).life = 1.3; }
+    if (e.e === 'floor') { const [word, tone] = e.free ? [e.kind === 'lava' ? 'Nice and warm' : run.style.solid ? 'Too heavy to care' : 'Not a problem', '#ffffff'] : { mud: ['Stuck in mud', '#e9c69a'], syrup: ['Sticky', '#ffd0e6'], grease: ['Greasy!', '#ffe28a'], milk: ['Slippery!', '#ffffff'], water: ['Drifting', '#c8f1ff'], lava: ['Hot! Get off!', '#ffb35c'] }[e.kind]; this.text(run.p.x, run.p.y - 62, word, tone, 20); this.texts.at(-1).life = 1.3; }
     if (e.e === 'ouch') { this.shake = 9; this.text(run.p.x, run.p.y - 45, '-' + e.n, '#ff6b72', 20); }
     if (e.e === 'take' && (e.kind === 'food' || e.kind === 'cooler')) this.text(run.p.x, run.p.y - 50, e.kind === 'food' ? '+25 health' : '+50% health', '#a6f58f', 20);
     if (e.e === 'dodge') this.text(e.x, e.y, 'Dodged', '#a8f3ff', 16);
@@ -374,6 +375,7 @@ export class RunView {
     if (e.elite) { circle(c, e.x, e.y, e.r * 1.35); c.strokeStyle = '#ffd84f'; c.lineWidth = 3; c.setLineDash([9, 7]); c.lineDashOffset = -t * 30; c.stroke(); c.setLineDash([]); }
     if (e.mode === 'wind') { const l = e.lane || (e.boss ? 320 : 150); stroke(c, '#ff4d6055', e.r * 1.6, [e.x, e.y], [e.x + Math.cos(e.dir) * l, e.y + Math.sin(e.dir) * l]); }
     if (e.mode === 'fuse') { circle(c, e.x, e.y, 88); c.fillStyle = `rgba(255,50,70,${.14 + (this.flashOn ? .12 * Math.sin(t * 15) : .08)})`; c.fill(); c.strokeStyle = '#ff4d60'; c.lineWidth = 3; c.stroke(); }
+    if (e.push > 0) for (let i = 0; i < 4; i++) { const u = (t * 1.8 + i / 4) % 1; circle(c, e.x, e.y, e.r + u * 300); c.strokeStyle = `rgba(255,255,255,${(1 - u) * .75})`; c.lineWidth = 5; c.stroke(); }
     if (e.pull > 0) for (let i = 0; i < 4; i++) { const u = 1 - (t * 1.6 + i / 4) % 1; circle(c, e.x, e.y, e.r + u * 260); c.strokeStyle = `rgba(200,160,255,${(1 - u) * .7})`; c.lineWidth = 4; c.stroke(); }
     if (e.ghosted) c.globalAlpha = .28; if (e.shield > t) { circle(c, e.x, e.y, e.r * (1.5 + Math.sin(t * 20) * .06)); c.fillStyle = '#fff6'; c.fill(); c.strokeStyle = '#ffe25e'; c.lineWidth = 6; c.stroke(); }
     c.save(); c.translate(e.x, e.y - hop); c.rotate(e.def.trike && e.stun > 1 ? (3 - e.stun) * (3 - e.stun) * Math.PI * 1.5 : Math.sin(e.dance > t ? t * 12 + e.id : e.wob) * (e.def.trike ? .025 : e.dance > t ? .4 : .07) + (e.kneel > t ? (e.face || 1) * .45 : 0)); c.scale(e.face || 1, e.kneel > t ? .8 : 1); if (act) { c.rotate(act.spin); c.translate(0, (1 - act.sy) * z * .4); c.scale(act.k * act.sx, act.k * act.sy); } const turn = e.def.wheels ? Math.floor((e.turn || 0) / 5) % 4 : 0, flip = !!(e.def.wheels || e.def.words) && e.face < 0; c.drawImage(foeSprite(e.def, (e.flash > 0 && !e.boss && this.flashOn) || (e.mode === 'fuse' && this.flashOn && Math.sin(t * 15) > 0), turn, flip), -z / 2, -z / 2, z, z); if (e.boss && e.flash > 0) { c.globalAlpha = .35; c.drawImage(foeSprite(e.def, true, turn, flip), -z / 2, -z / 2, z, z); c.globalAlpha = 1; } c.restore(); c.globalAlpha = 1;
@@ -390,7 +392,7 @@ export class RunView {
     if (p.hurt > 0 && Math.floor(t * 18) % 2 && !run.over) c.globalAlpha = .45;
     const high0 = p.high || 0, z0 = 1 + high0 / 900; walker(c, run.butt, high0 ? { ...p, y: p.y - high0 } : p, r * z0, t, this.squash, run.stage.fit ? [...this.fit || [], run.stage.fit] : this.fit, this.open); c.globalAlpha = 1;
     // Standing in something: it comes up over the feet.
-    if (p.floor && p.floor !== 'ice' && !p.high && !(p.air > .2) && PATCHES[p.floor] && !(run.style.solid && p.floor !== 'lava' && !run.style.sit)) { const look = PATCHES[p.floor], y = p.y + r * 1.22, moving = Math.min(1, Math.hypot(p.vx, p.vy) / 120); oval(c, p.x, y, r * 1.05, r * .34, look.color); c.strokeStyle = look.edge; c.lineWidth = 3; c.stroke(); for (let i = 0; i < 5; i++) { const u = (t * 1.6 + i * .2) % 1, a = i * 2.4 + 1, h = p.floor === 'lava' ? 1 : moving; if (h > .15) oval(c, p.x + Math.cos(a) * r * (.7 + u * .7), y - Math.sin(u * Math.PI) * r * .8 * h, 4.5 * (1 - u) + 1, 4.5 * (1 - u) + 1, look.edge); } }
+    if (p.floor && p.floor !== 'ice' && !p.high && !(p.air > .2) && PATCHES[p.floor] && !run.butt.proof?.floors?.includes(p.floor) && !(run.style.solid && p.floor !== 'lava' && !run.style.sit)) { const look = PATCHES[p.floor], y = p.y + r * 1.22, moving = Math.min(1, Math.hypot(p.vx, p.vy) / 120); oval(c, p.x, y, r * 1.05, r * .34, look.color); c.strokeStyle = look.edge; c.lineWidth = 3; c.stroke(); for (let i = 0; i < 5; i++) { const u = (t * 1.6 + i * .2) % 1, a = i * 2.4 + 1, h = p.floor === 'lava' ? 1 : moving; if (h > .15) oval(c, p.x + Math.cos(a) * r * (.7 + u * .7), y - Math.sin(u * Math.PI) * r * .8 * h, 4.5 * (1 - u) + 1, 4.5 * (1 - u) + 1, look.edge); } }
     if (run.s.taken <= 0) { circle(c, p.x, p.y, r * 1.75); c.strokeStyle = '#ffd84f'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#ffd84f33'; c.fill(); }
     const w = 52, y = p.y + r * 1.75; c.fillStyle = '#1b1530'; c.fillRect(p.x - w / 2 - 2, y - 2, w + 4, 9); c.fillStyle = p.hp < run.s.hp * .3 ? '#ff5f6e' : '#8df25f'; c.fillRect(p.x - w / 2, y, w * Math.max(0, p.hp / run.s.hp), 5);
   }

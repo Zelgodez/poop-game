@@ -2,7 +2,8 @@
 // something odd every three minutes, and the monster waiting at 30:00 on every stage.
 // Like run-sim.mjs this has no drawing: run-extras.mjs draws the beams, rings and safe spots,
 // run-cast3.mjs draws the monsters themselves.
-import { BOSSES, BOSS_SLOTS, ENEMIES, GOBLIN, STAGES, PASSIVES, WEAPONS, byId } from './run-data.mjs';
+import { cast } from './run-lore.mjs';
+import { BOSSES, BOSS_SLOTS, LATE_SLOT, ENEMIES, GOBLIN, STAGES, PASSIVES, WEAPONS, byId } from './run-data.mjs';
 const TAU = Math.PI * 2;
 
 // ---- Endless upgrades -----------------------------------------------------------
@@ -28,15 +29,15 @@ export function perkOptions(r, n) {
 export const FANCY = { name: 'Fancy', hp: 2.6, speed: 1.08, lite: true };
 const any = (r, list) => list[Math.floor(r.rng() * list.length)];
 /** Bosses that come back belong to this stage. The same one never comes twice in a row. */
-export function ownBoss(r) { const all = [...new Set(r.stage.bosses)], id = any(r, all.filter(x => x !== r.lastBoss)); r.lastBoss = id; return byId(BOSSES, id); }
-const boss = (r, def, mini) => { const e = r.spawn(def, ...r.rim(), { boss: BOSS_SLOTS[3], mini }); return e; };
+export function ownBoss(r) { const all = cast(r.stage), id = any(r, all.filter(x => x !== r.lastBoss)); r.lastBoss = id; return byId(BOSSES, id); }
+const boss = (r, def, mini) => { const e = r.spawn(def, ...r.rim(), { boss: LATE_SLOT, mini }); return e; };
 export const OVERTIME = [
   { id: 'fancy', name: 'Black Tie Event', icon: 'crystal', text: 'Most newcomers are elites', time: 50, start(r) { r.fancy = true; }, end(r) { r.fancy = false; } },
   { id: 'double', name: 'Double Booking', icon: 'skull', text: 'Two bosses at the same time', time: 40, start(r) { const a = ownBoss(r), b = ownBoss(r); for (const d of [a, b]) boss(r, d); r.nextBoss = r.t + 110; return `${a.name} and ${b.name}`; } },
   { id: 'invasion', name: 'Wrong Bathroom', icon: 'door', text: 'The enemies of another stage walk in', time: 60, start(r) { const s = any(r, STAGES.filter(x => x !== r.stage)); r.guests = [...new Set(s.foes)].map(id => byId(ENEMIES, id)).filter(d => d.ai !== 'nest'); return `Everybody from ${s.name} walks in`; }, end(r) { r.guests = null; } },
   { id: 'dice', name: 'Somebody Dropped the Dice', icon: 'dice', text: 'Giant dice rain on everybody', time: 45, step(r, dt, o) { if ((o.clock = (o.clock || 0) - dt) > 0) return; o.clock = .75; const a = r.rng() * TAU, d = r.rng() * 260; r.warn(r.p.x + r.p.vx * .6 + Math.cos(a) * d, r.p.y + r.p.vy * .6 + Math.sin(a) * d, 66, 1.1, 13, { foes: true, erupt: 'dice' }); } },
   { id: 'dark', name: 'Who Turned Off the Light', icon: 'candle', text: 'You only see what is close', time: 45, ok: r => !r.stage.dark, start(r) { r.blackout = true; }, end(r) { r.blackout = false; } },
-  { id: 'reunion', name: 'Class Reunion', icon: 'party', text: 'Every boss of this stage is back, smaller', time: 45, start(r) { for (const id of new Set(r.stage.bosses)) boss(r, byId(BOSSES, id), true); } },
+  { id: 'reunion', name: 'Class Reunion', icon: 'party', text: 'Every boss of this stage is back, smaller', time: 45, start(r) { for (const id of cast(r.stage)) boss(r, byId(BOSSES, id), true); } },
   { id: 'roaches', name: 'Roach Rush', icon: 'coin', text: 'Eight Golden Roaches. Run them down', time: 25, start(r) { for (let i = 0; i < 8; i++) r.spawn(GOBLIN, ...r.rim(i / 8 * TAU, 240)).left = 22; } },
   { id: 'wax', name: 'Freshly Waxed', icon: 'drop', text: 'The whole floor is slippery', time: 45, ok: r => !r.stage.slip, start(r) { r.waxed = true; }, end(r) { r.waxed = false; } },
 ];
@@ -201,7 +202,7 @@ export const BIG = {
   rampage(r, e) { for (let i = 0; i < 3; i++) plan(r, e, i * 1.75, () => r.bossAct(e, toward(r, e), 'charge')); return 5.9; },
   vacuum(r, e) { e.pull = 3; plan(r, e, 2.6, () => r.bossAct(e, toward(r, e), 'ring')); return 4.6; },
   debris(r, e) { for (let i = 0; i < 1 + e.phase; i++) plan(r, e, i * 1.1, () => r.bossAct(e, 0, 'rain')); return 2.4 + e.phase * .9; },
-  family(r, e) { const list = r.stage.bosses.filter(id => !r.enemies.some(q => q.mini && !q.dead && q.def.id === id)); if (r.enemies.filter(q => q.mini && !q.dead).length > 1 || !list.length) { r.bossAct(e, 0, 'summon'); return 2.4; } const m = r.spawn(byId(BOSSES, any(r, list)), e.x + 90, e.y, { boss: BOSS_SLOTS[3], mini: true }); m.hp = m.max *= .6; r.events.push({ e: 'rematch', def: m.def }); return 3; },
+  family(r, e) { const list = cast(r.stage).filter(id => !r.enemies.some(q => q.mini && !q.dead && q.def.id === id)); if (r.enemies.filter(q => q.mini && !q.dead).length > 1 || !list.length) { r.bossAct(e, 0, 'summon'); return 2.4; } const m = r.spawn(byId(BOSSES, any(r, list)), e.x + 90, e.y, { boss: LATE_SLOT, mini: true }); m.hp = m.max *= .6; r.events.push({ e: 'rematch', def: m.def }); return 3; },
 };
 export function monsterAct(r, e, a) {
   const list = e.def.moves[e.phase - 1], move = list[e.turnNo++ % list.length], say = e.def.shout?.[move]; if (say) e.say = { text: say, left: 2 };

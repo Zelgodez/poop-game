@@ -1,7 +1,7 @@
 // The big stuff: super abilities, stage objects, side jobs, secret bosses, rivalries and boss rush.
 // Like run-sim.mjs this has no drawing. Everything that moves by itself is an entry in run.ents;
 // run-extras.mjs draws each kind.
-import { BOSS_SLOTS, BOSSES, BOOSTS, SUPER_LEVEL, byId } from './run-data.mjs';
+import { BOSS_SLOTS, LATE_SLOT, RUN_LENGTH, BOSSES, BOOSTS, SUPER_LEVEL, byId } from './run-data.mjs';
 import { SECRETS, RIVALS, PROPS, JOBS } from './run-lore.mjs';
 import { stepBig } from './run-monsters.mjs';
 const TAU = Math.PI * 2;
@@ -156,7 +156,7 @@ function stepJob(r, dt) {
 }
 
 // ---- Secret bosses and rivals -------------------------------------------------
-function slotNow(r, k = 1) { const s = BOSS_SLOTS, i = Math.max(0, s.findIndex(b => b.at > r.t)), b = s[i], a = s[i - 1] || { at: 0, hp: 700, dmg: 15, xp: 40 }, u = r.t > 720 ? 1 : (r.t - a.at) / (b.at - a.at), top = r.t > 720 ? s[3] : b, low = r.t > 720 ? s[3] : a; return { at: r.t, hp: (low.hp * (1 - u) + top.hp * u) * k, dmg: low.dmg * (1 - u) + top.dmg * u, xp: Math.round((low.xp * (1 - u) + top.xp * u) * 1.2) }; }
+function slotNow(r, k = 1) { const s = BOSS_SLOTS, i = Math.max(0, s.findIndex(b => b.at > r.t)), b = s[i], a = s[i - 1] || { at: 0, hp: 700, dmg: 15, xp: 40 }, u = r.t > RUN_LENGTH ? 1 : (r.t - a.at) / (b.at - a.at), top = r.t > RUN_LENGTH ? LATE_SLOT : b, low = r.t > RUN_LENGTH ? LATE_SLOT : a; return { at: r.t, hp: (low.hp * (1 - u) + top.hp * u) * k, dmg: low.dmg * (1 - u) + top.dmg * u, xp: Math.round((low.xp * (1 - u) + top.xp * u) * 1.2) }; }
 function stepSecret(r) {
   if (r.tally.secret || r.secretDone || r.t < 60 || (r.secretClock || 0) > r.t) return; r.secretClock = r.t + .5;
   const d = SECRETS.find(s => s.stage === r.stage.id); if (!r.secretOn && d.test(r)) r.secretOn = true; if (!r.secretOn) return;

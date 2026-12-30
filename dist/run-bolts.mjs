@@ -6,6 +6,11 @@ const dot = (c, x, y, r, fill) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fil
 const blob = (fill, shine) => c => { p(c, 'M-4 -34Q14 -38 22 -22Q40 -16 32 4Q36 24 16 26Q4 40 -10 28Q-34 30 -30 8Q-40 -10 -22 -18Q-20 -34 -4 -34Z', fill); dot(c, -9, -12, 8, shine); dot(c, 10, 9, 5, shine); };
 /** Pictures drawn for this; everything else is one of the game's icons. They fit a radius of about 38. */
 const DRAWN = {
+  clip: c => { for (const [s, w] of [['#2a1c30', 17], ['#8fc4ff', 7]]) { c.lineCap = 'round'; c.strokeStyle = s; c.lineWidth = w; c.stroke(new Path2D('M12 -14V16Q12 28 0 28Q-13 28 -13 16V-18Q-13 -31 2 -31Q22 -31 22 -16V18')); } },
+  coffee: c => { p(c, 'M0 -38Q30 -2 26 14Q20 36 0 36Q-20 36 -26 14Q-30 -2 0 -38Z', '#7a4a28'); p(c, 'M-14 8Q-14 24 0 27Q-8 18 -8 6Z', '#d9a878', '', 0); },
+  can: c => { p(c, 'M-22 -26H22V28H-22Z', '#e8745a'); p(c, 'M-22 -8H22V12H-22Z', '#fff3d8', '', 0); p(c, 'M-22 -28Q0 -36 22 -28Q0 -18 -22 -28Z', '#dfe8ee', '#2a1c30', 3); },
+  gumball: c => { dot(c, 0, 0, 34, '#2a1c30'); dot(c, 0, 0, 28, '#4fc3f0'); dot(c, -9, -10, 8, '#e4f8ff'); },
+  plate2: c => { dot(c, 0, 0, 36, '#2a1c30'); dot(c, 0, 0, 30, '#5b6480'); dot(c, 0, 0, 20, '#3a4152'); dot(c, 0, 0, 9, '#dfe8ee'); },
   staple: c => { c.lineCap = 'square'; c.lineJoin = 'miter'; for (const [s, w] of [['#2a1c30', 24], ['#dfe8ee', 13]]) { c.strokeStyle = s; c.lineWidth = w; c.stroke(new Path2D('M-27 20V-14H27V20')); } },
   egg: c => { p(c, 'M0 -36Q30 -20 29 8Q26 34 0 34Q-26 34 -29 8Q-30 -20 0 -36Z', '#fff6e0'); dot(c, -9, -8, 7, '#fff'); for (const [x, y] of [[10, 4], [-7, 17], [13, -13]]) dot(c, x, y, 4, '#c99a6a'); },
   fry: c => { p(c, 'M-34 -9L30 -15L34 9L-30 15Z', '#ffcf4d'); p(c, 'M-26 -3L25 -8L26 -2L-26 3Z', '#ffe89a', '', 0); },
@@ -22,6 +27,7 @@ const DRAWN = {
 const THROWS = {
   spritz: 'tear', fries: 'fry', imp: 'flame', snowman: 'snowball', mask: 'goo', snakeeyes: 'dice', slot: 'cherry', meanduck: 'tear', beans: 'bean', pricegun: 'price', phish: 'hook', captcha: 'tile', beaker: 'goo', stapler: 'staple', speaker: 'note', ketchup: 'grease', waxman: 'wax', raygun: 'zap',
   teal: 'tire', janitor: 'tear', inspector: 'paper', plumber: 'nut', throne: 'bolt', coach: 'whistle', flylord: 'goo', chef: 'egg', sludge: 'grease', kraken: 'tear', yeti: 'snowball', phantom: 'skull', baby: 'tear', unicorn: 'star', devil: 'flame', ufo: 'zap', pitboss: 'chip', ladyluck: 'card', hardeight: 'dice', bigone: 'rock', lifeguard: 'floaty', carl: 'tear', filter: 'goo', butcher: 'bone', queen: 'price', manager: 'paper', checkout: 'zap', loading: 'hourglass', troll: 'rage', bluescreen: 'monitor', deadpixel: 'pixel',
+  professor: 'flask', hr: 'paper', copier: 'paper', auditor: 'clip', treadmill: 'shoe', spotter: 'plate2', bouncer: 'tag', dj: 'note', honeywagon: 'goo', waitress: 'coffee', fryer: 'fry', patty: 'fry', sampler: 'cheese', forklift: 'can', exterminator: 'gas', pipes: 'nut', sunburn: 'tear', sandcastle: 'shell', doris: 'floaty', slide: 'floaty', penguin: 'fishbone', skier: 'snowball', icefisher: 'hook', resurfacer: 'snowball', ghosthunter: 'zap', mummy: 'roll', count: 'fangs', tub: 'tear', gingerbread: 'candy', gumball: 'gumball', cake: 'cherry', magician: 'card', astronaut: 'tear', vactoilet: 'zap', meteorshower: 'rock', blackhole: 'rock', firewall: 'flame', pepper: 'flame', cerberus: 'bone', ferryman: 'coin', dryer: 'steam',
   ceo: 'briefcase', rocker: 'note', meatloaf: 'fork', whale: 'tear', icecream: 'ice', larry: 'eye', tooth: 'fangs', hal: 'zap', nana: 'flame', house: 'chip', warmspot: 'steam', rotisserie: 'bone', history: 'eye',
   superbug: 'goo', board: 'briefcase', portatitan: 'mud', buffet: 'fry', blackfriday: 'price', mainline: 'nut', browntide: 'shell', quackzilla: 'flame', dumpmoth: 'snowball', grimwiper: 'skull', sugarcrash: 'candy', highroller: 'chip', uranus: 'rock', thecloud: 'cursor', numberthree: 'flame',
 };

@@ -1,6 +1,6 @@
 // What goes together: outfits in groups, clashes, making room, old saves; plus floors, wind and returning bosses.
 import assert from 'node:assert/strict';
-import { OUTFITS } from '../dist/run-lore.mjs';
+import { OUTFITS, cast } from '../dist/run-lore.mjs';
 import { LOOKS, clashes, putOn, tidy, layered, place, shows } from '../dist/run-looks.mjs';
 import * as D from '../dist/run-data.mjs';
 import { Run } from '../dist/run-sim.mjs';
@@ -26,12 +26,18 @@ const walk = (stage, butt, on, wind) => { const r = make(stage, butt); r.patchAt
 const plain = walk('porta', 'classic', null).d; { const m = walk('porta', 'classic', 'mud'); assert(m.d < plain * .7); assert.equal(m.seen.filter(e => e.e === 'floor').length, 1); }
 assert(walk('porta', 'fatass', 'mud').d < walk('porta', 'fatass', null).d * .9); assert(Math.abs(walk('porta', 'stone', 'mud').d - walk('porta', 'stone', null).d) < 1);
 // Lava burns everybody who touches it, and leaves those at home in it alone.
-for (const b of ['classic', 'stone', 'fatass']) assert(walk('hell', b, 'lava').seen.some(e => e.e === 'ouch' && e.by === 'lava'), b); assert(!walk('hell', 'balloon', 'lava').seen.some(e => e.e === 'ouch'));
+for (const b of ['classic', 'peach', 'fatass']) assert(walk('hell', b, 'lava').seen.some(e => e.e === 'ouch' && e.by === 'lava'), b); assert(!walk('hell', 'balloon', 'lava').seen.some(e => e.e === 'ouch'));
+// Some butts shrug things off: floors, bursts from the floor and ailments. Fat Ass only feels half of the lava.
+for (const b of ['stone', 'chili']) assert(!walk('hell', b, 'lava').seen.some(e => e.e === 'ouch' && e.by === 'lava'), b);
+assert(walk('hell', 'fatass', 'lava').r.damageTaken < walk('hell', 'classic', 'lava').r.damageTaken);
+{ const slow = (b, st, f) => walk(st, b, f).d / walk(st, b, null).d; assert(slow('cow', 'porta', 'mud') > .98 && slow('royal', 'porta', 'mud') > .98 && slow('jelly', 'candy', 'syrup') > .98 && slow('gold', 'porta', 'mud') < .8); }
+for (const b of D.BUTTS) { const p = b.proof || {}; for (const f of [...(p.floors || []), ...(p.half || [])]) assert(D.GROUND[f], f); for (const id of p.ails || []) { const def = D.byId(D.AILMENTS, id), r = make('lab', b.id); assert(def, id); r.addEffect(def, true); assert(!r.effects.length, `${b.id} ${id}`); } assert(D.shrugs(b).every(Boolean)); }
+{ const hot = b => { const r = make('hell', b); r.s.dodge = 0; r.warn(0, 0, 60, .05, 20, { erupt: 'fire' }); go(r, .2, { x: 0, y: 0 }); return r.damageTaken; }; assert(hot('classic') > 0); assert.equal(hot('chili'), 0); }
 { const burn = id => { const r = make('hell'); r.patchAt = () => 'lava'; const e = r.spawn(D.byId(D.ENEMIES, id), 900, 0), h = e.hp; go(r, 3, { x: -1, y: 0 }, true); return e.hp < h; }; assert(burn('rat') && burn('tank') && !burn('imp') && !burn('fly')); }
 // Wind moves you, them and shots, but not the stone butt. On ice they overshoot.
 assert(walk('beach', 'classic', null, true).d > 110); assert.equal(walk('beach', 'stone', null, true).d, 0);
 { const r = make('beach'); r.wind = { x: 0, y: 1, left: 5, max: 9 }; r.foeShots.push({ x: 300, y: 0, vx: 0, vy: 0, r: 3, life: 9, dmg: 1 }); go(r, 1, { x: 0, y: 0 }); assert(r.foeShots[0].y > 30); }
 { const turn = stage => { const r = make(stage); const e = r.spawn(D.byId(D.ENEMIES, 'rat'), 300, 0); go(r, 1.5, { x: 0, y: 0 }, true); r.p.x = e.x; r.p.y = e.y + 400; const x = e.x; go(r, .6, { x: 0, y: 0 }, true); return Math.abs(e.x - x); }; assert(turn('frozen') > turn('lab') + 8, 'enemies slide'); }
 // Bosses that come back in overtime belong to the stage they come back to.
-for (const st of D.STAGES) { const r = make(st.id); let last = ''; for (let i = 0; i < 30; i++) { const b = ownBoss(r); assert(st.bosses.includes(b.id) && b.id !== last); last = b.id; } r.endless = true; r.t = 800; r.nextBoss = 800; go(r, .1, { x: 0, y: 0 }, true); assert(st.bosses.includes(r.enemies.find(e => e.boss).def.id), st.id); }
+for (const st of D.STAGES) { const r = make(st.id); let last = ''; for (let i = 0; i < 30; i++) { const b = ownBoss(r); assert(cast(st).includes(b.id) && b.id !== last); last = b.id; } r.endless = true; r.t = 920; r.nextBoss = 920; go(r, .1, { x: 0, y: 0 }, true); assert(cast(st).includes(r.enemies.find(e => e.boss).def.id), st.id); }
 console.log(`Looks and hazards checks passed: ${ids.length} outfits, ${ok} of ${pairs} pairs go together.`);

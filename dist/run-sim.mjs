@@ -1,6 +1,6 @@
 // Butt Survivors rules. No DOM and no drawing: run-view.mjs reads this state, run.mjs
 // feeds it input, and tests/run.test.mjs plays whole runs headlessly.
-import { STYLES, BASE, BUTTS, WEAPONS, PASSIVES, DEALS, BOOSTS, AILMENTS, ENEMIES, BOSSES, BOSS_SLOTS, GOBLIN, STAGES, FOE_TIMES, GROUND, FLYERS, FIREPROOF, PERMS, COMBOS, EVENTS, SLOTS, PATCH_CELL, patchIn, RUN_LENGTH, heatMods, byId } from './run-data.mjs';
+import { STYLES, BASE, BUTTS, WEAPONS, PASSIVES, DEALS, BOOSTS, AILMENTS, ENEMIES, BOSSES, BOSS_SLOTS, LATE_SLOT, GOBLIN, STAGES, FOE_TIMES, GROUND, FLYERS, FIREPROOF, PERMS, COMBOS, EVENTS, SLOTS, PATCH_CELL, patchIn, RUN_LENGTH, heatMods, byId } from './run-data.mjs';
 import { newTally, stepPowers, useSuper, secretReward, rivals, setupRush, stepRush, RUSH_LENGTH } from './run-powers.mjs';
 import { RIVALS } from './run-lore.mjs';
 import { PERKS, FANCY, ownBoss, perkOptions, openOvertime, stepOvertime, stepMeal, monsterAct, monsterDown, soak } from './run-monsters.mjs';
@@ -16,8 +16,10 @@ export const ELITES = [
 ];
 export const xpNeeded = level => Math.round(level * 5 + Math.max(0, level - 12) * 7 + Math.max(0, level - 28) * 14 + Math.max(0, level - 42) * 45);
 
-/** How much of its old health a beaten boss comes back with: 28%, growing to half between 12:00 and 30:00. */
-export const littler = (minute, endless) => .28 + (endless ? Math.max(0, Math.min(1, (minute - 12) / 18)) * .22 : 0);
+/** The six that make a boss shout. */
+const NEW_MOVES = ['sweep', 'sprinkler', 'blow', 'spills', 'cage', 'chase'];
+/** How much of its old health a beaten boss comes back with: 28%, growing to half between 15:00 and 30:00. */
+export const littler = (minute, endless) => .28 + (endless ? Math.max(0, Math.min(1, (minute - 15) / 15)) * .22 : 0);
 export class Run {
   constructor({ butt = 'classic', stage = 'lab', heat = 0, perms = {}, rng = Math.random, mode = '', twist = null } = {}) {
     this.rng = rng; this.butt = byId(BUTTS, butt) || BUTTS[0]; this.stage = byId(STAGES, stage) || STAGES[0]; this.heat = heat; this.perms = perms; this.mode = mode; this.twist = twist;
@@ -56,6 +58,7 @@ export class Run {
   get radius() { return 24 * this.s.size; }
   get might() { return this.s.might + (this.p.hp < this.s.hp * .4 ? this.s.rage : 0); }
   addEffect(def, bad) {
+    if (bad && this.butt.proof?.ails?.includes(def.id)) return false;
     // Puddles pass a shortened copy every frame, so match by name: an effect never stacks with itself.
     const old = this.effects.find(e => e.def.id === def.id && e.def.name === def.name);
     if (old) { old.left = Math.max(old.left, def.time); return; }
@@ -138,7 +141,7 @@ export class Run {
     }
     this.coins += Math.round(5 * this.s.gold); return results;
   }
-  continueEndless() { this.endless = true; this.rush = null; if (this.mode === 'rush') { this.bossIndex = 4; this.eliteAt = this.hordeAt = this.eventAt = this.goblinAt = this.t + 30; } this.pending = null; if (!this.ot) openOvertime(this); }
+  continueEndless() { this.endless = true; this.rush = null; if (this.mode === 'rush') { this.bossIndex = BOSS_SLOTS.length; this.eliteAt = this.hordeAt = this.eventAt = this.goblinAt = this.t + 30; } this.pending = null; if (!this.ot) openOvertime(this); }
 
   // ---- Combat ------------------------------------------------------------
   near(x, y, r, fn) {
@@ -209,7 +212,7 @@ export class Run {
     p.hp -= n; p.hurt = .5; this.damageTaken += n; this.killer = cause; { const h = this.tally.hurtBy, id = cause?.id || cause || 'other'; h[id] = (h[id] || 0) + n; } if (this.stage.floaty) this.near(p.x, p.y, 110, e => { if (e.boss) return; const l = Math.hypot(e.x - p.x, e.y - p.y) || 1; e.kx += (e.x - p.x) / l * 420; e.ky += (e.y - p.y) / l * 420; }); this.tally.hits++; this.tally.lastHit = this.t; this.tally.cleanDash = 0; if (cause === 'lava') this.tally.lava++; this.events.push({ e: 'ouch', n: Math.round(n), by: cause });
     this.beating += n / this.s.hp; if (this.beating > .4 && p.hp > 0 && p.hp < this.s.hp * .35 && this.t > this.kickAt) { this.kickAt = this.t + 25; this.events.push({ e: 'kicked' }); }
     if (from && this.s.thorns) this.hurt(from, this.s.thorns * this.might, { k: 200, src: 'thorns' });
-    if (ail && p.hp > 0 && this.rng() < .4) { const def = byId(AILMENTS, ail); this.addEffect(def, true); this.tally.ails++; this.events.push({ e: 'ail', def }); }
+    if (ail && p.hp > 0 && this.rng() < .4) { const def = byId(AILMENTS, ail); if (this.addEffect(def, true) !== false) { this.tally.ails++; this.events.push({ e: 'ail', def }); } }
     if (p.hp > 0) return;
     if (this.revivesUsed < this.s.revive) { this.revivesUsed++; p.hp = this.s.hp * .5; p.hurt = 2.5; this.splash(p.x, p.y, 260, 80 * this.might, { k: 700, src: 'body' }); this.events.push({ e: 'revive' }); }
     else { p.hp = 0; this.over = true; this.events.push({ e: 'dead' }); }
@@ -277,7 +280,7 @@ export class Run {
     if (this.rush) stepRush(this);
     else if (slot && this.t >= slot.at && this.bossIndex === 2 && RIVALS[this.stage.id]) { this.bossIndex++; rivals(this); }
     else if (slot && this.t >= slot.at) { const def = byId(BOSSES, this.stage.bosses[this.bossIndex]), final = ++this.bossIndex === BOSS_SLOTS.length; this.spawn(def, ...this.rim(), { boss: slot, final }); this.events.push({ e: 'boss', name: def.name, def, final }); }
-    else if (!slot && this.endless && this.t >= (this.nextBoss ??= this.t + 90)) { this.nextBoss = this.t + 100; const b = ownBoss(this); this.spawn(b, ...this.rim(), { boss: BOSS_SLOTS[3] }); this.events.push({ e: 'boss', name: b.name, def: b }); }
+    else if (!slot && this.endless && this.t >= (this.nextBoss ??= this.t + 90)) { this.nextBoss = this.t + 100; const b = ownBoss(this); this.spawn(b, ...this.rim(), { boss: LATE_SLOT }); this.events.push({ e: 'boss', name: b.name, def: b }); }
     // Beaten bosses come back small and weaker, one at a time, and stay out of the way of the real ones.
     if (this.t >= this.rematchAt && !this.rush) {
       const next = BOSS_SLOTS[this.bossIndex], busy = this.enemies.some(e => e.boss && !e.dead) || (next && next.at - this.t < 25);
@@ -319,6 +322,20 @@ export class Run {
     if (move === 'stomp') { e.mode = 'leap'; e.timer = 1.05; e.from = { x: e.x, y: e.y }; e.to = { x: this.p.x + this.p.vx * .35, y: this.p.y + this.p.vy * .35 }; e.clock = 2.8; this.warn(e.to.x, e.to.y, e.monster ? 165 : 112, 1.05, e.dmg * 1.1, { ail: e.def.ail, by: e.def }); }
     if (move === 'rain') for (let i = 0; i < 9; i++) { const b = this.rng() * TAU, d = i ? 40 + this.rng() * 230 : 0; this.warn(this.p.x + Math.cos(b) * d, this.p.y + Math.sin(b) * d, 50, .95 + i * .12, e.dmg * .85, { ail: e.def.ail, by: e.def, look: e.def.rain }); }
     if (move === 'cross') { const turn = e.move % 2 * Math.PI / 4; for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) { const b = turn + i * Math.PI / 2, d = 70 + j * 78; this.warn(e.x + Math.cos(b) * d, e.y + Math.sin(b) * d, 46, .8 + j * .16, e.dmg * .85, { ail: e.def.ail, by: e.def }); } }
+    if (e.def.shout && NEW_MOVES.includes(move)) e.say = { text: e.def.shout, left: 1.6 };
+    const later = (sec, fn) => this.plans.push({ at: this.t + sec, who: e, fn: () => { if (!e.dead) fn(); } }), mark = (x, y, r, life, k, extra) => this.warn(x, y, r, life, e.dmg * k, { ail: e.def.ail, by: e.def, look: e.def.rain, ...extra });
+    // A wall of marks rolls over you, row after row. The gap moves over a step at a time.
+    if (move === 'sweep') { const c = Math.cos(a), q = Math.sin(a), { x, y } = this.p, way = this.rng() < .5 ? -1 : 1, gap = -way; e.clock = 3.2; for (let i = 0; i < 6; i++) for (let j = -3; j <= 3; j++) if (Math.abs(j - gap - way * Math.floor(i / 2)) > .5) mark(x + c * (i * 66 - 165) - q * j * 68, y + q * (i * 66 - 165) + c * j * 68, 36, .9 + i * .24, .8, { look: '' }); }
+    // Stands still and turns, spraying two streams.
+    if (move === 'sprinkler') { e.hold = this.t + 2.5; e.clock = 3.7; const way = this.rng() < .5 ? -1 : 1; for (let i = 0; i < 13; i++) later(.15 + i * .18, () => { for (const s of [0, Math.PI]) this.foeShot(e, a + 1.2 + s + way * i * .27, 175, 9); }); }
+    // The opposite of pulling: blows you away, with something in the wind.
+    if (move === 'blow') { e.push = 1.8; e.clock = 3; for (let i = 0; i < 3; i++) later(.4 + i * .5, () => { const b = Math.atan2(this.p.y - e.y, this.p.x - e.x); for (const s of [-.24, .24]) this.foeShot(e, b + s * (1 + i * .5), 250, 9); }); }
+    // Throws things that stay behind as slippery puddles.
+    if (move === 'spills') for (let i = 0; i < 6; i++) { const b = i / 5 * TAU + this.rng() * .8, d = i ? 95 + this.rng() * 85 : 0; mark(this.p.x + Math.cos(b) * d, this.p.y + Math.sin(b) * d, 50, 1 + i * .1, .7, { spill: true, ail: 'slippery' }); }
+    // Fences you in, leaves one way out, then hits the middle.
+    if (move === 'cage') { const { x, y } = this.p, out = Math.floor(this.rng() * 14); e.clock = 3; for (let i = 0; i < 14; i++) if ((i - out + 14) % 14 > 2) mark(x + Math.cos(i / 14 * TAU) * 158, y + Math.sin(i / 14 * TAU) * 158, 38, .95, .8, { look: '' }); mark(x, y, 108, 1.75, 1); }
+    // Marks every spot you were standing on. Keep moving.
+    if (move === 'chase') { e.clock = 3.4; for (let i = 0; i < 8; i++) later(i * .27, () => mark(this.p.x, this.p.y, 50, .8, .8)); }
     // Dirty diapers: they land on the marks, leave a stinking patch, and every third one gets up and walks.
     if (move === 'diapers') { e.say = { text: 'STINKY!', left: 1.8 }; for (let i = 0; i < 7; i++) { const b = i / 6 * TAU + this.rng() * .8, d = i ? 90 + this.rng() * 110 : 0; this.warn(this.p.x + Math.cos(b) * d, this.p.y + Math.sin(b) * d, 56, 1.05 + i * .13, e.dmg * .8, { ail: 'smelly', by: e.def, look: 'foe:dirtydiaper', spill: true, stink: true, hatch: i % 3 === 2 }); } }
     // A crying fit: four rings of tears, each one turned a little.
@@ -386,9 +403,9 @@ export class Run {
     p.moving = len > .1; if (p.moving) { p.fx = ix / (Math.hypot(ix, iy) || 1); p.fy = iy / (Math.hypot(ix, iy) || 1); }
     if (input.dash && p.dashCd <= 0 && !this.has('nodash')) { const roll = this.style.dash; p.dash = roll?.time || .18; p.dashCd = 2.6 * s.dash; p.vx = p.fx * (roll?.v || 680); p.vy = p.fy * (roll?.v || 680); this.tally.dash++; this.tally.cleanDash++; this.splash(p.x, p.y, 72 * s.area, 12 * this.might, { k: 260, kind: 'fart', src: 'dash' }); this.events.push({ e: 'dash' }); }
     const style = this.style, step = (this.src = 'body', this.travel(dt, ix, iy)); this.src = null; ix = step.x; iy = step.y;
-    if (p.dash <= 0) { const floor = p.floor = style.fly || p.air > .35 ? null : this.floorAt(p.x, p.y), f = GROUND[floor], hold = style.grip || 14, v = 158 * s.speed * step.speed * (!f || (style.solid && !style.sit) ? 1 : style.sit ? Math.min(1, f.you + .2) : f.you), grip = 1 - Math.exp(-dt * (this.has('slip') ? 1.6 : f?.grip && !style.solid ? Math.min(f.grip, hold * (style.trail?.look === 'ice' ? 1 : .6)) : hold));
-      if (floor && floor !== this.stoodOn && floor !== 'ice' && this.t > (this.floorTold || 0)) { this.floorTold = this.t + 5; this.events.push({ e: 'floor', kind: floor, free: style.solid && !style.sit && floor !== 'lava' }); } this.stoodOn = floor;
-      p.vx += (ix * v - p.vx) * grip; p.vy += (iy * v - p.vy) * grip; if (floor === 'lava') this.hitPlayer(5, null, null, 'lava'); if (this.wind && !style.solid) { const w = this.gust() * (style.wind || 1) * dt; p.x += this.wind.x * w; p.y += this.wind.y * w; } }
+    if (p.dash <= 0) { const floor = p.floor = style.fly || p.air > .35 ? null : this.floorAt(p.x, p.y), immune = this.butt.proof?.floors?.includes(floor), f = immune ? null : GROUND[floor], hold = style.grip || 14, v = 158 * s.speed * step.speed * (!f || (style.solid && !style.sit) ? 1 : style.sit ? Math.min(1, f.you + .2) : f.you), grip = 1 - Math.exp(-dt * (this.has('slip') ? 1.6 : f?.grip && !style.solid ? Math.min(f.grip, hold * (style.trail?.look === 'ice' ? 1 : .6)) : hold));
+      if (floor && floor !== this.stoodOn && floor !== 'ice' && this.t > (this.floorTold || 0)) { this.floorTold = this.t + 5; this.events.push({ e: 'floor', kind: floor, free: immune || (style.solid && !style.sit && floor !== 'lava') }); } this.stoodOn = floor;
+      p.vx += (ix * v - p.vx) * grip; p.vy += (iy * v - p.vy) * grip; if (floor === 'lava' && !immune) this.hitPlayer(this.butt.proof?.half?.includes('lava') ? 2.5 : 5, null, null, 'lava'); if (this.wind && !style.solid) { const w = this.gust() * (style.wind || 1) * dt; p.x += this.wind.x * w; p.y += this.wind.y * w; } }
     if (this.over) return;
     if (!this.damageTaken) this.cleanTime = this.t;
     if (input.super) useSuper(this);
@@ -451,6 +468,7 @@ export class Run {
         if (ai === 'heal' && e.clock <= 0) { e.clock = 2.6; this.near(e.x, e.y, 130, o => { if (!o.boss) o.hp = Math.min(o.max, o.hp + o.max * .15); }); this.waves.push({ x: e.x, y: e.y, r: 130, life: .35, max: .35, kind: 'heal' }); }
         if (ai === 'nest' && e.clock <= 0) { e.clock = 2.8; this.spawn(byId(ENEMIES, 'fly'), e.x, e.y, { child: true }); }
         if (ai === 'flee') { const turn = Math.sin(e.wob * .5) * .9; vx = -Math.cos(a + turn) * v; vy = -Math.sin(a + turn) * v; if (d > 330) { vx = -dy / d * v; vy = dx / d * v; } }
+        if (e.push > 0) { e.push -= dt; vx = vy = 0; if (p.dash <= 0 && d < 430) { const k = this.style.solid ? 30 : 104; p.x += dx / d * k * dt; p.y += dy / d * k * dt; } }
         if (e.pull > 0) { e.pull -= dt; vx = vy = 0; if (p.dash <= 0 && d > 60) { p.x -= dx / d * 88 * dt; p.y -= dy / d * 88 * dt; } }
         else if (e.boss && e.clock <= 0) { this.bossAct(e, a); if (e.mini) e.clock *= 1.5; }
       }
@@ -490,8 +508,8 @@ export class Run {
     const p = this.p, spills = [];
     for (const z of this.zones) {
       z.life -= dt;
-      if (z.fuse) { if (z.life <= 0) { this.waves.push({ x: z.x, y: z.y, r: z.r, life: .3, max: .3, kind: z.erupt || 'boom' }); if (Math.hypot(p.x - z.x, p.y - z.y) < z.r && !(z.erupt && !['meteor', 'dice'].includes(z.erupt) && (this.style.fly || p.air > .35))) this.hitPlayer(z.dmg, z.ail, null, z.by || z.erupt); if (z.foes) this.near(z.x, z.y, z.r, e => this.hurt(e, 8 + this.t * .06, { plain: true })); if (z.spill) spills.push({ x: z.x, y: z.y, r: 40, life: 9, max: 9, kind: 'spill', stink: z.stink, seed: this.rng() * 9 }); if (z.hatch) this.spawn(byId(ENEMIES, 'dirtydiaper'), z.x, z.y); } continue; }
-      if (z.kind === 'spill') { if (!this.style.fly && !this.style.solid && !(p.air > .35) && !this.has('slip') && Math.hypot(p.x - z.x, (p.y - z.y) / .8) < z.r) { const def = byId(AILMENTS, z.stink ? 'smelly' : 'slippery'); this.addEffect({ ...def, time: z.stink ? 2.5 : 1.2 }, true); if (this.t > (this.spillTold || 0)) this.events.push({ e: 'ail', def }); this.spillTold = this.t + 6; } continue; }
+      if (z.fuse) { if (z.life <= 0) { this.waves.push({ x: z.x, y: z.y, r: z.r, life: .3, max: .3, kind: z.erupt || 'boom' }); if (Math.hypot(p.x - z.x, p.y - z.y) < z.r && !(z.erupt && !['meteor', 'dice'].includes(z.erupt) && (this.style.fly || p.air > .35)) && !(z.erupt && !z.by && this.butt.proof?.bursts?.includes(z.erupt))) this.hitPlayer(z.dmg, z.ail, null, z.by || z.erupt); if (z.foes) this.near(z.x, z.y, z.r, e => this.hurt(e, 8 + this.t * .06, { plain: true })); if (z.spill) spills.push({ x: z.x, y: z.y, r: 40, life: 9, max: 9, kind: 'spill', stink: z.stink, seed: this.rng() * 9 }); if (z.hatch) this.spawn(byId(ENEMIES, 'dirtydiaper'), z.x, z.y); } continue; }
+      if (z.kind === 'spill') { if (!this.style.fly && !this.style.solid && !(p.air > .35) && !this.has('slip') && Math.hypot(p.x - z.x, (p.y - z.y) / .8) < z.r) { const def = byId(AILMENTS, z.stink ? 'smelly' : 'slippery'); const got = this.addEffect({ ...def, time: z.stink ? 2.5 : 1.2 }, true) !== false; if (got && this.t > (this.spillTold || 0)) this.events.push({ e: 'ail', def }); this.spillTold = this.t + 6; } continue; }
       if (z.kind === 'skunk') { z.tick -= dt; if (z.tick <= 0) { z.tick = z.every; const foe = this.closest(z.x, z.y, 1, z.r)[0]; z.on = !!foe; if (foe) { z.a = Math.atan2(foe.y - z.y, foe.x - z.x); this.near(z.x, z.y, z.r, e => { let q = Math.abs(Math.atan2(e.y - z.y, e.x - z.x) - z.a) % TAU; if (q > Math.PI) q = TAU - q; if (q < .5) this.hurt(e, z.dmg, { x: z.x, y: z.y, k: 20, w: z.w, st: z.st }); }); } } continue; }
       if (z.pull) this.near(z.x, z.y, z.r, e => { if (e.boss) return; const d = Math.hypot(z.x - e.x, z.y - e.y); if (d > 8) { e.x += (z.x - e.x) / d * z.pull * dt; e.y += (z.y - e.y) / d * z.pull * dt; } });
       z.tick -= dt; if (z.tick <= 0) { z.tick = z.every; this.near(z.x, z.y, z.r, e => this.hurt(e, z.dmg, { w: z.w, st: z.st, src: z.src || z.w?.id })); }
