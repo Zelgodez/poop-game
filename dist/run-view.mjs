@@ -138,11 +138,11 @@ function walker(c, def, p, r, t, squash = 0, fit = null, open = 0) {
   if (o.water) for (let i = 0; i < 3; i++) { const u = (t * 1.6 + i / 3) % 1; c.beginPath(); c.ellipse(p.x, p.y + r * .95, r * (1 + u * .8), r * (.26 + u * .2), 0, 0, Math.PI); c.strokeStyle = `rgba(190,235,255,${1 - u})`; c.lineWidth = 3; c.stroke(); }
 }
 /** The lobby preview: the chosen butt moving the way it does in a run. */
-export function preview(canvas, def, t, fit) {
-  const c = canvas.getContext('2d'), s = canvas.width, m = STYLES[def.move], u = t % 5, moving = m.restless || u < 3.8, dir = Math.floor(t / 5) % 2 ? -1 : 1, hop = m.hop ? (t / m.hop.time) % 1 : 0, surge = m.surge && moving && t % m.surge.every < m.surge.time ? 1 : 0, rush = m.rush ? Math.min(1, u / m.rush.time) * moving : 0;
-  c.clearRect(0, 0, s, s); c.save(); c.translate(s / 2, s / 2 + (m.hop ? 58 : 8)); c.scale(m.hop ? 2.5 : 3, m.hop ? 2.5 : 3); c.lineCap = c.lineJoin = 'round';
+export function preview(canvas, def, t, fit, move) {
+  const c = canvas.getContext('2d'), s = 320, big = canvas.width / s, m = STYLES[def.move], u = t % 5, moving = m.restless || u < 3.8, dir = Math.floor(t / 5) % 2 ? -1 : 1, hop = m.hop ? (t / m.hop.time) % 1 : 0, surge = m.surge && moving && t % m.surge.every < m.surge.time ? 1 : 0, rush = m.rush ? Math.min(1, u / m.rush.time) * moving : 0;
+  if (!move) c.clearRect(0, 0, canvas.width, canvas.height); c.save(); c.setTransform(big, 0, 0, big, 0, 0); c.translate(s / 2, s / 2 + (move ? (m.hop ? -10 : 17) : 0) + (m.hop ? 58 : 8)); c.scale(m.hop ? 2.5 : 3, m.hop ? 2.5 : 3); c.lineCap = c.lineJoin = 'round';
   const x = m.warp && moving ? [-12, 12, 0][Math.floor(t / m.warp.every) % 3] : surge * dir * 8, p = { x, y: 0, vx: moving ? dir * 150 * (1 + surge) : 0, vy: 0, fx: dir, fy: 0, moving, clock: m.warp ? t % m.warp.every : t, air: m.hop && moving && hop < m.hop.up ? Math.sin(hop / m.hop.up * Math.PI) : 0, turn: moving ? dir * t * (3 + rush * 4) : 0, rush, lunge: surge };
-  p.low = .6; oval(c, x, 38, 32, 8, '#0f203044'); walker(c, def, p, 27, t, 0, fit); c.restore();
+  p.low = .6; oval(c, x, 38, 32 - (move?.lift || 0) * .4, 8, '#0f203044'); if (move) { c.translate(x, -(move.lift || 0)); const w = move.turn ?? 1, high = ['float', 'buzz', 'leap'].includes(def.move), low = ['roll', 'wheel', 'sit', 'strut'].includes(def.move), n = (move.small || 1) * (high ? .84 : low ? .82 : 1), foot = low ? 4 : 38; c.translate(0, foot); c.scale((Math.abs(w) < .06 ? .06 : w) * n, n); c.translate(-x, -foot); } walker(c, def, p, 27, t, move?.squash || 0, fit); c.restore();
 }
 /** Draw a butt portrait on a card's canvas. */
 export function portrait(canvas, def, dark) { const c = canvas.getContext('2d'), s = canvas.width; c.clearRect(0, 0, s, s); if (dark) c.filter = 'brightness(.6)'; c.drawImage(buttSprite(def), -s * .09, -s * .05, s * 1.18, s * 1.18); c.filter = 'none'; }
@@ -172,7 +172,19 @@ const SCALE = 1 / 50, FOE_SIZE = 180;
 const OBJECTS = { ...objects(KIT), ...objects2(KIT) }, object = id => sprite('obj' + id, 240, c => { c.scale(2, 2); OBJECTS[id](c); });
 const foeSprite = (def, white, turn = 0, flip = false) => sprite(`foe${def.id}${white ? 'w' : ''}${turn}${flip ? 'f' : ''}`, FOE_SIZE * (def.monster ? 4 : 1), c => { if (def.monster) c.scale(3.7, 3.7); FOES[def.id](c, def.color, turn, flip); if (white) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#fff'; c.fillRect(0, 0, FOE_SIZE, FOE_SIZE); } });
 /** One outfit on a given butt, for the wardrobe. */
-export function outfitPortrait(canvas, def, fit) { const c = canvas.getContext('2d'), s = canvas.width; c.clearRect(0, 0, s, s); c.save(); c.translate(s / 2, s * .6); const z = s * .92; dress(c, def, [fit], z, true); c.drawImage(buttSprite(def), -z / 2, -z / 2, z, z); dress(c, def, [fit], z); c.restore(); }
+/** One outfit on its own, cut out and centred. */
+const cuts = {};
+export function outfitIcon(canvas, id) {
+  const c = canvas.getContext('2d'), s = canvas.width; c.clearRect(0, 0, s, s);
+  if (id === 'mosaic') { const n = 5, q = s * .8 / n; for (let i = 0; i < n * n; i++) { c.fillStyle = ['#ffc3a0', '#f29a78', '#ffae8a', '#c96a58'][(i * 7 + (i / n | 0) * 3) % 4]; c.fillRect(s * .1 + i % n * q, s * .1 + (i / n | 0) * q, q + .5, q + .5); } return; }
+  const cut = cuts[id] ??= (() => {
+    const t = document.createElement('canvas'); t.width = t.height = 400; const g = t.getContext('2d', { willReadFrequently: true }); g.lineCap = g.lineJoin = 'round'; g.translate(200, 200); dress(g, BUTTS[0], [id], 320, true); dress(g, BUTTS[0], [id], 320);
+    const d = g.getImageData(0, 0, 400, 400).data; let l = 400, r = 0, a = 400, b = 0; for (let y = 0; y < 400; y += 2) for (let x = 0; x < 400; x += 2) if (d[(y * 400 + x) * 4 + 3] > 40) { if (x < l) l = x; if (x > r) r = x; if (y < a) a = y; if (y > b) b = y; }
+    return { t, l, a, w: Math.max(8, r - l + 2), h: Math.max(8, b - a + 2) };
+  })(), k = Math.min(s * .94 / cut.w, s * .94 / cut.h, s / 60);
+  c.drawImage(cut.t, cut.l, cut.a, cut.w, cut.h, (s - cut.w * k) / 2, (s - cut.h * k) / 2, cut.w * k, cut.h * k);
+}
+export function outfitPortrait(canvas, def, fit) { fit = [].concat(fit); const c = canvas.getContext('2d'), s = canvas.width; c.clearRect(0, 0, s, s); c.save(); c.translate(s / 2, s * .6); const z = s * .92; dress(c, def, fit, z, true); c.drawImage(buttSprite(def), -z / 2, -z / 2, z, z); dress(c, def, fit, z); c.restore(); }
 export function objectPortrait(canvas, id) { const c = canvas.getContext('2d'); c.clearRect(0, 0, canvas.width, canvas.height); c.drawImage(object(id), 0, 0, canvas.width, canvas.height); }
 export function foePortrait(canvas, def, hidden) { const c = canvas.getContext('2d'); c.clearRect(0, 0, canvas.width, canvas.height); c.filter = hidden ? 'brightness(0) opacity(.7)' : 'none'; c.drawImage(foeSprite(def), 0, 0, canvas.width, canvas.height); c.filter = 'none'; }
 

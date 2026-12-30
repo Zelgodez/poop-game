@@ -52,6 +52,11 @@ export const SCORES = {
   power({ tone, noise }) { noise(0, .06, 2600, 900, .9); tone(.04, 700, 40, 1.1, .2, 'sawtooth'); seq([523, 784, 1047, 1568], .09, (at, f) => tone(1.3 + at, f, f, .5, .12, 'sine')); noise(1.3, .5, 900, 5000, .3); },
   // House rules.
   rattle({ noise, tone }) { for (let i = 0; i < 9; i++) noise(i * .055, .035, 3600 - i % 2 * 900, 1700, .5); for (const [at, v] of [[.72, .8], [.86, .6], [1.02, .7], [1.14, .4], [1.24, .3]]) { noise(at, .05, 1900, 600, v); tone(at, 330, 170, .05, v * .3, 'sine'); } },
+  // Dice for a new look: they clatter, settle, and something good comes out.
+  tumble({ tone, noise }) { [0, .1, .19, .3, .38, .5, .58, .69, .8, .9].forEach((at, i) => { const f = 900 + i * 7 % 5 * 170; noise(at, .035, 4200, 1600, .5 - i * .025); tone(at, f, f * .7, .05, .13, 'square'); }); [784, 988, 1175, 1568].forEach((f, i) => tone(1.06 + i * .055, f, f, .35, .12)); noise(1.06, .3, 5000, 9000, .12); },
+  // Fabric, then a pop.
+  swish({ tone, noise }) { noise(0, .24, 900, 4200, .28, .7); tone(.3, 420, 980, .1, .16, 'sine'); tone(.36, 1320, 1320, .16, .07); },
+  unswish({ tone, noise }) { noise(0, .24, 4200, 800, .28, .7); tone(.28, 820, 360, .13, .15, 'sine'); },
   // Paying for something: a handful of coins dropped on the counter, and one that spins to a stop.
   coins({ tone, noise }) { const clink = (at, f, l) => { tone(at, f, f * .998, .22, l, 'sine'); tone(at, f * 2.76, f * 2.75, .12, l * .5, 'sine'); tone(at, f * 5.4, f * 5.39, .05, l * .25, 'sine'); noise(at, .015, 9000, 6000, l * 1.6); }; clink(0, 1976, .16); clink(.08, 2637, .2); [.2, .27, .33, .41].forEach((at, i) => clink(at, [2349, 1865, 2489, 2093][i], .1)); for (let i = 0, at = .5, g = .075; i < 7; i++, at += g, g *= .78) clink(at, 2217, .07 - i * .007); },
   sizzle({ tone, noise }) { noise(0, .55, 7000, 3500, .55, .6); noise(.03, .2, 1800, 700, .5); tone(0, 260, 120, .14, .12, 'sawtooth'); },
