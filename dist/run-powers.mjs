@@ -1,6 +1,7 @@
 // The big stuff: super abilities, stage objects, side jobs, secret bosses, rivalries and boss rush.
 // Like run-sim.mjs this has no drawing. Everything that moves by itself is an entry in run.ents;
 // run-extras.mjs draws each kind.
+import { newLedger } from './run-ledger.mjs';
 import { arrive } from './run-boss.mjs';
 import { BOSS_SLOTS, LATE_SLOT, BOSSES, BOOSTS, SUPER_LEVEL, byId } from './run-data.mjs';
 import { SECRETS, RIVALS, PROPS, JOBS } from './run-lore.mjs';
@@ -8,7 +9,7 @@ import { stepBig } from './run-monsters.mjs';
 import { HAZARDS, stepHazard } from './run-fight.mjs';
 const TAU = Math.PI * 2;
 export const RUSH_LENGTH = 10;
-export const newTally = () => ({ by: {}, hurtBy: {}, dealt: 0, crits: 0, big: 0, healed: 0, props: 0, food: 0, kinds: {}, dash: 0, cleanDash: 0, still: 0, lastHit: 0, jobs: 0, secret: '', supers: 0, ails: 0, hits: 0, lava: 0, airlock: 0, points: 0, pooponds: 0, water: 0, lag: 0, monsters: 0, overtime: 0, rivals: 0, spins: 0, jackpots: 0, tickets: 0 });
+export const newTally = () => ({ by: {}, hurtBy: {}, dealt: 0, crits: 0, big: 0, healed: 0, props: 0, food: 0, kinds: {}, dash: 0, cleanDash: 0, still: 0, lastHit: 0, jobs: 0, secret: '', supers: 0, ails: 0, hits: 0, lava: 0, airlock: 0, points: 0, pooponds: 0, water: 0, lag: 0, monsters: 0, overtime: 0, rivals: 0, spins: 0, jackpots: 0, tickets: 0, ...newLedger() });
 /** Enemy toughness at this point of the run. Supers and objects keep pace with it. */
 const tough = r => { const m = r.t / 60; return 1 + m * .2 + m * m * .045; };
 export const objectUnit = r => 15 * (.6 + r.might * .4) * tough(r);

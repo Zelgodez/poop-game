@@ -65,7 +65,7 @@ export const MOVES = {
 };
 /** The crystal shell takes a hit instead of you. True if it did. */
 export function shell(r, cause) {
-  const p = r.p, m = r.style.shell; if (!m || !(p.shell > 0)) return false; const line = r.home?.reflect && cause === 'payline'; p.shell = line ? 0 : p.shell - 1; p.hurt = .5; p.mend = 0; r.events.push({ e: 'shell', left: p.shell, hit: true });
+  const p = r.p, m = r.style.shell; if (!m || !(p.shell > 0)) return false; const line = r.home?.reflect && cause === 'payline'; p.shell = line ? 0 : p.shell - 1; p.hurt = .5; p.mend = 0; r.tally.shells++; r.events.push({ e: 'shell', left: p.shell, hit: true });
   if (p.shell < 1) { const u = 16 * r.might * (1 + r.t / 150); for (let i = 0; i < 14; i++) shot(r, p.x, p.y, i / 14 * TAU, 460, 9, u, 'shard', { src: 'body', pierce: 4, life: .9 }); r.splash(p.x, p.y, 110, u, { k: 380, kind: 'ice', src: 'body' }); if (line) for (const e of r.closest(p.x, p.y, 6, 420)) { r.bolts.push({ path: [{ x: p.x, y: p.y }, { x: e.x, y: e.y }], life: .3 }); r.hurt(e, u * 4, { src: 'body' }); } }
   return true;
 }

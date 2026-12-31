@@ -66,7 +66,7 @@ export function settle(r, faces, t, how = {}) {
   else { const left = 3 - O.pips, fire = !busy(r) && !r.monster; text = fire ? 'No match. Dodge the payline!' : 'No match'; why = `${left} more ${left === 1 ? 'miss' : 'misses'} and you get a free wheel`; sound(r, 'ping'); if (fire) { DO.payline(r, O.hz); O.hz.n++; sound(r, 'payline'); } }
   for (const e of r.enemies) if (e.def.id === 'seatguard') e.plates = 0; // the bell knocks the plates off
   O.last = { faces, out, at: r.t, text, why, x: t.x, y: t.y, by: how.by }; r.events.push({ e: 'reels', faces, out, text, x: t.x, y: t.y }); r.home?.spin?.(r, out, O);
-  if (how.by === 'vinny') { const V = O.vinny.here; if (V) { V.cheer = r.t; V.say = { text: 'The slot gods were good this time.', left: 3.4 }; } }
+  if (how.by === 'vinny') { r.tally.vinnyGift++; const V = O.vinny.here; r.events.push({ e: 'vinny', what: 'win' }); if (V) { V.cheer = r.t; V.say = { text: 'The slot gods were good this time.', left: 3.4 }; } }
 }
 function stepReels(r, O, dt) {
   const s = O.spin;
@@ -146,14 +146,14 @@ function play(v, t) {
 }
 function stepVinny(r, O, dt) {
   const V = O.vinny; let v = V.here;
-  for (const g of r.ents) if (g.kind === 'lucky' && !g.done) { const dx = r.p.x - g.x, dy = r.p.y - g.y, d = hypot(dx, dy) || 1, go = min(d, (260 + g.age * 260) * dt); if (g.age > .25) { g.x += dx / d * go; g.y += dy / d * go; } if (d < r.radius + 14 || g.life < .1) { g.done = true; g.life = 0; const text = GIFTS[g.gift](r); say(r, `A gift from Vinny: ${text}`, 'gift'); } }
-  if (!v) { if (!busy(r) && (V.at -= dt) <= 0) visit(r, O); return; }
+  for (const g of r.ents) if (g.kind === 'lucky' && !g.done) { const dx = r.p.x - g.x, dy = r.p.y - g.y, d = hypot(dx, dy) || 1, go = min(d, (260 + g.age * 260) * dt); if (g.age > .25) { g.x += dx / d * go; g.y += dy / d * go; } if (d < r.radius + 14 || g.life < .1) { g.done = true; g.life = 0; r.events.push({ e: 'vinny', what: 'gift' }); const text = GIFTS[g.gift](r); say(r, `A gift from Vinny: ${text}`, 'gift'); } }
+  if (!v) { if (!busy(r) && (V.at -= dt * (r.home?.friend || 1)) <= 0) visit(r, O); return; }
   v.t += dt; if (v.say && (v.say.left -= dt) <= 0) v.say = null;
   const far = hypot(v.x - r.p.x, v.y - r.p.y), gone = () => { V.here = null; V.at = 100 + r.rng() * 80; };
   const walk = (x, y) => { const dx = x - v.x, dy = y - v.y, d = hypot(dx, dy), go = min(d, 150 * dt); if (d > .5) { v.x += dx / d * go; v.y += dy / d * go; v.step += go; if (abs(dx) > 1) v.face = dx < 0 ? -1 : 1; } return d < 3; };
   if (v.state === 'in' && walk(v.seat.x, v.seat.y)) { v.state = 'sit'; v.t = 0; v.x = v.seat.x; v.y = v.seat.y; }
   else if (v.state === 'sit') {
-    play(v, r.t);
+    play(v, r.t); if (!v.seen && v.game?.pulls && far < 420) { v.seen = true; r.tally.vinny++; r.events.push({ e: 'vinny', what: 'play' }); }
     if (!v.nod && far < 130) { v.nod = r.t; if (!v.say) v.say = { text: r.enemies.some(e => e.def.id === 'zeus' && e.boss && !e.dead) ? "Zeus, you're leaning on my chair." : pick(r, LINES), left: 3 }; }
     if (!v.done && v.t > v.act && v.plan === 'gift') { if (!v.jingle) { v.jingle = r.t; sound(r, 'horn'); } else if (r.t > v.jingle + .8) { v.done = true; V.helped++; v.toss = r.t; as(r, 'slots', () => ent(r, 'lucky', v.x, v.y - 40, { life: 7, gift: pick(r, Object.keys(GIFTS)) })); } }
     if (!v.done && v.t > v.act && v.plan === 'tap' && !O.spin && !O.bonus && !O.queue.length) { v.tapAt ??= r.t; if (v.taps < 2 && r.t > v.tapAt + v.taps * .45) { v.taps++; sound(r, 'tap'); } if (v.taps === 2 && r.t > v.tapAt + 1.1) { v.done = true; V.helped++; const seven = !O.jack && down(r, 'atlas'); O.queue.push({ triple: seven ? 'seven' : pick(r, ['bolt', 'wave', 'shield', 'wheel']), by: 'vinny' }); } }

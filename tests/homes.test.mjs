@@ -7,7 +7,7 @@ const seeded = s => () => ((s = Math.imul(s, 1664525) + 1013904223 | 0) >>> 0) /
 const step = (r, s, input = {}) => { for (let i = 0; i < s * 60 && !r.over; i++) { r.update(1 / 60, { x: 0, y: 0, ...input }); r.events.length = 0; } }, fine = r => { for (const v of [r.p.x, r.p.y, r.p.hp, r.p.vx, r.p.vy]) assert(Number.isFinite(v), `${r.butt.id} on ${r.stage.id}`); };
 
 // The roster: everybody has a home, no stage is empty, and the three lists never contradict each other.
-assert.equal(D.BUTTS.length, 33); assert.equal(D.STAGES.length, 17);
+assert.equal(D.ROSTER.length, 33); assert.equal(D.BUTTS.length, 42); assert.equal(D.STAGES.length, 17);
 for (const id in HOMES) for (const s in HOMES[id]) { assert(D.byId(D.BUTTS, id) && D.byId(D.STAGES, s), `${id} ${s}`); assert(HOMES[id][s].why?.length > 8, `${id} ${s} says why`); }
 for (const b of D.BUTTS) { const p = places(b); assert(p.home.length >= 1 && p.home.length <= 4, `${b.id}: ${p.home.length} homes`); for (const o of p.weak) assert(!p.home.some(h => h.stage === o.stage), `${b.id} cannot be both`); }
 for (const x of D.STAGES) { const h = turf(x).map(o => o.butt.id), w = weaklings(x).map(o => o.butt.id), s = sturdy(x).map(o => o.butt.id); assert(h.length >= 2, `${x.id} has ${h.length}`); assert.equal(new Set([...h, ...w, ...s]).size, h.length + w.length + s.length, `${x.id}: one list each`); for (const o of [...turf(x), ...weaklings(x), ...sturdy(x)]) assert(o.why && !/undefined|NaN/.test(o.why)); }

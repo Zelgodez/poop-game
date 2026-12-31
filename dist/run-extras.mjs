@@ -99,7 +99,7 @@ export const objects = ({ INK, oval, ink, circle, box, poly, stroke, star }) => 
 };
 
 // ---- Drawing during a run ----------------------------------------------------------------
-const RINGS = { boom: '#ffd9a0', jelly: '#f0a8f5', ice: '#a5f0ff', fire: '#ff8a3a', ghost: '#c9a8ff' };
+const RINGS = { boom: '#ffd9a0', jelly: '#f0a8f5', ice: '#a5f0ff', fire: '#ff8a3a', ghost: '#c9a8ff', gold: '#ffe27a' };
 /** Monster attacks you walk around in: rings with a gap, beams that turn, and floods with safe spots. */
 function big(c, run, t, kit) {
   const { circle, stroke, oval } = kit;

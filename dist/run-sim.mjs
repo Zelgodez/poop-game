@@ -1,5 +1,6 @@
 // Butt Survivors rules. No DOM and no drawing: run-view.mjs reads this state, run.mjs
 // feeds it input, and tests/run.test.mjs plays whole runs headlessly.
+import * as ledger from './run-ledger.mjs';
 import { STYLES, BASE, BUTTS, WEAPONS, PASSIVES, DEALS, BOOSTS, AILMENTS, ENEMIES, BOSSES, BOSS_SLOTS, LATE_SLOT, GOBLIN, STAGES, FOE_TIMES, GROUND, FLYERS, FIREPROOF, PERMS, COMBOS, EVENTS, SLOTS, PATCH_CELL, patchIn, RUN_LENGTH, heatMods, slotsOf, lengthOf, byId } from './run-data.mjs';
 import { newTally, stepPowers, useSuper, secretReward, rivals, setupRush, stepRush, RUSH_LENGTH } from './run-powers.mjs';
 import { RIVALS } from './run-lore.mjs';
@@ -10,6 +11,8 @@ import { dressBoss, lateness, arrive, brace, stepBoss, swallow, fallen, decoys, 
 import { turn, hangOn, snapOff, lay, scar } from './run-fight.mjs';
 import { homeOf, weakOf } from './run-homes.mjs';
 import { MOVES, ARMS, serve, shell, echo } from './run-more.mjs';
+import { slain, partsOf, ALL } from './run-secrets.mjs';
+ALL.bosses = BOSSES;
 // What each floor patch does to your speed and grip, and which ones slow enemies down.
 const GUST = 84;
 
@@ -46,7 +49,7 @@ export class Run {
   // ---- Stats -------------------------------------------------------------
   recalc() {
     const s = { ...BASE }, add = (mods, n = 1) => { for (const k in mods) s[k] += mods[k] * n; };
-    add(this.butt.mods); add(this.stage.mods); if (this.home?.mods) add(this.home.mods); add(heatMods(this.heat)); if (this.twist) add(this.twist.mods); if (this.snacks) add({ hp: this.style.snack, size: .014 }, this.snacks);
+    add(this.butt.mods); if (this.butt.move === 'refit') add(partsOf(this)); add(this.stage.mods); if (this.home?.mods) add(this.home.mods); add(heatMods(this.heat)); if (this.twist) add(this.twist.mods); if (this.snacks) add({ hp: this.style.snack, size: .014 }, this.snacks);
     for (const p of PERMS) add(p.mods, this.perms[p.id] || 0); if (this.perms.trophies) add({ might: .02 }, this.perms.trophies);
     for (const p of this.passives) add(byId(PASSIVES, p.id).mods, p.level);
     for (const id of this.deals) add(byId(DEALS, id).mods);
@@ -84,7 +87,7 @@ export class Run {
   }
 
   // ---- Progress ----------------------------------------------------------
-  addWeapon(id) { const w = this.weapons.find(w => w.id === id); if (w) w.level = Math.min(8, w.level + 1); else this.weapons.push({ id, level: 1, evo: false, clock: .2, angle: 0 }); this.findCombos(); }
+  addWeapon(id) { const w = this.weapons.find(w => w.id === id); if (w) w.level = Math.min(8, w.level + 1); else { this.weapons.push({ id, level: 1, evo: false, clock: .2, angle: 0 }); ledger.gained(this, id); } this.findCombos(); }
   addPassive(id) { const p = this.passives.find(p => p.id === id); if (p) p.level = Math.min(5, p.level + 1); else this.passives.push({ id, level: 1 }); this.recalc(); }
   canEvolve(w) { return !w.evo && w.level >= 8 && this.passives.some(p => p.id === byId(WEAPONS, w.id).with); }
   pool() {
@@ -138,7 +141,7 @@ export class Run {
   banish(i) { const o = this.pending?.options?.[i]; if (!o || this.banishes < 1 || !['weapon', 'passive'].includes(o.kind)) return; this.banishes--; this.banned.add(o.id + o.kind); this.pending.options = this.levelOptions(); }
   openChest(least = 1) {
     const results = [], w = this.weapons.find(w => this.canEvolve(w));
-    if (w) { w.evo = true; results.push({ kind: 'evo', id: w.id }); this.events.push({ e: 'evolve' }); }
+    if (w) { w.evo = true; ledger.evolved(this, w.id); results.push({ kind: 'evo', id: w.id }); this.events.push({ e: 'evolve' }); }
     const r = this.rng(); let n = r < .05 * this.s.luck ? 5 : r < .25 * this.s.luck ? 3 : 1;
     n = Math.max(n, least); while (results.length < n) {
       const own = this.pool().filter(o => o.level > 1), o = this.sample(own, 1)[0] || perkOptions(this, 1)[0];
@@ -164,7 +167,7 @@ export class Run {
     if (e.boss && st?.bossK) dmg *= st.bossK; const s = this.s, crit = !plain && this.rng() < s.crit; if (crit) dmg *= s.critDmg;
     if (e.boss && src === 'slots') { if (!(e.slotEnd > this.t)) { e.slotEnd = this.t + 1; e.slotted = 0; } dmg = Math.min(dmg, Math.max(0, e.max * .02 - e.slotted)); e.slotted += dmg; }
     if (e.monster) dmg = soak(this, e, dmg); else if (e.phase) dmg = brace(this, e, dmg);
-    const tl = this.tally, mark = tl.by[src] ||= { k: 0, d: 0 }, real = Math.min(dmg, Math.max(0, e.hp)); mark.d += real; tl.dealt += real; if (crit) tl.crits++; if (dmg > tl.big) tl.big = dmg;
+    const tl = this.tally, mark = tl.by[src] ||= { k: 0, d: 0 }, real = Math.min(dmg, Math.max(0, e.hp)); mark.d += real; tl.dealt += real; ledger.landed(this, e, real, mark, w); if (crit) tl.crits++; if (dmg > tl.big) tl.big = dmg;
     e.hp -= dmg; e.flash = .09;
     if (w) this.dealt[w.id] = (this.dealt[w.id] || 0) + dmg;
     if (!plain) {
@@ -181,10 +184,10 @@ export class Run {
   splash(x, y, r, dmg, opt = {}) { this.near(x, y, r, e => this.hurt(e, dmg, { x, y, ...opt })); this.waves.push({ x, y, r, life: .3, max: .3, kind: opt.kind || 'boom' }); }
   /** src is what did it: a weapon's id or one of SOURCES in run-stats.mjs. */
   kill(e, src = this.src || 'foe') {
-    if (e.dead) return; if (e.holder) { snapOff(this, e); return; } (this.tally.by[src] ||= { k: 0, d: 0 }).k++; if (!e.def.side) this.tally.kinds[e.def.id] = (this.tally.kinds[e.def.id] || 0) + 1; if (this.charge < 1) this.charge += .0004;
+    if (e.dead) return; if (e.holder) { snapOff(this, e); return; } { const row = this.tally.by[src] ||= { k: 0, d: 0 }; row.k++; ledger.felled(this, src, row); if (e.boss && !e.mini && !e.decoy) ledger.beaten(this, e, src); } if (!e.def.side) this.tally.kinds[e.def.id] = (this.tally.kinds[e.def.id] || 0) + 1; if (this.charge < 1) this.charge += .0004;
     if (e.decoy) { e.dead = true; this.waves.push({ x: e.x, y: e.y, r: 70, life: .3, max: .3, kind: 'blink' }); this.events.push({ e: 'decoy', x: e.x, y: e.y }); return; }
-    e.dead = true; this.kills++; if (this.butt.move === 'pump') { this.p.pump = Math.min(1, this.p.pump + (e.boss ? .5 : .035)); this.p.pumped = this.t; } if (!e.boss) swallow(this, e); this.events.push({ e: 'kill', x: e.x, y: e.y, color: e.def.color, r: e.r });
-    if (this.s.leech > 0 && ++this.leechCount >= 10) { this.leechCount = 0; this.heal(this.s.leech); }
+    e.dead = true; this.kills++; slain(this, e, src); if (this.butt.move === 'pump') { this.p.pump = Math.min(1, this.p.pump + (e.boss ? .5 : .035)); this.p.pumped = this.t; } if (!e.boss) swallow(this, e); this.events.push({ e: 'kill', x: e.x, y: e.y, color: e.def.color, r: e.r });
+    if (this.s.leech > 0 && ++this.leechCount >= 10) { this.leechCount = 0; const had = this.tally.healed; this.heal(this.s.leech); this.tally.leeched += this.tally.healed - had; }
     if (e.def.ai === 'split' && !e.child && !e.boss && !e.def.side) for (let i = 0; i < 2; i++) this.spawn(e.def, e.x + (i ? 14 : -14), e.y, { child: true });
     if (e.elite?.volatile) this.zones.push({ x: e.x, y: e.y, r: 95, life: .9, fuse: true, dmg: e.dmg * 1.5, kind: 'fuse' });
     if (this.rng() < this.s.boom) this.blasts.push({ src: 'boom', x: e.x, y: e.y, r: 75, dmg: 22 * this.might, at: this.t + .08 });
@@ -200,8 +203,8 @@ export class Run {
     if (e.boss) {
       if (!this.beaten.some(b => b.def === e.def)) this.beaten.push({ def: e.def }); for (const b of this.beaten) b.slot = e.slot; this.rematchAt = this.t + 45; this.breather = this.t + 14;
       this.bossKills++; for (let i = 0; i < 14; i++) drop('coin', { value: 4 }); drop('gem', { value: e.slot.xp }); if (!e.foe) drop('chest', { x: e.x - 55, y: e.y }); drop('food', { x: e.x + 55, y: e.y }); if (e.def.reward) drop(e.def.reward, { x: e.x, y: e.y + 72 });
-      this.events.push({ e: 'bossdown', name: e.def.name, last: e.def.last, def: e.def, how: fallen(this, e) });
-      if (e.final && !this.won) { this.won = true; this.tally.win = { fed: this.tally.fed, hurt: this.tally.hurtBy[e.def.id] || 0 }; this.safe = this.t + 2.1; this.plans.push({ at: this.t + 1.9, fn: () => this.queue.push('win') }); } // time to watch it go
+      this.events.push({ e: 'bossdown', name: e.def.name, last: e.def.last, def: e.def, clean: e.since === this.damageTaken, how: fallen(this, e) });
+      if (e.final && !this.won) { this.won = true; ledger.victory(this); this.tally.cleanWin = !this.damageTaken; this.tally.win = { fed: this.tally.fed, hurt: this.tally.hurtBy[e.def.id] || 0 }; this.safe = this.t + 2.1; this.plans.push({ at: this.t + 1.9, fn: () => this.queue.push('win') }); } // time to watch it go
       return;
     }
     leaves(this, e); this.home?.kill?.(this, e); drop('gem', { value: e.child ? 1 : e.def.xp * (e.elite ? e.elite.lite ? 2 : 6 : 1) });
@@ -226,7 +229,7 @@ export class Run {
     else { p.hp = 0; this.over = true; this.events.push({ e: 'dead' }); }
   }
   shoot(st, a, speed, r, extra = {}) {
-    const p = this.p;
+    const p = this.p; ledger.thrown(this, st.w.id);
     this.shots.push({ x: p.x, y: p.y, vx: Math.cos(a) * speed * this.s.proj, vy: Math.sin(a) * speed * this.s.proj, r: r * Math.sqrt(st.area), dmg: st.dmg, pierce: st.pierce, life: 1.9 * this.s.dur ** .5, kind: st.w.id, evo: st.w.evo, st, hit: new Map(), age: 0, rot: this.rng() * 6, ...extra });
   }
   fire(w, st) {
@@ -263,8 +266,8 @@ export class Run {
   spawn(def, x, y, { elite = null, child = false, boss = null, final = false, mini = false } = {}) {
     if (!boss && !elite && def.ai !== 'flee' && this.enemies.length >= MAX_ENEMIES) return null;
     const m = this.t / 60, k = (1 + m * .2 + m * m * .062 + (this.endless ? Math.max(0, m - 12) ** 2 * .12 : 0) * (this.sched === BOSS_SLOTS ? 1 : .7)) * this.s.foeHp, hp = (boss ? boss.hp * (def.tough || 1) * this.s.foeHp * (this.endless ? 1 + Math.max(0, m - 11) * .5 : 1) : def.hp * k) * (elite?.hp || 1) * (child ? .35 : 1) * (mini ? littler(m, this.endless) : 1);
-    const e = { id: this.nextId++, def, x, y, hp, max: hp, r: def.r * (elite ? 1.4 : child ? .65 : mini ? .62 : 1), mini, dmg: (boss ? boss.dmg * (def.hit || 1) * (mini ? .65 : 1) : def.dmg) * (elite ? 1.4 * (this.home?.elite || 1) : 1), speed: def.speed * (elite?.speed || 1) * (.9 + this.rng() * .2), kx: 0, ky: 0, hit: {}, flash: 0, elite, child, boss: !!boss, slot: boss, final, clock: 1 + this.rng() * 2, wob: this.rng() * TAU, move: 0, mode: '' };
-    if (boss && !mini && !def.monster) dressBoss(this, e, lateness(this, boss)); this.enemies.push(e); return e;
+    const e = { id: this.nextId++, def, x, y, since: this.damageTaken, hp, max: hp, r: def.r * (elite ? 1.4 : child ? .65 : mini ? .62 : 1), mini, dmg: (boss ? boss.dmg * (def.hit || 1) * (mini ? .65 : 1) : def.dmg) * (elite ? 1.4 * (this.home?.elite || 1) : 1), speed: def.speed * (elite?.speed || 1) * (.9 + this.rng() * .2), kx: 0, ky: 0, hit: {}, flash: 0, elite, child, boss: !!boss, slot: boss, final, clock: 1 + this.rng() * 2, wob: this.rng() * TAU, move: 0, mode: '' };
+    if (boss && !mini && !def.monster) dressBoss(this, e, lateness(this, boss)); if (boss && !mini) ledger.arrived(this, e); this.enemies.push(e); return e;
   }
   rim(a = this.rng() * TAU, r = this.viewR + 40) { return [this.p.x + Math.cos(a) * r, this.p.y + Math.sin(a) * r]; }
   direct(dt) {
@@ -431,10 +434,10 @@ export class Run {
     for (const w of this.weapons) {
       const st = this.stat(w); w.clock -= dt * (this.glitched > this.t && !this.home?.steady ? .5 : 1) * (p.calm > .5 && this.style.still?.haste || 1); w.angle += dt * 1.9 * s.proj;
       if (w.id === 'snake') { for (const c of this.coil(w, st)) this.near(c.x, c.y, c.r, e => { if ((e.hit.snake || 0) > this.t) return; e.hit.snake = this.t + st.cd; this.hurt(e, st.dmg, { w, st, k: 90 }); }); continue; }
-      if (w.clock <= 0) { const shot = this.fire(w, st) !== false; w.clock = shot ? st.cd : .12; if (shot) { this.events.push({ e: 'fire', id: w.id }); echo(this, w); } }
+      if (w.clock <= 0) { const shot = this.fire(w, st) !== false; w.clock = shot ? st.cd : .12; if (shot) { ledger.fired(this, w); this.events.push({ e: 'fire', id: w.id }); echo(this, w); } }
     }
     stepPowers(this, dt, { x: ix, y: iy }); stepRules(this, dt, input); if (this.stage.patch === 'water' && this.patchAt(p.x, p.y)) this.tally.water += dt; this.moveShots(dt); this.moveZones(dt); this.collect(dt);
-    this.enemies = this.enemies.filter(e => !e.dead);
+    ledger.tick(this, dt); this.enemies = this.enemies.filter(e => !e.dead);
   }
   moveEnemies(dt) {
     const p = this.p, s = this.s, far = this.viewR * 1.75;

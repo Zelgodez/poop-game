@@ -7,6 +7,7 @@ import { TYPES, typeOf, describe, STYLES, BUTTS, WEAPONS, ENEMIES, BOSSES, GOBLI
 import { hasIcon, paintIcon } from './run-art.mjs';
 import { moreFoes, moreDeco } from './run-cast.mjs';
 import { deco6, UNDER_CREASE, pose6, behind, onTop, shots6, WAVE6, trail6, under6, over6 } from './run-cast6.mjs';
+import { deco7, UNDER7, last7, pose7, onTop7, shots7, WAVE7, trail7, under7, over7 } from './run-cast7.mjs';
 import { secretFoes, outfits, objects, under, over, above } from './run-extras.mjs';
 import { moreFoes2, outfits2, objects2 } from './run-cast2.mjs';
 import { moreFoes3, outfits3 } from './run-cast3.mjs';
@@ -59,19 +60,19 @@ const DECO = {
   crown(c, r) { poly(c, [-.42 * r, -.8 * r], [-.5 * r, -1.28 * r], [-.22 * r, -1.02 * r], [0, -1.4 * r], [.22 * r, -1.02 * r], [.5 * r, -1.28 * r], [.42 * r, -.8 * r]); ink(c, '#ffd24a', r * .045); [['#e23b5e', 0], ['#4cbde4', -.25], ['#4cbde4', .25]].forEach(([f, x]) => oval(c, x * r, -.91 * r, r * .06, r * .06, f)); for (const [x, y] of [[-.5, -1.3], [0, -1.42], [.5, -1.3]]) oval(c, x * r, y * r, r * .06, r * .06, '#fff3a9'); },
   stars(c, r) { for (const [x, y, s] of [[-.9, -.3, .12], [-.5, .3, .07], [.5, -.4, .08], [.95, .1, .14], [.65, .45, .06], [-1.05, .3, .06], [-.6, -.6, .06]]) star(c, x * r, y * r, s * r, '#fff'); c.save(); c.rotate(-.18); c.beginPath(); c.ellipse(0, .05 * r, 1.75 * r, .3 * r, 0, .12, Math.PI - .12); c.strokeStyle = '#191539'; c.lineWidth = r * .19; c.stroke(); c.strokeStyle = '#7ae9df'; c.lineWidth = r * .1; c.stroke(); c.restore(); },
 };
-Object.assign(DECO, moreDeco(KIT), deco6(KIT));
-const CLIPPED = ['stripes', 'disco', ...UNDER_CREASE];
+Object.assign(DECO, moreDeco(KIT), deco6(KIT), deco7(KIT));
+const CLIPPED = ['stripes', 'disco', ...UNDER_CREASE, ...UNDER7];
 function paintButt(c, def, r) {
   const [base, shade, light, line] = def.tones; c.save(); c.scale(def.w || 1, def.h || 1); c.lineJoin = c.lineCap = 'round';
   const place = (k, oy) => smooth(hips.map(([x, y]) => [x * k * r, (y * k + oy) * r]));
   const lobe = (s, k, ox, oy) => smooth(Array.from({ length: 40 }, (_, i) => { const a = i / 40 * TAU, u = Math.sin(a), v = Math.cos(a); return [(s * (.6 + .03 * u) + v * (.8 + .07 * u) * k + ox) * r, (u * .9 * k + oy) * r]; }));
   const body = new Path2D(); body.addPath(place(1, 0)); for (const s of [-1, 1]) body.addPath(lobe(s, 1, 0, 0));
-  DECO[def.deco + ':back']?.(c, r, body); c.strokeStyle = line; c.lineWidth = r * .13; c.stroke(body); c.fillStyle = shade; c.fill(body); c.save(); c.clip(body);
+  DECO[def.deco + ':back']?.(c, r, body); c.globalAlpha = def.sheer || 1; c.strokeStyle = line; c.lineWidth = r * .13; if (def.sheer) c.setLineDash([r * .2, r * .17]); c.stroke(body); c.setLineDash([]); c.fillStyle = shade; c.fill(body); c.save(); c.clip(body);
   c.fillStyle = base; c.fill(place(.95, -.06)); for (const s of [-1, 1]) c.fill(lobe(s, .93, -.04, -.08));
-  c.globalAlpha = .5; c.fillStyle = light; for (const s of [-1, 1]) c.fill(lobe(s, .5, -.16, -.26)); c.restore();
+  c.globalAlpha = .5 * (def.sheer || 1); c.fillStyle = light; for (const s of [-1, 1]) c.fill(lobe(s, .5, -.16, -.26)); c.restore(); c.globalAlpha = 1;
   if (CLIPPED.includes(def.deco)) DECO[def.deco](c, r, body);
-  const crease = []; for (let i = 0; i <= 16; i++) { const t = i / 16; crease.push([-Math.sin(t * Math.PI) * r * .035, (-.5 + t * 1.12) * r]); } for (let i = 16; i >= 0; i--) { const t = i / 16; crease.push([Math.sin(t * Math.PI) * r * .03, (-.5 + t * 1.12) * r]); }
-  c.fillStyle = line; c.fill(smooth(crease)); if (!CLIPPED.includes(def.deco)) DECO[def.deco]?.(c, r, body); c.restore();
+  const [seam, long] = def.crease || [line, 1.12], crease = []; for (let i = 0; i <= 16; i++) { const t = i / 16; crease.push([-Math.sin(t * Math.PI) * r * .035, (-.5 + t * long) * r]); } for (let i = 16; i >= 0; i--) { const t = i / 16; crease.push([Math.sin(t * Math.PI) * r * .03, (-.5 + t * long) * r]); }
+  c.fillStyle = seam; c.fill(smooth(crease)); last7(c, def, r, KIT); if (!CLIPPED.includes(def.deco)) DECO[def.deco]?.(c, r, body); c.restore();
 }
 const buttSprite = def => sprite('butt' + def.id, 320, c => paintButt(c, def, 78));
 // Outfits, painted once each; run-looks.mjs decides what goes together and where it sits. Some also have a part that goes behind.
@@ -145,11 +146,11 @@ function pose(kind, p, t) {
   if (kind === 'surge') { o.show = false; o.y = p.lunge ? -7 : 6; o.rot = p.lunge ? p.vx * .0011 : Math.sin(t * 5) * .08; o.sx = p.lunge ? 1.26 : 1; o.water = true; }
   if (kind === 'tiptoe') { o.y = -7 - (on ? Math.abs(Math.sin(t * 6)) * 2 : 0); o.legs = on ? Math.sin(t * 6) * .9 : 0; o.stance = .24; o.rot = Math.sin(t * 3) * .05; }
   if (kind === 'dance') { const n = Math.floor(t * 2), u = Math.abs(Math.sin(t * 2 * Math.PI)); o.y = -u * 7; o.rot = (n % 2 ? 1 : -1) * u * .24; o.sx = 1.06 - u * .1; o.legs = (n % 2 ? 1 : -1) * u * 1.5; o.stance = .55; }
-  return pose6(kind, p, t, o);
+  return pose7(kind, p, t, pose6(kind, p, t, o));
 }
 /** Draw a butt on the move, legs, wings and all, centred on p.x, p.y. */
 function walker(c, def, p, r, t, squash = 0, fit = null, open = 0) {
-  const o = pose(def.move, p, t), [, base, , ink3] = def.tones, z = r / 78 * 320, q = squash * .28;
+  const o = pose(def.move, p, t), [, skin, , ink3] = def.tones, base = def.legs || skin, z = r / 78 * 320, q = squash * .28;
   if (o.carpet) { box(c, p.x - r * 1.5, p.y + r * 1.12, r * 3, r * .5, r * .2); c.fillStyle = '#c4304e'; c.fill(); c.strokeStyle = '#ffd84f'; c.lineWidth = 2; c.stroke(); }
   behind(c, KIT, def, p, r, t, o, LIVE.calm); if (o.wings) for (const s of [-1, 1]) { c.beginPath(); c.ellipse(p.x + s * r * 1.05, p.y - r * .7 + o.y, r * .85, r * .38, s * (-.5 + o.wings * .45), 0, TAU); ink(c, '#e3f6ffcc', r * .07); }
   if (o.show) for (const s of [-1, 1]) {
@@ -157,7 +158,7 @@ function walker(c, def, p, r, t, squash = 0, fit = null, open = 0) {
     stroke(c, ink3, r * .34, [p.x + s * r * Math.min(.5, o.stance), top], [x, y]); stroke(c, base, r * .2, [p.x + s * r * Math.min(.5, o.stance), top], [x, y]); c.beginPath(); c.ellipse(x + p.fx * r * .1, y + r * .06, r * .3, r * .17, 0, 0, TAU); ink(c, def.move === 'skate' ? '#8fd4f2' : '#fffdf4', r * .06);
     if (def.move === 'skate') stroke(c, '#e9f6ff', r * .09, [x - r * .3, y + r * .28], [x + r * .36, y + r * .28]);
   }
-  c.save(); c.translate(p.x, p.y + o.y); c.rotate(o.rot); c.scale(o.sx + q, 2 - o.sx - q > .4 ? Math.min(1.2, 2 - o.sx - q) : .4); if (fit) dress(c, def, fit, z, true); c.drawImage(buttSprite(def), -z / 2, -z / 2, z, z); if (open > .02) { c.save(); c.scale(def.w || 1, def.h || 1); gape(c, def, r, open); c.restore(); } if (fit) { if (fit.includes('googly')) rattle(p, o, t); dress(c, def, fit, z, false, true); } c.restore(); onTop(c, { ...KIT, picture }, def, p, r, t, o, LIVE.calm);
+  c.save(); c.translate(p.x, p.y + o.y); c.rotate(o.rot); c.scale(o.sx + q, 2 - o.sx - q > .4 ? Math.min(1.2, 2 - o.sx - q) : .4); if (fit) dress(c, def, fit, z, true); c.drawImage(buttSprite(def), -z / 2, -z / 2, z, z); if (open > .02) { c.save(); c.scale(def.w || 1, def.h || 1); gape(c, def, r, open); c.restore(); } if (fit) { if (fit.includes('googly')) rattle(p, o, t); dress(c, def, fit, z, false, true); } c.restore(); onTop(c, { ...KIT, picture }, def, p, r, t, o, LIVE.calm); onTop7(c, { ...KIT, picture }, def, p, r, t, o, LIVE.calm);
   if (o.water) for (let i = 0; i < 3; i++) { const u = (t * 1.6 + i / 3) % 1; c.beginPath(); c.ellipse(p.x, p.y + r * .95, r * (1 + u * .8), r * (.26 + u * .2), 0, 0, Math.PI); c.strokeStyle = `rgba(190,235,255,${1 - u})`; c.lineWidth = 3; c.stroke(); }
 }
 /** The lobby preview: the chosen butt moving the way it does in a run. */
@@ -258,7 +259,7 @@ const SHOTS = {
   ...Object.fromEntries(['#ff5f6e', '#7fe6e0', '#fff27a', '#9b7bff', '#79c34d'].map((f, i) => ['gum' + i, c => { circle(c, 0, 0, 23); ink(c, f, 3); oval(c, -8, -9, 7, 5, '#fffc'); }])),
   pearl: c => { circle(c, 0, 0, 20); ink(c, '#fff', 3); oval(c, 6, 6, 8, 6, '#c9d3dc'); },
   ducks: c => { circle(c, 0, 0, 20); ink(c, '#bff2ffcc', 2.5); oval(c, -7, -7, 6, 4, '#fff'); },
-  ...shots6(KIT),
+  ...shots6(KIT), ...shots7(KIT),
 };
 const shotSprite = b => { const k = b.evo && SHOTS[b.kind + 'E'] ? b.kind + 'E' : b.kind; return sprite('s' + k, 72, SHOTS[k]); };
 /** A boss drawn small, for the arrows. Shrinking the big picture on the fly would look jagged. */
@@ -267,13 +268,13 @@ const gas = i => sprite('gas' + i, 128, c => { for (let k = 0; k < 12; k++) { co
 const duckSprite = () => sprite('duck', 72, c => { c.beginPath(); c.ellipse(-3, 10, 22, 15, 0, 0, TAU); ink(c, '#ffd53d', 3); circle(c, 8, -8, 12); ink(c, '#ffd53d', 3); poly(c, [18, -9], [32, -5], [18, -1]); ink(c, '#ff8a2a', 2.5); oval(c, 11, -11, 3, 3, INK); });
 const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const dieFace = n => sprite('die' + n, 64, c => { box(c, -25, -25, 50, 50, 11); ink(c, '#e8443f', 3); for (const i of PIPS[n - 1]) oval(c, (i % 3 - 1) * 14, (Math.floor(i / 3) - 1) * 14, 5.5, 5.5, '#fff'); });
-const WAVE = { boom: '#ffb04d', clap: '#ffd9c4', thunder: '#fff27a', fart: '#9be24f', pop: '#ffe27a', soda: '#ffb3e6', steam: '#ffffff', sludge: '#a7e04c', meteor: '#ff9a4d', fire: '#ff6a2a', blink: '#c79bff', heal: '#8dffb0', suds: '#bfe9ff', cans: '#8fe3dc', dice: '#ff9a8a', spark: '#7df0ff', ...WAVE6 };
+const WAVE = { boom: '#ffb04d', clap: '#ffd9c4', thunder: '#fff27a', fart: '#9be24f', pop: '#ffe27a', soda: '#ffb3e6', steam: '#ffffff', sludge: '#a7e04c', meteor: '#ff9a4d', fire: '#ff6a2a', blink: '#c79bff', heal: '#8dffb0', suds: '#bfe9ff', cans: '#8fe3dc', dice: '#ff9a8a', spark: '#7df0ff', ...WAVE6, ...WAVE7 };
 const TEMPLE = temple({ ...KIT, picture });
 const ERUPT = { sack: 'sack', steam: 'steam', sludge: 'hazard', meteor: 'meteor', dice: 'dice', spark: 'bolt', fire: 'flame', suds: 'bubbles', cans: 'soda' };
 
 export class RunView {
   constructor(canvas) { this.canvas = canvas; this.c = canvas.getContext('2d', { alpha: false }); this.bits = []; this.texts = []; this.stains = []; this.path = []; this.steps = 0; this.shake = this.pan = 0; this.squash = 0; this.open = 0; this.fallen = []; this.fit = null; this.shakeOn = this.flashOn = true; this.quiet = 0;
-    this.kit = { ...KIT, picture, object, gas, butt: id => byId(BUTTS, id), still: buttSprite, walker }; }
+    this.kit = { ...KIT, picture, object, gas, butt: id => byId(BUTTS, id), still: buttSprite, walker, foe: foeSprite, vinny: TEMPLE.vinny }; }
   size() { const r = this.canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.75); this.w = r.width; this.h = r.height; this.canvas.width = Math.round(r.width * d); this.canvas.height = Math.round(r.height * d); this.d = d; this.k = Math.max(.6, Math.sqrt(r.width * r.height / 500000)); return Math.hypot(r.width, r.height) / 2 / this.k; }
   floorTile(stage) {
     return sprite('floor' + stage.id, 256, c => {
@@ -328,7 +329,7 @@ export class RunView {
     // Aura under everyone's feet.
     const cloud = run.weapons.find(o => o.id === 'cloud'); if (cloud) { const r = 74 * run.stat(cloud).area; c.globalAlpha = .75; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + t * .5, q = r * .62; c.save(); c.translate(p.x + Math.cos(a) * q, p.y + Math.sin(a) * q); c.rotate(t * .4 + i); const z = r * 1.05; c.drawImage(gas(i % 3), -z / 2, -z / 2, z, z); c.restore(); } c.globalAlpha = .4; circle(c, p.x, p.y, r); c.strokeStyle = cloud.evo ? '#d6a4ff' : '#b8f56a'; c.lineWidth = 2; c.setLineDash([7, 8]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
     if (this.fit?.length && !run.meal) { const last = this.path[0]; if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 13) { if (last && Math.hypot(p.x - last.x, p.y - last.y) > 260) this.path = []; this.path.unshift({ x: p.x, y: p.y, n: this.steps++, t }); if (this.path.length > 22) this.path.pop(); } while (this.path.length > 1 && t - this.path.at(-1).t > 1.6) this.path.pop(); effects(c, this.fit, p.x, p.y, 23 * s.size, t, this.path, this.calm, true); }
-    under(c, run, t, this.kit); under6(c, run, t, this.kit);
+    under(c, run, t, this.kit); under6(c, run, t, this.kit); under7(c, run, t, this.kit);
     for (const m of run.mines) if (seen(m)) c.drawImage(picture(m.w.evo ? 'popcorn' : 'corn', 48), m.x - 13, m.y - 13, 26, 26);
     for (const o of run.drops) if (seen(o)) this.drop(c, o, t);
     // Enemies back to front.
@@ -340,7 +341,7 @@ export class RunView {
     const ducks = run.weapons.find(o => o.id === 'ducks'); if (ducks) { const n = run.stat(ducks).n; for (let i = 0; i < n; i++) { const q = run.duck(i, n); c.drawImage(duckSprite(), q.x - 17, q.y - 17 + Math.sin(t * 6 + i) * 3, 34, 34); } }
     const beam = run.weapons.find(o => o.id === 'bidet'); if (beam) { const st = run.stat(beam), len = 175 * st.area, wide = 13 * Math.sqrt(st.area); for (let i = 0; i < st.n; i++) { const a = beam.angle + i / st.n * TAU, ex = p.x + Math.cos(a) * len, ey = p.y + Math.sin(a) * len; stroke(c, '#4cbde477', wide * 2, [p.x, p.y], [ex, ey]); stroke(c, '#dff8ff', wide * .8, [p.x, p.y], [ex, ey]); for (let j = 0; j < 3; j++) { const q = (t * 2.2 + j / 3) % 1; oval(c, p.x + Math.cos(a) * len * q, p.y + Math.sin(a) * len * q, wide * .5, wide * .5, '#fff'); } } }
     for (const b of run.shots) if (seen(b)) { if (b.face) { const z = b.r * 2.6; c.save(); c.translate(b.x, b.y); if (!this.calm) c.rotate(b.rot * 1.4); c.drawImage(dieFace(b.face), -z / 2, -z / 2, z, z); c.restore(); continue; } const z = b.r * (b.kind === 'bubble' ? 2.7 : b.kind === 'swarm' ? 5 : 3.6), spin = b.kind === 'plunger' || b.kind === 'swarm' || (b.kind === 'lob' && b.evo) ? Math.atan2(b.vy, b.vx) : b.rot; c.save(); c.translate(b.x, b.y); c.rotate(spin); c.drawImage(shotSprite(b), -z / 2, -z / 2, z, z); c.restore(); }
-    over(c, run, t, this.kit); over6(c, run, t, this.kit); if (marble) TEMPLE.people(c, run, t, this.kit);
+    over(c, run, t, this.kit); over6(c, run, t, this.kit); over7(c, run, t, this.kit); if (marble) TEMPLE.people(c, run, t, this.kit);
     for (const o of run.drops) if (o.kind !== 'gem' && o.kind !== 'coin' && seen(o)) this.dropLabel(c, o);
     for (const o of run.props) if (seen(o)) this.dropLabel(c, { ...o, y: o.y + 16 });
     this.player(c, run); if (run.ward) for (let i = 0; i < run.ward; i++) { const a = i / run.ward * TAU + (this.calm ? 0 : t * 1.6), z = run.radius + 22; c.drawImage(picture('shield', 64), p.x + Math.cos(a) * z - 11, p.y + Math.sin(a) * z * .75 - 11, 22, 22); } above(c, run, t, this.kit); // On top, so you never lose yourself in the crowd.
@@ -407,7 +408,7 @@ export class RunView {
     if (z.kind === 'ember') { const on = t > z.warm; oval(c, z.x, z.y, z.r, z.r * .7, on ? '#ff5a2a77' : '#ff4d6033'); c.strokeStyle = '#ff4d60'; c.lineWidth = 3; c.beginPath(); c.ellipse(z.x, z.y, z.r, z.r * .7, 0, 0, TAU); c.stroke(); if (on) for (let i = 0; i < 3; i++) { const h = 30 + Math.sin(t * 13 + i * 2) * 5; c.drawImage(picture('flame', 64), z.x + (i - 1) * z.r * .5 - h / 2, z.y - h * .8 + (i % 2) * 8, h, h); } return; }
     if (z.kind === 'glitch') { const on = t > z.warm, n = 6, q = z.r * 2 / n; c.globalAlpha = Math.min(1, z.life * 2) * (on ? .62 : .3); for (let i = 0; i < n * n; i++) { const m = mix(i + Math.floor(t * (this.calm ? 1 : 5)) * 41 + Math.floor(z.seed * 10)); c.fillStyle = m > .8 ? '#ff2fa8' : m > .6 ? '#2fffe0' : m > .5 ? '#fff27a' : i % 2 ? '#1b1530' : '#3a2a5c'; c.fillRect(z.x - z.r + i % n * q, z.y - z.r + Math.floor(i / n) * q, q + .5, q + .5); } c.globalAlpha = 1; c.strokeStyle = '#ff4d60'; c.lineWidth = 3; c.setLineDash([10, 8]); c.strokeRect(z.x - z.r, z.y - z.r, z.r * 2, z.r * 2); c.setLineDash([]); return; }
     const a = Math.min(1, z.life * 2, (z.max - z.life) * 6 + .2); c.save(); c.translate(z.x, z.y); c.globalAlpha = a * .8;
-    if (z.kind === 'trail' && trail6(c, z, t, KIT)) { /* one of the second dozen */ } else if (z.kind === 'trail') { const u = z.life / z.max; c.globalAlpha = Math.min(1, u * 1.6) * .75; if (z.look === 'ice') { oval(c, 0, 0, z.r, z.r * .6, '#c9f1ff'); stroke(c, '#fff', 2, [-z.r * .5, -2], [z.r * .3, -5]); } else if (z.look === 'acid' || z.look === 'muck') { const acid = z.look === 'acid'; oval(c, 0, 0, z.r * 1.04, z.r * .82, acid ? '#4d8a2a' : '#4a3018'); oval(c, 0, 0, z.r * .95, z.r * .73, acid ? '#8ee04a' : '#74502f'); for (let i = 0; i < 6; i++) { const q = (t * .7 + i * .17) % 1; circle(c, Math.cos(i * 1.7 + z.seed) * z.r * .6, Math.sin(i * 2.3) * z.r * .45, 2 + q * 9); c.strokeStyle = `rgba(230,255,190,${1 - q})`; c.lineWidth = 2.5; c.stroke(); } }
+    if (z.kind === 'trail' && (trail6(c, z, t, KIT) || trail7(c, z, t, KIT))) { /* one of the second dozen */ } else if (z.kind === 'trail') { const u = z.life / z.max; c.globalAlpha = Math.min(1, u * 1.6) * .75; if (z.look === 'ice') { oval(c, 0, 0, z.r, z.r * .6, '#c9f1ff'); stroke(c, '#fff', 2, [-z.r * .5, -2], [z.r * .3, -5]); } else if (z.look === 'acid' || z.look === 'muck') { const acid = z.look === 'acid'; oval(c, 0, 0, z.r * 1.04, z.r * .82, acid ? '#4d8a2a' : '#4a3018'); oval(c, 0, 0, z.r * .95, z.r * .73, acid ? '#8ee04a' : '#74502f'); for (let i = 0; i < 6; i++) { const q = (t * .7 + i * .17) % 1; circle(c, Math.cos(i * 1.7 + z.seed) * z.r * .6, Math.sin(i * 2.3) * z.r * .45, 2 + q * 9); c.strokeStyle = `rgba(230,255,190,${1 - q})`; c.lineWidth = 2.5; c.stroke(); } }
       else if (z.look === 'fire') { const h = z.r * (1.1 + .25 * Math.sin(t * 16 + z.seed)) * (.5 + u * .5); c.drawImage(picture('flame', 64), -h, -h * 1.3, h * 2, h * 2); } else { const h = z.r * (1.4 - u * .3); c.drawImage(gas(Math.floor(z.seed) % 3), -h, -h, h * 2, h * 2); } }
     else if (z.kind === 'spill') { c.fillStyle = z.stink ? '#5d4a22' : '#4fc3c4'; const blob = k => smooth(Array.from({ length: 12 }, (_, i) => { const q = i / 12 * TAU, r = z.r * k * (.92 + .14 * Math.sin(z.seed + i * 2.6)); return [Math.cos(q) * r, Math.sin(q) * r * .8]; })); c.fill(blob(1.05)); c.fillStyle = z.stink ? '#9a8a3a' : '#a5f0e6'; c.fill(blob(.88)); oval(c, -z.r * .3, -z.r * .3, z.r * .28, z.r * .1, '#fff'); for (let i = 0; i < 4; i++) { const u = (t * .7 + i / 4 + z.seed) % 1; circle(c, Math.cos(i * 1.8 + z.seed) * z.r * .5, Math.sin(i * 1.8) * z.r * .35, 1 + u * 4); c.strokeStyle = `rgba(255,255,255,${1 - u})`; c.lineWidth = 2; c.stroke(); } }
     else if (z.kind === 'puddle') { const pts = Array.from({ length: 13 }, (_, i) => { const q = i / 13 * TAU, r = z.r * (.9 + .16 * Math.sin(z.seed + i * 2.6)); return [Math.cos(q) * r, Math.sin(q) * r * .82]; }), path = smooth(pts); c.fillStyle = z.evo ? '#6b4a1e' : '#87702c'; c.fill(path); c.strokeStyle = '#4c3a17'; c.lineWidth = 3; c.stroke(path); for (let i = 0; i < 4; i++) { const q = (t * .8 + i * .27) % 1, u = z.seed + i * 2; circle(c, Math.cos(u) * z.r * .5, Math.sin(u) * z.r * .4, 2 + q * 6); c.strokeStyle = `rgba(222,196,104,${1 - q})`; c.lineWidth = 2; c.stroke(); } }
@@ -483,7 +484,7 @@ export class RunView {
     LIVE.t = t; LIVE.calm = this.calm; LIVE.weak = p.hp < run.s.hp * .3 && !run.over; if (p.hurt > (this.wasHurt || 0) + .2) LIVE.jolt = 1; this.wasHurt = p.hurt; LIVE.jolt = Math.max(0, LIVE.jolt - .06);
     if (!run.meal) effects(c, this.fit, p.x, p.y, r, t, null, this.calm, false);
     if (run.glitched > t) for (let i = 0; i < 7; i++) { const q = i + Math.floor(t * 12) * 5; c.fillStyle = ['#ff2fa8aa', '#2fffe0aa', '#fff27aaa'][i % 3]; c.fillRect(p.x + (mix(q) - .5) * r * 3.4, p.y + (mix(q + 9) - .5) * r * 3.2, 6 + mix(q + 3) * 20, 5); }
-    if (p.ghosted > 0 || run.butt.id === 'ghostly') c.globalAlpha *= p.ghosted > 0 ? .42 : .86; if (p.ghosted > 0) { circle(c, p.x, p.y, r * 1.8); c.strokeStyle = '#a9f5ec'; c.lineWidth = 3; c.setLineDash([7, 8]); c.stroke(); c.setLineDash([]); }
+    if (p.hidden > 0) c.globalAlpha *= .3; if (p.ghosted > 0 || run.butt.id === 'ghostly') c.globalAlpha *= p.ghosted > 0 ? .42 : .86; if (p.ghosted > 0) { circle(c, p.x, p.y, r * 1.8); c.strokeStyle = '#a9f5ec'; c.lineWidth = 3; c.setLineDash([7, 8]); c.stroke(); c.setLineDash([]); }
     const high0 = p.high || 0, z0 = 1 + high0 / 900; walker(c, run.butt, high0 ? { ...p, y: p.y - high0 } : p, r * z0 * (1 + (p.junk || 0) * .22), t, this.squash, run.stage.fit ? [...this.fit || [], run.stage.fit] : this.fit, this.open); c.globalAlpha = 1;
     // Standing in something: it comes up over the feet.
     if (p.floor && p.floor !== 'ice' && !p.high && !(p.air > .2) && PATCHES[p.floor] && !run.butt.proof?.floors?.includes(p.floor) && !(run.style.solid && p.floor !== 'lava' && !run.style.sit)) { const look = PATCHES[p.floor], y = p.y + r * 1.22, moving = Math.min(1, Math.hypot(p.vx, p.vy) / 120); oval(c, p.x, y, r * 1.05, r * .34, look.color); c.strokeStyle = look.edge; c.lineWidth = 3; c.stroke(); for (let i = 0; i < 5; i++) { const u = (t * 1.6 + i * .2) % 1, a = i * 2.4 + 1, h = p.floor === 'lava' ? 1 : moving; if (h > .15) oval(c, p.x + Math.cos(a) * r * (.7 + u * .7), y - Math.sin(u * Math.PI) * r * .8 * h, 4.5 * (1 - u) + 1, 4.5 * (1 - u) + 1, look.edge); } }

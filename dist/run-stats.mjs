@@ -1,5 +1,6 @@
 // Statistics: what one run adds up to, how runs are kept, and the Stats tab.
 // Everything is stored per butt, so any figure can be shown for one butt or for all of them together.
+import { PAPER } from './run-ledger.mjs';
 import { BUTTS, WEAPONS, ENEMIES, BOSSES, STAGES, GOBLIN, byId } from './run-data.mjs';
 import { SECRETS } from './run-lore.mjs';
 import { MONSTERS } from './run-monsters.mjs';
@@ -21,29 +22,37 @@ export const SOURCES = [
   { id: 'foe', name: 'Accidents and friendly fire', icon: 'dice' },
 ];
 const HAZARDS = { lava: 'Lava', meteor: 'Falling rocks', dice: 'Falling dice', fire: 'Fire from below', sludge: 'Sludge', spark: 'Electric sparks', steam: 'Hot steam', cans: 'Flying drinks', suds: 'Suds', sack: 'Sacks of coins', payline: 'Live paylines', change: 'Giant coins', other: 'Unknown causes' };
-const SUMS = ['runs', 'wins', 'full', 'deaths', 'time', 'kills', 'bosses', 'levels', 'dealt', 'taken', 'healed', 'crits', 'coins', 'snacks', 'dashes', 'supers', 'steps', 'deals', 'objects', 'jobs', 'monsters'], TOPS = ['best', 'top', 'level', 'hit'];
+const SUMS = ['runs', 'wins', 'full', 'deaths', 'time', 'kills', 'bosses', 'levels', 'dealt', 'taken', 'healed', 'crits', 'coins', 'snacks', 'dashes', 'supers', 'steps', 'deals', 'objects', 'jobs', 'monsters', 'shots', 'paper', 'farts', 'air', 'still', 'dirt', 'vinny', 'jackpots', 'poor', 'quit', 'flawless'], TOPS = ['best', 'top', 'level', 'hit', 'fart'];
 const add = (a, b) => { for (const k in b) a[k] = (a[k] || 0) + b[k]; return a; };
-const bucket = () => ({ ...Object.fromEntries([...SUMS, ...TOPS].map(k => [k, 0])), by: {}, kinds: {}, hurtBy: {}, killedBy: {}, stages: {} });
+const bucket = () => ({ ...Object.fromEntries([...SUMS, ...TOPS].map(k => [k, 0])), by: {}, kinds: {}, hurtBy: {}, killedBy: {}, stages: {}, foes: {}, brief: 0 });
 const rows = (a, b, tops = []) => { for (const id in b) { const x = a[id] ||= {}; for (const k in b[id]) x[k] = tops.includes(k) ? Math.max(x[k] || 0, b[id][k]) : (x[k] || 0) + b[id][k]; } return a; };
 /** Adds bucket b to bucket a. */
 export function mix(a, b) {
   for (const k of SUMS) a[k] += b[k] || 0; for (const k of TOPS) a[k] = Math.max(a[k], b[k] || 0);
-  add(a.kinds, b.kinds); add(a.hurtBy, b.hurtBy); add(a.killedBy, b.killedBy); rows(a.by, b.by); rows(a.stages, b.stages, ['best']); return a;
+  add(a.kinds, b.kinds); add(a.hurtBy, b.hurtBy); add(a.killedBy, b.killedBy); rows(a.by, b.by); rows(a.stages, b.stages, ['best']); rows(a.foes, b.foes); if (b.brief && (!a.brief || b.brief < a.brief)) a.brief = b.brief; return a;
 }
-export const newStats = () => ({ butts: {}, log: [] });
+export const newStats = () => ({ butts: {}, log: [], days: {} });
+export const LOG = 100, DAYS = 400;
 /** Saved statistics can be missing or damaged; anything unreadable starts empty. */
 export function loadStats(x) {
   const s = newStats(), obj = v => v && typeof v === 'object' && !Array.isArray(v), num = v => Number.isFinite(v) ? v : 0; if (!obj(x)) return s;
   const flat = v => Object.fromEntries(Object.entries(obj(v) ? v : {}).map(([k, n]) => [k, num(n)])), deep = v => Object.fromEntries(Object.entries(obj(v) ? v : {}).map(([k, n]) => [k, flat(n)]));
-  for (const id in obj(x.butts) ? x.butts : {}) if (byId(BUTTS, id) && obj(x.butts[id])) { const b = x.butts[id], c = bucket(); for (const k of [...SUMS, ...TOPS]) c[k] = num(b[k]); for (const k of ['kinds', 'hurtBy', 'killedBy']) c[k] = flat(b[k]); for (const k of ['by', 'stages']) c[k] = deep(b[k]); s.butts[id] = c; }
-  if (Array.isArray(x.log)) s.log = x.log.filter(l => obj(l) && byId(BUTTS, l.b) && byId(STAGES, l.s)).slice(-40).map(l => ({ b: l.b, s: l.s, t: num(l.t), k: num(l.k), w: l.w ? 1 : 0, m: ['daily', 'rush'].includes(l.m) ? l.m : '' })); return s;
+  for (const id in obj(x.butts) ? x.butts : {}) if (byId(BUTTS, id) && obj(x.butts[id])) { const b = x.butts[id], c = bucket(); for (const k of [...SUMS, ...TOPS]) c[k] = num(b[k]); for (const k of ['kinds', 'hurtBy', 'killedBy']) c[k] = flat(b[k]); for (const k of ['by', 'stages', 'foes']) c[k] = deep(b[k]); c.brief = num(b.brief); s.butts[id] = c; }
+  if (Array.isArray(x.log)) s.log = x.log.filter(l => obj(l) && byId(BUTTS, l.b) && byId(STAGES, l.s)).slice(-LOG).map(l => ({ b: l.b, s: l.s, t: num(l.t), k: num(l.k), w: l.w ? 1 : 0, m: ['daily', 'rush'].includes(l.m) ? l.m : '', ...(ENDS.includes(l.o) ? { o: l.o } : {}), ...(num(l.n) ? { n: num(l.n) } : {}), ...(num(l.at) ? { at: num(l.at) } : {}) }));
+  s.days = Object.fromEntries(Object.entries(deep(x.days)).filter(([k]) => /^\d{4}-\d\d-\d\d$/.test(k)).sort(([a], [b]) => a < b ? -1 : 1).slice(-DAYS)); return s;
 }
+/** How a run ended: wiped out, won, won and carried on, or given up. */
+export const ENDS = ['d', 'w', 'e', 'a'];
+export const endOf = r => r.won ? r.endless ? 'e' : 'w' : r.over ? 'd' : 'a';
+const total1 = (o, ids = Object.keys(o)) => ids.reduce((n, id) => n + (o[id] || 0), 0);
 /** One run as a bucket. */
 export function record(r) {
   const b = bucket(), y = r.tally, t = Math.floor(r.t), won = r.won ? 1 : 0;
-  Object.assign(b, { runs: 1, wins: won, full: r.mode ? 0 : won, deaths: r.over ? 1 : 0, time: t, best: t, kills: r.kills, top: r.kills, bosses: r.bossKills, levels: r.level, level: r.level, dealt: Math.round(y.dealt), taken: Math.round(r.damageTaken), healed: Math.round(y.healed), crits: y.crits, hit: Math.round(y.big), coins: r.payout(), snacks: y.food, dashes: y.dash, supers: y.supers, steps: Math.round(r.p.walkedAll / 40), deals: r.deals.length, objects: y.props, jobs: y.jobs, monsters: y.monsters, kinds: { ...y.kinds } });
-  for (const id in y.by) b.by[id] = { k: y.by[id].k, d: Math.round(y.by[id].d), n: 1 };
-  for (const w of r.weapons) { const x = b.by[w.id] ||= { k: 0, d: 0, n: 1 }; x.e = w.evo ? 1 : 0; x.w = won; }
+  Object.assign(b, { runs: 1, wins: won, full: r.mode ? 0 : won, deaths: r.over ? 1 : 0, time: t, best: t, kills: r.kills, top: r.kills, bosses: r.bossKills, levels: r.level, level: r.level, dealt: Math.round(y.dealt), taken: Math.round(r.damageTaken), healed: Math.round(y.healed), crits: y.crits, hit: Math.round(y.big), coins: r.payout(), snacks: y.food, dashes: y.dash, supers: y.supers, steps: Math.round(r.p.walkedAll / 40), deals: r.deals.length, objects: y.props, jobs: y.jobs, monsters: y.monsters, kinds: { ...y.kinds },
+    shots: total1(y.shots), paper: total1(y.shots, PAPER) * 12, farts: y.dash + total1(y.fired, ['cloud', 'skunk']), air: Math.round(y.air), still: y.stillKills, dirt: total1(y.fired, ['spray', 'skunk', 'corn']), vinny: y.vinny, jackpots: y.jackpots, poor: r.over && (!r.killer || typeof r.killer === 'string') ? 1 : 0, quit: endOf(r) === 'a' ? 1 : 0, flawless: y.flawless, brief: r.over && t > 0 ? t : 0, fart: y.got.cloud === undefined ? 0 : t - y.got.cloud });
+  for (const m of y.marks) if (m.k === 'met') (b.foes[m.id] ||= { m: 0, d: 0 }).m++; for (const id in y.foes) (b.foes[id] ||= { m: 0, d: 0 }).d = Math.round(y.foes[id]);
+  for (const id in y.by) { const q = y.by[id]; b.by[id] = { k: q.k, d: Math.round(q.d), n: 1 }; for (const k of ['b', 'ed', 'ek']) if (q[k]) b.by[id][k] = Math.round(q[k]); }
+  for (const w of r.weapons) { const x = b.by[w.id] ||= { k: 0, d: 0, n: 1 }; x.e = w.evo ? 1 : 0; x.w = won; x.r = 1; x.g = y.got[w.id] || 0; x.t = Math.max(1, t - x.g); x.l = w.level; if (w.evo) x.et = Math.max(1, t - (y.evolved[w.id] ?? t)); }
   for (const id in y.hurtBy) b.hurtBy[id] = Math.round(y.hurtBy[id]);
   if (r.over) b.killedBy[r.killer?.id || r.killer || 'other'] = 1;
   b.stages[r.stage.id] = { runs: 1, wins: won, time: t, best: t, kills: r.kills }; return b;
@@ -51,8 +60,10 @@ export function record(r) {
 /** The statistics from before a run plus that run. Safe to repeat: it always starts from `base`. */
 export function withRun(base, r) {
   const s = structuredClone(base), id = r.butt.id; mix(s.butts[id] ||= bucket(), record(r));
-  s.log = [...s.log, { b: id, s: r.stage.id, t: Math.floor(r.t), k: r.kills, w: r.won ? 1 : 0, m: r.mode || '' }].slice(-40); return s;
+  const at = r.began || 0, n = r.number || 0; s.log = [...s.log, { b: id, s: r.stage.id, t: Math.floor(r.t), k: r.kills, w: r.won ? 1 : 0, m: r.mode || '', o: endOf(r), ...(n ? { n } : {}), ...(at ? { at } : {}) }].slice(-LOG);
+  if (at) { const k = dayOf(at), d = (s.days ||= {})[k] ||= { n: 0, t: 0, best: 0, k: 0, w: 0 }; d.n++; d.t += Math.floor(r.t); d.best = Math.max(d.best, Math.floor(r.t)); d.k += r.kills; d.w += r.won ? 1 : 0; const keys = Object.keys(s.days).sort(); while (keys.length > DAYS) delete s.days[keys.shift()]; } return s;
 }
+export const dayOf = at => { const d = new Date(at), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 export function total(stats, butt = '') { const a = bucket(); for (const id in stats.butts) if (!butt || id === butt) mix(a, stats.butts[id]); return a; }
 
 // ---- The Stats tab ------------------------------------------------------------

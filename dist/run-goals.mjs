@@ -1,9 +1,9 @@
 // Goals: the one-off achievements that pay coins. `test(run, save)` looks at a finished run;
 // `have(save)` counts up to `of` across all runs, which also draws the progress bar.
-import { BUTTS, STAGES, WEAPONS } from './run-data.mjs';
+import { BUTTS, ROSTER, STAGES, WEAPONS } from './run-data.mjs';
 
 const sum = (s, f) => Object.values(s.stats.butts).reduce((n, b) => n + (f(b) || 0), 0), all = (s, k) => sum(s, b => b[k]), kinds = (s, id) => sum(s, b => b.kinds[id]);
-const champs = s => Object.values(s.stats.butts).filter(b => b.full).length;
+const champs = s => Object.values(s.stats.butts).filter(b => b.full).length, known = s => ROSTER.filter(b => s.stats.butts[b.id]?.full).length;
 export const GOAL_GROUPS = [
   { id: 'run', name: 'One run' },
   { id: 'build', name: 'Builds' },
@@ -17,9 +17,9 @@ export const GOAL_GROUPS = [
 ];
 
 // Names for the sets that have one goal per butt, stage and weapon.
-const BUTT_NAMES = { classic: 'Plain and Proud', jelly: 'It Moves on Its Own', stone: 'Rock Bottom', balloon: 'Full of It', cactus: 'Prick', frost: 'Cold Shoulder, Lower Down', chili: 'Burns Twice', robot: 'Hard Drive', gold: 'Worth Its Weight', zombie: 'Dead Behind', peach: 'Fresh Produce', bee: 'Sting Operation', royal: 'The Real Throne', galaxy: 'Black Hole', cow: 'Moo-ving On', pumpkin: 'Crack-o-Lantern', donut: 'Hole in One', shark: 'Bites Back', skunky: 'Eau de Toilet', disco: 'Shake It', fatass: 'Heavy Lies the Butt', lucky: 'House Always Loses', twoply: 'Extra Strength', polar: 'Strangely Attractive', plunge: 'On Call', flex: 'New Personal Best', ghostly: 'Unfinished Business', corp: 'Employee of the Month', octo: 'All Hands', butter: 'Smooth Operator', tumble: 'High Noon', glitch: 'Works on My Machine', diamond: 'Unbreakable' };
+const BUTT_NAMES = { classic: 'Plain and Proud', jelly: 'It Moves on Its Own', stone: 'Rock Bottom', balloon: 'Full of It', cactus: 'Prick', frost: 'Cold Shoulder, Lower Down', chili: 'Burns Twice', robot: 'Hard Drive', gold: 'Worth Its Weight', zombie: 'Dead Behind', peach: 'Fresh Produce', bee: 'Sting Operation', royal: 'The Real Throne', galaxy: 'Black Hole', cow: 'Moo-ving On', pumpkin: 'Crack-o-Lantern', donut: 'Hole in One', shark: 'Bites Back', skunky: 'Eau de Toilet', disco: 'Shake It', fatass: 'Heavy Lies the Butt', lucky: 'House Always Loses', twoply: 'Extra Strength', polar: 'Strangely Attractive', plunge: 'On Call', flex: 'New Personal Best', ghostly: 'Unfinished Business', corp: 'Employee of the Month', octo: 'All Hands', butter: 'Smooth Operator', tumble: 'High Noon', glitch: 'Works on My Machine', diamond: 'Unbreakable', kernel: 'Butter Side Up', abduct: 'The Truth Is Out of There', unseen: 'Did Anyone See That', pit: 'Still Hungry', goldthrone: 'Best Seat in the House', holy: 'Rear View of Heaven', theseus: 'Is It Still Me', house: 'The Math Checks Out', made: 'Friend of a Friend' };
 const STAGE_NAMES = { commodus: 'The Slot Gods Were Good', lab: 'Peer Reviewed', office: 'Out of Office', locker: 'Towel Snapped', porta: 'Festival Survivor', diner: 'Compliments to the Chef', store: 'Clean Up on Aisle Two', sewer: 'It All Ends Up Here', beach: 'Sand Everywhere', pool: 'Waited Thirty Minutes', frozen: 'Frozen to the Seat', haunted: 'Boo Boo', candy: 'Taste the Rainbow', space: 'Zero G, Full Tank' };
-const WEAPON_NAMES = { lob: 'Classic Delivery', cloud: 'Silent but Deadly', pellets: 'Rabbit Season', snake: 'Handler', spray: 'Splatter Artist', corn: 'You Saw It Again', clap: 'Round of Applause', rainbow: 'Taste of Everything', boulder: 'This Will Hurt', roll: 'What Goes Around', plunger: 'Suction Cup Champion', bidet: 'European Vacation', ducks: 'All in a Row', vortex: 'Down You Go', bubble: 'Bath Time', soda: 'Shaken, Not Opened', skunk: 'Bad Company', laser: 'Pew, Literally', swarm: 'Pest Friends', brush: 'Scrub In', loaded: 'Not in the Casino Rules', wipe: 'Front to Back', poles: 'Mutual Attraction', drain: 'Hair and Worse', squeeze: 'Tight Schedule', phantom: 'Nobody Heard It', paperwork: 'In Triplicate', tentacle: 'Hands to Yourself', greasetrap: 'Slippery Business', dustdevil: 'Storm in a Toilet Bowl', packet: 'Connection Refused', prism: 'Light Reading' };
+const WEAPON_NAMES = { lob: 'Classic Delivery', cloud: 'Silent but Deadly', pellets: 'Rabbit Season', snake: 'Handler', spray: 'Splatter Artist', corn: 'You Saw It Again', clap: 'Round of Applause', rainbow: 'Taste of Everything', boulder: 'This Will Hurt', roll: 'What Goes Around', plunger: 'Suction Cup Champion', bidet: 'European Vacation', ducks: 'All in a Row', vortex: 'Down You Go', bubble: 'Bath Time', soda: 'Shaken, Not Opened', skunk: 'Bad Company', laser: 'Pew, Literally', swarm: 'Pest Friends', brush: 'Scrub In', loaded: 'Not in the Casino Rules', wipe: 'Front to Back', poles: 'Mutual Attraction', drain: 'Hair and Worse', squeeze: 'Tight Schedule', phantom: 'Nobody Heard It', paperwork: 'In Triplicate', tentacle: 'Hands to Yourself', greasetrap: 'Slippery Business', dustdevil: 'Storm in a Toilet Bowl', packet: 'Connection Refused', prism: 'Light Reading', drinks: 'Last Call' };
 
 export const GOALS = [
   // One run
@@ -74,7 +74,7 @@ export const GOALS = [
   { group: 'win', id: 'wins25', name: 'Double Ply', text: 'Win 25 runs', pay: 600, of: 25, have: s => s.wins },
   { group: 'win', id: 'wins100', name: 'Lifetime Supply', text: 'Win 100 runs', pay: 2000, of: 100, have: s => s.wins },
   { group: 'win', id: 'butts7', name: 'Plays the Field', text: 'Win with 7 different butts', pay: 400, of: 7, have: s => champs(s) },
-  { group: 'win', id: 'buttsall', name: 'Every Butt Counts', text: 'Win with every butt', pay: 2500, of: BUTTS.length, have: s => champs(s) },
+  { group: 'win', id: 'buttsall', name: 'Every Butt Counts', text: 'Win with every butt', pay: 2500, of: ROSTER.length, have: s => known(s) },
   { group: 'win', id: 'tourall', name: 'Seen Every Bathroom', text: 'Win on every stage', pay: 2500, of: STAGES.length, have: s => Object.keys(s.cleared).length },
   // Odd behavior
   { group: 'odd', id: 'roach', name: 'Roach Coach', text: 'Catch a Golden Roach', pay: 60, test: r => r.goblins >= 1 },
@@ -118,7 +118,7 @@ export const GOALS = [
   { group: 'stage', id: 'hell', name: 'Burn Notice', text: 'Win in the Bathroom of the Damned', pay: 400, test: r => r.won && r.stage.id === 'hell' },
   { group: 'stage', id: 'web', name: 'Clear Your History', text: 'Win in the World Wide Wipe', pay: 350, test: r => r.won && r.stage.id === 'web' },
   { group: 'stage', id: 'bigone', name: 'What a Relief', text: 'Win at the Craps Table', pay: 300, test: r => r.won && r.stage.id === 'craps' },
-  ...BUTTS.map(b => ({ group: 'butt', id: `butt-${b.id}`, name: BUTT_NAMES[b.id], text: `Win a run as ${b.name}`, pay: 60, icon: b.icon, test: r => r.won && r.butt.id === b.id })),
+  ...BUTTS.map(b => ({ group: 'butt', id: `butt-${b.id}`, name: BUTT_NAMES[b.id], text: `Win a run as ${b.name}`, pay: b.secret ? 150 : 60, icon: b.icon, secret: b.secret ? b.id : '', test: r => r.won && r.butt.id === b.id })),
   ...STAGES.filter(s => STAGE_NAMES[s.id]).map(s => ({ group: 'stage', id: `stage-${s.id}`, name: STAGE_NAMES[s.id], text: `Win in ${s.name}`, pay: 60, icon: s.icon, of: 1, have: v => v.cleared[s.id] === undefined ? 0 : 1 })),
   ...WEAPONS.map(w => ({ group: 'weapon', id: `weapon-${w.id}`, name: WEAPON_NAMES[w.id], text: `500 kills with ${w.name}`, pay: 40, icon: w.icon, of: 500, have: s => sum(s, b => b.by[w.id]?.k) })),
 ];
@@ -126,7 +126,10 @@ export const GOALS = [
 const ORDINARY = g => ['win', 'hell', 'stink3', 'stink5', 'web', 'bigone', 'minimal', 'gentle', 'comeback'].includes(g.id) || g.group === 'butt';
 export const reached = (g, run, save) => g.have ? g.have(save) >= g.of : !(run.mode && ORDINARY(g)) && !!g.test(run, save);
 const num = n => Math.floor(n).toLocaleString('en-US');
+/** Goals about a butt nobody has found yet are not on the list. */
+export const listed = save => GOALS.filter(g => !g.secret || save.found?.includes(g.secret) || save.goals.includes(g.id));
 export function goalsHtml(save, pic) {
+  const GOALS = listed(save);
   const done = g => save.goals.includes(g.id), part = g => g.have ? Math.min(1, g.have(save) / g.of) : 0, bar = g => done(g) || !g.have ? '' : part(g) >= 1 ? '<p class="rs-news">Ready: pays out after your next run</p>' : g.of > 1 ? `<div class="rs-share"><u style="width:${part(g) * 100}%"></u></div><small>${num(Math.min(g.of, g.have(save)))} of ${num(g.of)}${g.unit ? ' ' + g.unit : ''}</small> ` : '';
   const row = g => `<li class="${done(g) ? 'done' : ''}"><i>${pic(done(g) ? 'check' : g.icon || 'todo')}</i><div><b>${g.name}</b><p>${g.text}</p>${bar(g)}<small>${pic('coin')} ${g.pay}</small></div></li>`;
   const near = GOALS.filter(g => !done(g) && part(g) >= .1).sort((a, b) => part(b) - part(a)).slice(0, 5), n = GOALS.filter(done).length;

@@ -1,7 +1,7 @@
 // Butt Survivors screens and input. Rules live in run-sim.mjs, drawing in run-view.mjs.
 import { KEYS, loadSave, storeSave, platform, can, ask } from './platform.mjs';
 import { opts, setOpt, resetOpts, onOpts, ACTIONS, HANDS, actionOf, bind, keyFor, keyName } from './options.mjs';
-import { TYPES, typeOf, BUTTS, WEAPONS, PASSIVES, DEALS, STYLES, AI_TEXT, BOOSTS, AILMENTS, ENEMIES, BOSSES, STAGES, COMBOS, EVENTS, PERMS, GOBLIN, SUPER_LEVEL, OPEN_STAGES, UNLOCK_TIME, MAX_HEAT, SLOTS, NEEDS, earned, describe, shrugs, heatMods, lengthOf, monsterAt, slotsOf, byId } from './run-data.mjs';
+import { TYPES, typeOf, BUTTS, ROSTER, WEAPONS, PASSIVES, DEALS, STYLES, AI_TEXT, BOOSTS, AILMENTS, ENEMIES, BOSSES, STAGES, COMBOS, EVENTS, PERMS, GOBLIN, SUPER_LEVEL, OPEN_STAGES, UNLOCK_TIME, MAX_HEAT, SLOTS, NEEDS, earned, describe, shrugs, heatMods, lengthOf, monsterAt, slotsOf, byId } from './run-data.mjs';
 import { Run, xpNeeded } from './run-sim.mjs';
 import { bossSfx } from './run-sounds.mjs';
 import { award, loadTrophies, loadBounty, trophy, collection, progress } from './run-drops.mjs';
@@ -17,6 +17,7 @@ import { LOOKS, clashes, putOn, tidy } from './run-looks.mjs';
 import { fitting, changed, rolled, still } from './run-fitting.mjs';
 import { canBuy, priceOf, MAX_BUYS } from './run-commodus.mjs';
 import { places as homesOf } from './run-homes.mjs';
+import { HIDDEN, discover, loadClues, loadFound } from './run-secrets.mjs';
 import { PERKS, OVERTIME, MONSTERS, skipToMonster } from './run-monsters.mjs';
 import { GOALS, goalsHtml, reached } from './run-goals.mjs';
 import { loadStats, newStats, withRun, statsHtml } from './run-stats.mjs';
@@ -27,11 +28,14 @@ import { sfx } from './run-sounds.mjs';
 
 const KEY = KEYS[0];
 const MAX_LOOKS = 8;
-let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0, butt: 'classic', stage: 'lab', heat: 0, reached: {}, cleared: {}, goals: [], allStages: false, worn: [], looks: [], looksSeen: false, outfits: [], secrets: [], monsters: [], rush: 0, daily: { day: '', best: 0 }, trophies: {}, bounty: '', seen: {}, stats: newStats(), met: [], favs: [], opened: [], mastery: {}, endless: {}, lastWin: null };
+let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0, butt: 'classic', stage: 'lab', heat: 0, reached: {}, cleared: {}, goals: [], allStages: false, worn: [], looks: [], looksSeen: false, outfits: [], secrets: [], monsters: [], rush: 0, daily: { day: '', best: 0 }, trophies: {}, bounty: '', seen: {}, stats: newStats(), met: [], favs: [], opened: [], mastery: {}, endless: {}, lastWin: null, clues: [], found: [] };
 const listOf = v => Array.isArray(v) ? v : [];
-{ const x = loadSave(KEY); if (x) save = { ...save, ...x, perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: listOf(x.butts), outfits: listOf(x.outfits), worn: tidy(x.worn || [x.wear, x.hat]), looks: (Array.isArray(x.looks) ? x.looks : []).map(tidy).filter(l => l.length).slice(0, MAX_LOOKS), secrets: listOf(x.secrets), monsters: listOf(x.monsters), daily: { ...save.daily, ...x.daily }, trophies: loadTrophies(x.trophies), bounty: loadBounty(x.bounty), seen: loadSeen(x.seen), stats: loadStats(x.stats), met: listOf(x.met).filter(id => typeof id === 'string'), favs: loadPlaces(x.favs), opened: loadPlaces(x.opened), mastery: loadMastery(x.mastery), endless: loadTimes(x.endless), lastWin: loadLast(x.lastWin) }; delete save.hat; delete save.wear; }
+{ const x = loadSave(KEY); if (x) save = { ...save, ...x, perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: listOf(x.butts), outfits: listOf(x.outfits), worn: tidy(x.worn || [x.wear, x.hat]), looks: (Array.isArray(x.looks) ? x.looks : []).map(tidy).filter(l => l.length).slice(0, MAX_LOOKS), secrets: listOf(x.secrets), monsters: listOf(x.monsters), daily: { ...save.daily, ...x.daily }, trophies: loadTrophies(x.trophies), bounty: loadBounty(x.bounty), seen: loadSeen(x.seen), stats: loadStats(x.stats), met: listOf(x.met).filter(id => typeof id === 'string'), favs: loadPlaces(x.favs), opened: loadPlaces(x.opened), mastery: loadMastery(x.mastery), endless: loadTimes(x.endless), lastWin: loadLast(x.lastWin), clues: loadClues(x.clues), found: loadFound(x.found) }; delete save.hat; delete save.wear; }
 const persist = () => storeSave(KEY, save);
-const owned = b => b.need ? save.allStages || earned(b, save) : !b.cost || save.butts.includes(b.id);
+discover(save);
+const owned = b => b.secret ? save.allStages || save.found.includes(b.id) : b.need ? save.allStages || earned(b, save) : !b.cost || save.butts.includes(b.id);
+/** Hidden butts are not mentioned anywhere until they are found. */
+const visible = b => !b.secret || owned(b);
 const before = i => STAGES[i].after || STAGES[i - 1].id;
 const stageOpen = i => save.allStages || i < OPEN_STAGES || (save.reached[before(i)] || 0) >= UNLOCK_TIME;
 if (!stageOpen(Math.max(0, STAGES.findIndex(s => s.id === save.stage)))) save.stage = 'lab';
@@ -71,7 +75,7 @@ const everyBoss = [...BOSSES, ...SECRETS, ...MONSTERS];
 // The date picks the butt, the stage, the twist and every random number, so it is the same for everybody.
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-function daily(day = today()) { let n = 7; for (const c of day) n = Math.imul(n, 31) + c.charCodeAt(0) | 0; const r = seeded(n), of = list => list[Math.floor(r() * list.length)]; return { day, seed: n, butt: of(BUTTS), stage: of(STAGES.filter(s => !s.slots)), twist: of(TWISTS) }; }
+function daily(day = today()) { let n = 7; for (const c of day) n = Math.imul(n, 31) + c.charCodeAt(0) | 0; const r = seeded(n), of = list => list[Math.floor(r() * list.length)]; return { day, seed: n, butt: of(ROSTER), stage: of(STAGES.filter(s => !s.slots)), twist: of(TWISTS) }; }
 const score = r => Math.floor(r.t) * 5 + r.kills + r.bossKills * 300;
 
 // ---- What an option says on its card --------------------------------------
@@ -148,7 +152,7 @@ function turnTab(d) { if (screen !== 'lobby') return; const all = [...root.query
 
 const unlocker = b => b.need ? `<button class="go" disabled>${pic('lock')} ${NEEDS[b.need].text}: ${NEEDS[b.need].have(save)} / ${NEEDS[b.need].of}</button>` : `<button class="go" data-act="unlock" ${save.coins < b.cost ? 'disabled' : ''}>Unlock ${b.name} · ${pic('coin')} ${b.cost}</button>`;
 /** The stage screen, and what it needs from here. */
-const places = stageScreen({ $: s => $(s), root: () => root, save: () => save, persist, pic, clock, chips, stageOpen, before, unlockTime: UNLOCK_TIME, daily, owned, rushLength: RUSH_LENGTH, unlock: unlocker, calm: () => view.calm, zoom: () => opts.text / 100, fx: (n, f = .7) => fx(n, f, 0), voice: d => voice(d, 'crack', .5), redraw: () => again(() => {}),
+const places = stageScreen({ $: s => $(s), root: () => root, save: () => save, persist, pic, clock, chips, stageOpen, before, unlockTime: UNLOCK_TIME, daily, owned, visible, rushLength: RUSH_LENGTH, unlock: unlocker, calm: () => view.calm, zoom: () => opts.text / 100, fx: (n, f = .7) => fx(n, f, 0), voice: d => voice(d, 'crack', .5), redraw: () => again(() => {}),
   heat: () => `<div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>` });
 /** Where a butt feels at home, and where it had better be careful. */
 const homes = b => { const p = homesOf(b), line = (o, icon, kind) => `<li class="${kind}">${pic(icon)}<span><small>${kind === 'home' ? 'Home Turf' : 'Vulnerable'}</small><b>${o.stage.name}</b> ${o.why}</span></li>`; return `<ul class="rs-homes">${p.home.map(o => line(o, 'door', 'home')).join('')}${p.weak.map(o => line(o, 'hazard', 'weak')).join('')}</ul>`; };
@@ -161,7 +165,7 @@ function lobby() {
   const tabs = [['butts', 'Butts'], ['looks', 'Outfits'], ['stages', 'Stages'], ['shop', 'Upgrades'], ['goals', 'Goals'], ['stats', 'Stats'], ['crap', 'Crapendium'], ['book', 'Guide']].map(([id, n]) => `<button data-tab="${id}" aria-pressed="${tab === id}">${n}</button>`).join('');
   let body = '';
   if (tab === 'butts') body = `<div class="rs-hero"><canvas id="rsHero" width="320" height="320"></canvas><div><h3>${b.name}</h3>${b.line ? `<p class="rs-motto">${b.line}</p>` : ''}<div class="rs-chips">${chips(describe(b.mods))}</div><p class="rs-start"><b>${STYLES[b.move].name}.</b> ${STYLES[b.move].text}</p>${shrugs(b).length ? `<p class="rs-start">${pic('shield')} Shrugs off <b>${shrugs(b).join(', ')}</b></p>` : ''}<p class="rs-start">${pic(w.icon)} Starts with <b>${w.name}</b></p><p class="rs-start">${pic(b.sup.icon)} <b>${b.sup.name}</b>, super from level ${SUPER_LEVEL}. ${b.sup.text}</p></div>${homes(b)}</div>
-    <div class="rs-butts">${BUTTS.map(x => `<button data-butt="${x.id}" aria-pressed="${x === b}" class="${owned(x) ? '' : 'locked'}"><canvas width="160" height="160"></canvas><span>${x.name}</span>${owned(x) ? '' : `<small>${x.need ? pic('lock') : `${pic('coin')} ${x.cost}`}</small>`}</button>`).join('')}</div>`;
+    <div class="rs-butts">${BUTTS.filter(visible).map(x => `<button data-butt="${x.id}" aria-pressed="${x === b}" class="${owned(x) ? '' : 'locked'}"><canvas width="160" height="160"></canvas><span>${x.name}</span>${owned(x) ? '' : `<small>${x.need ? pic('lock') : `${pic('coin')} ${x.cost}`}</small>`}</button>`).join('')}</div>`;
   if (tab === 'stages') body = places.html();
   if (tab === 'looks') { const cell = o => { const on = save.worn.includes(o.id), has = save.outfits.includes(o.id), boss = o.boss && byId(everyBoss, o.boss), known = has || (!SECRETS.includes(boss) || save.secrets.includes(o.boss)) && (!boss?.monster || save.monsters.includes(o.boss)); return `<button data-fit="${o.id}" aria-pressed="${on}" class="${has || (o.cost && save.coins >= o.cost) ? '' : 'locked'}" ${has || (o.cost && save.coins >= o.cost) ? '' : 'disabled'}><canvas width="160" height="160"></canvas>${on ? '<svg class="rs-tick" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.5l3.5 3.5L17 8.5"/></svg>' : ''}<span>${known ? itemName(o) : 'Unknown'}</span>${has ? '' : `<small>${o.cost ? `${pic('coin')} ${o.cost}` : known ? `Beat ${boss.name}` : boss.monster ? `30:00, ${byId(STAGES, boss.stage).name}` : 'Beat a secret boss'}</small>`}</button>`; };
     // Only what is yours, or for sale. What bosses still have is listed in the Crapendium.
@@ -176,7 +180,7 @@ function lobby() {
   if (tab === 'stats') body = statsHtml(save, statsUi, pic);
   if (tab === 'book') body = book();
   show('lobby', `<div class="rs-top"><h2>Butt Survivors</h2><span class="rs-coins">${pic('coin')} ${save.coins}</span><button data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></button><button data-act="exit">Simulator</button></div><div class="rs-tabs">${tabs}</div>${tab === 'stages' ? body : `<div class="rs-scroll">${body}</div><div class="rs-foot">${has ? `<button class="go" data-act="start">${places.label() || `Start in ${byId(STAGES, save.stage).name}`}</button>` : unlocker(b)}<small>${runRecord()}</small></div>`}`, true); $('#rsPanel').classList.toggle('stages', tab === 'stages'); $('.rs-tabs [aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' }); if (tab === 'stages') places.after();
-  if (tab === 'butts') { hero = b; $('#rsHero').classList.toggle('locked', !has); root.querySelectorAll('[data-butt]').forEach((el, i) => portrait(el.querySelector('canvas'), BUTTS[i], !owned(BUTTS[i]))); }
+  if (tab === 'butts') { hero = b; $('#rsHero').classList.toggle('locked', !has); root.querySelectorAll('[data-butt]').forEach(el => { const x = byId(BUTTS, el.dataset.butt); portrait(el.querySelector('canvas'), x, !owned(x)); }); }
   if (tab === 'looks') { hero = b; $('#rsBody').querySelector('.rs-foot').classList.add('wide'); root.querySelectorAll('[data-off]').forEach(el => outfitIcon(el.querySelector('canvas'), el.dataset.off)); root.querySelectorAll('[data-look]').forEach(el => outfitPortrait(el.querySelector('canvas'), b, save.looks[el.dataset.look])); }
   if (tab === 'looks') root.querySelectorAll('[data-fit]').forEach(el => { const o = byId(OUTFITS, el.dataset.fit), hidden = o.boss && !save.outfits.includes(o.id) && byId([...SECRETS, ...MONSTERS], o.boss) && ![...save.secrets, ...save.monsters].includes(o.boss); outfitPortrait(el.querySelector('canvas'), b, hidden ? null : el.disabled ? o.id : putOn(save.worn, o.id).worn); });
   if (tab === 'crap') { root.querySelectorAll('[data-face]').forEach(el => { const d = byId(everyBoss, el.dataset.face); foePortrait(el, d, !knows(save, d)); }); root.querySelectorAll('[data-drop]').forEach(el => outfitPortrait(el.querySelector('canvas'), b, el.dataset.drop)); if ($('#crArt')?.dataset.dark) foePortrait($('#crArt'), byId(everyBoss, crap), true); }
@@ -214,7 +218,7 @@ function book() {
     + part('Items', PASSIVES.map(p => row(p.icon, p.name, wrap(p)))) + part('Dubious deals', DEALS.map(p => row(p.icon, p.name, wrap(p))))
     + part('Combos', COMBOS.map(p => row(p.icon, p.name, `<p>${p.needs.map(id => pic(byId(WEAPONS, id).icon) + ' ' + byId(WEAPONS, id).name).join(' + ')}</p>` + wrap(p))))
     + part('Bathroom events', EVENTS.map(p => row(p.icon, p.name, wrap(p)))) + part('Timed buffs', BOOSTS.map(p => row(p.icon, p.name, wrap(p)))) + part('Timed debuffs', AILMENTS.map(p => row(p.icon, p.name, wrap(p))))
-    + part('Super abilities', BUTTS.map(b => row(b.sup.icon, b.sup.name, `<p>${pic(b.icon)} ${b.name}</p><p>${b.sup.text}</p>`)))
+    + part('Super abilities', BUTTS.filter(b => !b.secret || owned(b)).map(b => row(b.sup.icon, b.sup.name, `<p>${pic(b.icon)} ${b.name}</p><p>${b.sup.text}</p>`)))
     + part('Stage objects', STAGES.map(x => `<li><canvas data-obj="${PROPS[x.id].id}" width="120" height="120"></canvas><div><b>${PROPS[x.id].name}</b><p>${pic(x.icon)} ${x.name}</p><p>${PROPS[x.id].text}</p></div></li>`))
     + part('Side jobs', JOBS.map(j => row(j.icon, j.name, `<p>${j.time} seconds. Pays coins, experience, a snack and a buff. Every third job adds a present.</p>`)))
     + part('Enemies', [...ENEMIES, GOBLIN].map(foe)) + '<button data-tab="crap" class="rs-more">' + pic('skull') + ' Every boss has a page in the Crapendium</button>'
@@ -262,13 +266,13 @@ function bank() {
   if (!run.mode) save.reached[id] = Math.max(save.reached[id] || 0, Math.floor(run.t)); if (run.marathon) save.endless[id] = Math.max(save.endless[id] || 0, Math.floor(run.t)); master(save, run, Date.now());
   save.stats = withRun(statsWas, run);
   for (const g of GOALS) if (!save.goals.includes(g.id) && reached(g, run, save)) { save.goals.push(g.id); save.coins += g.pay; fresh.push(g); }
-  persist(); return n;
+  met.push(...discover(save, run)); persist(); return n;
 }
 /** Everything the run earned, in one box: coins, outfits, stages and goals. */
 function rewards(n, opened) {
-  const goals = [...fresh].sort((a, b) => b.pay - a.pay), extra = goals.reduce((a, g) => a + g.pay, 0), few = goals.length > 4 ? goals.slice(0, 3) : goals, rest = goals.slice(few.length); if (!(n + extra) && !loot.length && !opened.length) return '';
+  const goals = [...fresh].sort((a, b) => b.pay - a.pay), extra = goals.reduce((a, g) => a + g.pay, 0), few = goals.length > 4 ? goals.slice(0, 3) : goals, rest = goals.slice(few.length); if (!(n + extra) && !loot.length && !opened.length && !met.length) return '';
   const line = (icon, name, more = '') => `<li>${pic(icon)}<span>${name}</span>${more ? `<b>${more}</b>` : ''}</li>`;
-  return `<section class="rs-earned"><div class="rs-sum">${loot.length ? '<canvas id="rsLoot" width="200" height="200"></canvas>' : ''}<div><b class="rs-total">${pic('coin')} +${num(n + extra)}</b>${extra ? `<small>${num(n)} from the run, ${num(extra)} from ${goals.length === 1 ? 'a goal' : 'goals'}</small>` : ''}${loot.length ? `<p>New ${loot.length > 1 ? 'outfits' : 'outfit'}: <b>${loot.slice(0, 4).map(itemName).join(', ')}${loot.length > 4 ? ` and ${loot.length - 4} more` : ''}</b></p>` : ''}</div></div>${opened.length || goals.length ? `<ul>${opened.map(x => line(x.icon, `New stage: ${x.name}`)).join('')}${few.map(g => line('flag', g.name, `+${num(g.pay)}`)).join('')}${rest.length ? line('flag', `${rest.length} more goals`, `+${num(rest.reduce((a, g) => a + g.pay, 0))}`) : ''}</ul>` : ''}</section>`;
+  return `<section class="rs-earned"><div class="rs-sum">${loot.length ? '<canvas id="rsLoot" width="200" height="200"></canvas>' : ''}<div><b class="rs-total">${pic('coin')} +${num(n + extra)}</b>${extra ? `<small>${num(n)} from the run, ${num(extra)} from ${goals.length === 1 ? 'a goal' : 'goals'}</small>` : ''}${loot.length ? `<p>New ${loot.length > 1 ? 'outfits' : 'outfit'}: <b>${loot.slice(0, 4).map(itemName).join(', ')}${loot.length > 4 ? ` and ${loot.length - 4} more` : ''}</b></p>` : ''}</div></div>${opened.length || goals.length || met.length ? `<ul>${met.map(b => line(b.icon, `Secret butt found: ${b.name}`)).join('')}${opened.map(x => line(x.icon, `New stage: ${x.name}`)).join('')}${few.map(g => line('flag', g.name, `+${num(g.pay)}`)).join('')}${rest.length ? line('flag', `${rest.length} more goals`, `+${num(rest.reduce((a, g) => a + g.pay, 0))}`) : ''}</ul>` : ''}</section>`;
 }
 function finish() { if (run.over && !run.test && run.killer && collection(run.killer.id).length) { trophy(save, run.killer.id).deaths++; }
   const beat = run.won && !run.over, foe = run.over && run.killer?.quote && run.enemies.find(e => e.boss && !e.dead && e.def.id === run.killer.id); music.jingle(beat ? 'win' : 'over'); // winning at 15:00 and dying later is still dying
@@ -284,7 +288,7 @@ function start(kind = '') {
   mode = kind; const marathon = kind === 'endless', test = kind === 'test'; if (marathon || test) kind = ''; const perms = { ...save.perms, trophies: save.secrets.length };
   if (kind === 'daily') { const d = daily(); run = new Run({ small: Math.min(root.clientWidth, root.clientHeight) < 560, butt: d.butt.id, stage: d.stage.id, twist: d.twist, rng: seeded(d.seed), mode: kind }); run.day = d.day; }
   else run = new Run({ butt: save.butt, stage: save.stage, heat: save.heat, perms, mode: kind, wild: !kind && save.cleared[save.stage] !== undefined, small: Math.min(root.clientWidth, root.clientHeight) < 560 });
-  root.classList.toggle('slots', run.stage.rule === 'slots'); run.marathon = marathon; run.test = test; run.soft = test && places.ui.soft; view.fit = wearing(); view.open = 0; loot = []; superQueued = false; hordeUntil = 0; banked = false; statsWas = save.stats; bestWas = kind === 'rush' ? save.rush : kind === 'daily' ? save.daily.day === run.day ? save.daily.best : 0   : marathon ? save.endless[run.stage.id] || 0 : save.reached[run.stage.id] || 0; paid = counted = 0; fresh = []; run.viewR = view.size(); run.ease = run.soft ? 0 : opts.hurt / 100; view.reset(); hide(); $('#rsHud').hidden = false; intros = []; pauseNext = false; $('#rsBurst').hidden = true; bannerLock = 0; $('#rsIntro').hidden = true; banner(kind === 'daily' ? `${pic(run.stage.icon)} Daily run: ${run.twist.name}. ${describe(run.twist.mods).map(m => m.text).join(', ')}` : kind === 'rush' ? `${pic('skull')} Boss rush` : test ? `${pic('todo')} Test run: nothing is saved` : `${pic(run.stage.icon)} ${run.stage.name}${marathon ? ', endless' : ''}${run.home ? `<br>${pic('door')} Home Turf. ${run.home.why}` : run.weak ? `<br>${pic('hazard')} Careful. ${run.weak.why}` : ''}`, kind || run.home || run.weak ? 4200 : 2200); drawHud();
+  root.classList.toggle('slots', run.stage.rule === 'slots'); run.marathon = marathon; run.test = test; run.soft = test && places.ui.soft; view.fit = wearing(); view.open = 0; loot = []; superQueued = false; hordeUntil = 0; banked = false; statsWas = save.stats; bestWas = kind === 'rush' ? save.rush : kind === 'daily' ? save.daily.day === run.day ? save.daily.best : 0   : marathon ? save.endless[run.stage.id] || 0 : save.reached[run.stage.id] || 0; paid = counted = 0; fresh = []; met = []; run.viewR = view.size(); run.ease = run.soft ? 0 : opts.hurt / 100; view.reset(); hide(); $('#rsHud').hidden = false; intros = []; pauseNext = false; $('#rsBurst').hidden = true; bannerLock = 0; $('#rsIntro').hidden = true; banner(kind === 'daily' ? `${pic(run.stage.icon)} Daily run: ${run.twist.name}. ${describe(run.twist.mods).map(m => m.text).join(', ')}` : kind === 'rush' ? `${pic('skull')} Boss rush` : test ? `${pic('todo')} Test run: nothing is saved` : `${pic(run.stage.icon)} ${run.stage.name}${marathon ? ', endless' : ''}${run.home ? `<br>${pic('door')} Home Turf. ${run.home.why}` : run.weak ? `<br>${pic('hazard')} Careful. ${run.weak.why}` : ''}`, kind || run.home || run.weak ? 4200 : 2200); drawHud();
 }
 function banner(text, ms = 2200, kind = '') { if (run?.meal) return; const b = $('#rsBanner'); if (performance.now() < bannerLock && !kind) return; bannerLock = kind ? performance.now() + ms : 0; b.className = kind; b.innerHTML = text; b.hidden = false; bannerUntil = performance.now() + ms; }
 
@@ -400,11 +404,16 @@ function spoils(e) {
   const p = progress(save, e.def.id), line = [got.items.length ? `${pic('gift')} ${got.items.map(itemName).join(' and ')} (${p.have} of ${p.of})` : '', got.whole ? `Collection complete! ${itemName(got.whole)}` : '', got.dare ? `Secret challenge done: ${dare.name}` : '', got.coins ? `${pic('coin')} +${got.coins}` : ''].filter(Boolean).join('. '); loot.push(...got.items, ...(got.whole ? [got.whole] : [])); if (line) spoil = { line, at: performance.now() + (e.monster ? 4200 : 2900), rich: got.items.length > 0 };
 }
 let spoil = null;
+/** Hidden butts that this run has brought to light. */
+function reveal(list) { for (const b of list) { met.push(b); fx('secretdown', 1, 0); music.jingle('win'); banner(`${pic(b.icon)} Secret butt found: ${b.name}!`, 4600, 'super'); } if (list.length) persist(); }
+let met = [];
 function events() {
+  if (run.events.some(e => ['evolve', 'take', 'bossdown', 'vinny'].includes(e.e)) || run.pending?.results) { const n = save.clues.length; reveal(discover(save, run, run.events)); if (save.clues.length > n) persist(); }
   for (const e of run.events) {
     view.event(e, run);
     if (e.e === 'kill') play('wet', .22, 130); if (e.e === 'ouch') { if (e.by === 'lava') fx('sizzle', .9, 0); else play('slap', .8); buzz(90); } if (e.e === 'floor' && !e.free && e.kind !== 'lava') fx(['mud', 'syrup'].includes(e.kind) ? 'squelch' : 'slide', .6, 0); if (e.e === 'level') play('win', .5, 400); if (e.e === 'dash') play('wet', .8); if (e.e === 'clap') play('slap', .5, 300);
     if (e.e === 'take' && e.kind === 'gem') play('boing', .12, 110); if (e.e === 'take' && e.kind === 'lostduck') fx('quack', 1, 0); else if (e.e === 'take' && e.kind !== 'gem') play('boing', .6);
+    if (e.e === 'clink') fx('clink', .8);
     if (e.e === 'super') { fx(e.id, 1, 0); banner(`${pic(e.def.icon)} ${e.def.name}!`, 1500, 'super'); }
     if (e.e === 'superopen') { fx('open'); banner(`${pic(e.def.icon)} Super unlocked: ${e.def.name}. ${matchMedia('(pointer:coarse)').matches ? 'Tap the big button' : padUsed ? 'Press B or X' : `Press ${keyName(keyFor('super'))}`}`, 4500, 'super'); } if (e.e === 'superready') fx('ready', .8);
     if (e.e === 'rule') { fx(e.id, 1, 0); if (run.table && e.id === 'cash') fx('cheer', 1, 0); if (run.table && e.id === 'sevenout') { fx('groan', 1, 0); fx('seven', .8, 0); buzz(300, .8); } } if (e.e === 'prop') fx(e.id, 1, 0); if (['shatter', 'unclog'].includes(e.e)) fx(e.e, .8, 200); if (e.e === 'land' && e.big) fx('stomp'); if (e.e === 'banner' && /horde/.test(e.text)) hordeUntil = run.t + 16;

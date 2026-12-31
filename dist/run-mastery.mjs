@@ -1,6 +1,6 @@
 // What there is to know and to win on each stage: its tagline, its hazards in a few words, how hard it is, who feels at
 // home there, the medals and the mastery objectives. Rules only; run-stages.mjs puts it on screen.
-import { STAGES, BUTTS, slotsOf, monsterAt, byId } from './run-data.mjs';
+import { STAGES, BUTTS, ROSTER, slotsOf, monsterAt, byId } from './run-data.mjs';
 import { turf } from './run-homes.mjs';
 import { SECRETS } from './run-lore.mjs';
 import { MONSTERS } from './run-monsters.mjs';
@@ -42,11 +42,11 @@ export const victories = (save, x) => Math.max(Object.values(save.stats?.butts |
 export const wardrobe = x => x.bosses.flatMap(id => collection(id));
 /** What the Porcelain Crown asks for: [{ id, text, have, of, done }]. */
 export function objectives(save, x) {
-  const r = recordOf(save, x), won = winners(save, x), home = turf(x).map(h => h.butt.id), items = wardrobe(x), have = items.filter(o => save.outfits.includes(o.id)).length, one = (id, text, ok) => ({ id, text, have: ok ? 1 : 0, of: 1, done: !!ok });
+  const r = recordOf(save, x), won = winners(save, x), known = ROSTER.filter(b => won.includes(b.id)).length, home = turf(x).map(h => h.butt.id), items = wardrobe(x), have = items.filter(o => save.outfits.includes(o.id)).length, one = (id, text, ok) => ({ id, text, have: ok ? 1 : 0, of: 1, done: !!ok });
   return [
     one('fast', 'Win without picking up or eating anything that heals', r.fast), one('clean', 'Win without the final boss hurting you', r.clean), one('secret', 'Defeat the secret boss', save.secrets.includes(secretOf(x)?.id)),
     ...(home.length ? [one('home', 'Win with a Home Turf butt', home.some(id => won.includes(id)))] : []),
-    { id: 'wardrobe', text: 'Collect everything the bosses drop', have, of: items.length, done: have >= items.length }, { id: 'all', text: 'Win with every butt', have: won.length, of: BUTTS.length, done: won.length >= BUTTS.length },
+    { id: 'wardrobe', text: 'Collect everything the bosses drop', have, of: items.length, done: have >= items.length }, { id: 'all', text: 'Win with every butt', have: known, of: ROSTER.length, done: known >= ROSTER.length },
   ];
 }
 /** The five medals of a stage: [{ id, name, need, done }]. */
