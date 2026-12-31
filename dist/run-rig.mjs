@@ -1,5 +1,5 @@
 // Bosses in motion. Every boss has a body of its own, made of separate moving parts, and its own way to go:
-// run-bodies0.mjs to run-bodies6.mjs. This file works out what each body is doing from the fight (the pose P described in
+// run-bodies0.mjs to run-bodies7.mjs. This file works out what each body is doing from the fight (the pose P described in
 // run-body.mjs), paints the damage it has taken, and adds the shadow, the shields and the dust. No boss is animated here.
 import { bodyKit, clamp, ease, rnd, REST } from './run-body.mjs';
 import { mirror } from './run-cast2.mjs';
@@ -12,13 +12,14 @@ import { bodies3 } from './run-bodies3.mjs';
 import { bodies4 } from './run-bodies4.mjs';
 import { bodies5 } from './run-bodies5.mjs';
 import { bodies6 } from './run-bodies6.mjs';
+import { bodies7 } from './run-bodies7.mjs';
 const TAU = Math.PI * 2, { sin, cos, abs, max, min, floor, PI, hypot } = Math;
 /** What an old-fashioned move looks like while it winds up. The newer ones say so themselves (run-fight.mjs). */
 export const CUES = { charge: 'rush', ring: 'slam', aimed: 'throw', spiral: 'spin', summon: 'call', wall: 'sweep', mines: 'throw', blink: 'spin', pull: 'inhale', stomp: 'jump', rain: 'call', cross: 'point', sweep: 'sweep', sprinkler: 'spin', blow: 'blow', spills: 'throw', cage: 'point', chase: 'point', diapers: 'throw', tantrum: 'slam', cooler: 'throw', mop: 'sweep', beam: 'blow', flood: 'call', quake: 'slam', stream: 'blow', slams: 'jump', rampage: 'rush', vacuum: 'inhale', debris: 'throw', family: 'call' };
 
 export const rigs = kit => {
   const { INK, oval, circle, box, stroke, star } = kit, K = bodyKit(kit), { glow, at, sh } = K;
-  const BODIES = Object.assign({}, ...[bodies0, bodies1, bodies2, bodies3, bodies4, bodies5, bodies6].map(make => make(K)));
+  const BODIES = Object.assign({}, ...[bodies0, bodies1, bodies2, bodies3, bodies4, bodies5, bodies6, bodies7].map(make => make(K)));
   const RIGS = Object.fromEntries(Object.entries(BODIES).map(([id, b]) => [id, b.draw]));
   /** Portraits and small copies show the same body, standing still. */
   const still = Object.fromEntries(Object.entries(BODIES).map(([id, b]) => [id, (c, f, turn = 0, flip = false) => { const z = .74 * (b.fit || 1), was = mood.style; mood.style = was || fileOf(id).face || ''; mood.rage = 0; c.save(); c.scale(z, z); c.translate(0, 4 + (b.low || 0)); mirror(flip); b.draw(c, f, { ...REST, gait: turn * PI / 4, t: REST.t + turn * .2 }); mirror(false); c.restore(); mood.style = was; }]));

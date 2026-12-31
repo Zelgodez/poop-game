@@ -11,7 +11,7 @@ const NEVER = ['dealAt', 'eventAt', 'goblinAt', 'hordeAt', 'eliteAt', 'jobAt', '
 export class Demo {
   constructor(canvas, def, phase, o = {}) { Object.assign(this, { canvas, def, phase, butt: o.butt || 'classic', memo: {}, clock: 0 }); this.view = new RunView(canvas); this.calm = !!o.calm; this.view.calm = this.calm; this.view.shakeOn = false; this.view.flashOn = !!o.flashes; this.start(); }
   start() {
-    const def = this.def, r = this.run = new Run({ stage: homeOf(def), butt: this.butt }); for (const k of NEVER) r[k] = 1e9; Object.assign(r, { met: 99, weapons: [], bossIndex: 9, secretDone: true, table: null, blackout: false }); r.s.dodge = 0; r.stage = { ...r.stage, dark: false }; this.view.reset(); this.view.fallen = [];
+    const def = this.def, r = this.run = new Run({ stage: homeOf(def), butt: this.butt }); for (const k of NEVER) r[k] = 1e9; Object.assign(r, { met: 99, weapons: [], bossIndex: 9, secretDone: true, table: null, blackout: false }); r.stage = { ...r.stage, rule: r.stage.rule === 'slots' ? '' : r.stage.rule }; r.s.dodge = 0; r.stage = { ...r.stage, dark: false }; this.view.reset(); this.view.fallen = [];
     const slot = def.monster ? SLOT : BOSS_SLOTS[2], e = this.boss = r.spawn(def, r.p.x + 230, r.p.y - 40, { boss: slot }); e.monster = !!def.monster; if (def.monster) r.monster = e; Object.assign(e, { phase: this.phase, late: SECRETS.includes(def) ? 4 : e.late ?? 3, clock: 99, chatAt: 1e9, changed: -9, r: def.monster ? Math.min(e.r, 92) : e.r }); this.until = 0; this.wait = .5;
   }
   /** One frame. Starts over a moment after the attack ends. */

@@ -1,10 +1,11 @@
 // Butt Survivors rules. No DOM and no drawing: run-view.mjs reads this state, run.mjs
 // feeds it input, and tests/run.test.mjs plays whole runs headlessly.
-import { STYLES, BASE, BUTTS, WEAPONS, PASSIVES, DEALS, BOOSTS, AILMENTS, ENEMIES, BOSSES, BOSS_SLOTS, LATE_SLOT, GOBLIN, STAGES, FOE_TIMES, GROUND, FLYERS, FIREPROOF, PERMS, COMBOS, EVENTS, SLOTS, PATCH_CELL, patchIn, RUN_LENGTH, heatMods, byId } from './run-data.mjs';
+import { STYLES, BASE, BUTTS, WEAPONS, PASSIVES, DEALS, BOOSTS, AILMENTS, ENEMIES, BOSSES, BOSS_SLOTS, LATE_SLOT, GOBLIN, STAGES, FOE_TIMES, GROUND, FLYERS, FIREPROOF, PERMS, COMBOS, EVENTS, SLOTS, PATCH_CELL, patchIn, RUN_LENGTH, heatMods, slotsOf, lengthOf, byId } from './run-data.mjs';
 import { newTally, stepPowers, useSuper, secretReward, rivals, setupRush, stepRush, RUSH_LENGTH } from './run-powers.mjs';
 import { RIVALS } from './run-lore.mjs';
 import { PERKS, FANCY, ownBoss, perkOptions, openOvertime, stepOvertime, stepMeal, monsterAct, monsterDown, soak } from './run-monsters.mjs';
 import { stepRules, leaves, redeem } from './run-rules.mjs';
+import { bedside, stamped } from './run-commodus.mjs';
 import { dressBoss, lateness, arrive, brace, stepBoss, swallow, fallen, decoys, copies } from './run-boss.mjs';
 import { turn, hangOn, snapOff, lay, scar } from './run-fight.mjs';
 // What each floor patch does to your speed and grip, and which ones slow enemies down.
@@ -34,7 +35,7 @@ export class Run {
     this.enemies = []; this.shots = []; this.foeShots = []; this.zones = []; this.mines = []; this.drops = []; this.blasts = []; this.bolts = []; this.waves = []; this.scars = [];
     this.events = []; this.queue = []; this.pending = null; this.grid = new Map(); this.nextId = 1; this.viewR = 560; this.dealt = {};
     this.combos = []; this.bossKills = 0; this.goblins = 0; this.cleanTime = 0; this.wind = null; this.eruptClock = 25; this.windClock = 14; this.eventAt = 130; this.goblinAt = 95 + rng() * 60;
-    this.foes = this.stage.foes.map((id, i) => ({ def: byId(ENEMIES, id), from: FOE_TIMES[i] }));
+    this.foes = this.stage.foes.map((id, i) => ({ def: byId(ENEMIES, id), from: (this.stage.times || FOE_TIMES)[i] })); this.sched = mode === 'rush' ? BOSS_SLOTS : slotsOf(this.stage); this.length = this.sched === BOSS_SLOTS ? RUN_LENGTH : lengthOf(this.stage); this.ward = 0;
     this.spawnClock = 0; this.eliteAt = 60; this.dealAt = 75; this.hordeAt = 100; this.bossIndex = 0; this.leechCount = 0; this.spin = 0;
     this.rerolls = 2 + (perms.reroll || 0); this.banishes = 2; this.revivesUsed = 0; this.damageTaken = 0;
     this.recalc(); this.p.hp = this.s.hp; this.addWeapon(this.butt.weapon); if (mode === 'rush') setupRush(this);
@@ -143,7 +144,7 @@ export class Run {
     }
     this.coins += Math.round(5 * this.s.gold); return results;
   }
-  continueEndless() { this.endless = true; this.rush = null; if (this.mode === 'rush') { this.bossIndex = BOSS_SLOTS.length; this.eliteAt = this.hordeAt = this.eventAt = this.goblinAt = this.t + 30; } this.pending = null; if (!this.ot) openOvertime(this); }
+  continueEndless() { this.endless = true; this.rush = null; if (this.mode === 'rush') { this.bossIndex = this.sched.length; this.eliteAt = this.hordeAt = this.eventAt = this.goblinAt = this.t + 30; } this.pending = null; if (!this.ot) openOvertime(this); }
 
   // ---- Combat ------------------------------------------------------------
   near(x, y, r, fn) {
@@ -159,6 +160,7 @@ export class Run {
   hurt(e, dmg, { x = this.p.x, y = this.p.y, k = 0, w = null, st = null, plain = false, src = w?.id || this.src || 'foe' } = {}) {
     if (e.dead || e.ghosted || e.scene || e.shield > this.t) return;
     if (e.boss && st?.bossK) dmg *= st.bossK; const s = this.s, crit = !plain && this.rng() < s.crit; if (crit) dmg *= s.critDmg;
+    if (e.boss && src === 'slots') { if (!(e.slotEnd > this.t)) { e.slotEnd = this.t + 1; e.slotted = 0; } dmg = Math.min(dmg, Math.max(0, e.max * .02 - e.slotted)); e.slotted += dmg; }
     if (e.monster) dmg = soak(this, e, dmg); else if (e.phase) dmg = brace(this, e, dmg);
     const tl = this.tally, mark = tl.by[src] ||= { k: 0, d: 0 }, real = Math.min(dmg, Math.max(0, e.hp)); mark.d += real; tl.dealt += real; if (crit) tl.crits++; if (dmg > tl.big) tl.big = dmg;
     e.hp -= dmg; e.flash = .09;
@@ -194,7 +196,7 @@ export class Run {
     if (e.secret) { const how = fallen(this, e); this.events.push({ e: 'corpse', def: e.def, how }); this.bossKills++; for (let i = 0; i < 20; i++) drop('coin', { value: 4 }); drop('gem', { value: e.slot.xp }); secretReward(this, e); return; }
     if (this.rush && e.boss) { this.rush.done++; this.rush.next = this.t + 6; }
     if (e.boss) {
-      if (!this.beaten.some(b => b.def === e.def)) this.beaten.push({ def: e.def }); for (const b of this.beaten) b.slot = e.slot; this.rematchAt = this.t + 45;
+      if (!this.beaten.some(b => b.def === e.def)) this.beaten.push({ def: e.def }); for (const b of this.beaten) b.slot = e.slot; this.rematchAt = this.t + 45; this.breather = this.t + 14;
       this.bossKills++; for (let i = 0; i < 14; i++) drop('coin', { value: 4 }); drop('gem', { value: e.slot.xp }); if (!e.foe) drop('chest', { x: e.x - 55, y: e.y }); drop('food', { x: e.x + 55, y: e.y }); if (e.def.reward) drop(e.def.reward, { x: e.x, y: e.y + 72 });
       this.events.push({ e: 'bossdown', name: e.def.name, last: e.def.last, def: e.def, how: fallen(this, e) });
       if (e.final && !this.won) { this.won = true; this.safe = this.t + 2.1; this.plans.push({ at: this.t + 1.9, fn: () => this.queue.push('win') }); } // time to watch it go
@@ -210,6 +212,7 @@ export class Run {
   hitPlayer(dmg, ail, from, cause = from?.owner || from?.def) {
     const p = this.p; if (this.safe > this.t || p.hurt > 0 || p.dash > 0 || this.over || this.meal) return;
     if (this.s.taken <= 0) return;
+    if (this.ward > 0 && cause !== 'lava') { this.ward--; p.hurt = .8; this.events.push({ e: 'ward', left: this.ward }); return; }
     if (this.rng() < this.s.dodge) { p.hurt = .3; this.events.push({ e: 'dodge', x: p.x, y: p.y - 40 }); return; }
     const n = Math.max(1, (dmg * (1 + this.t / 60 * .05) - this.s.armor)) * this.s.taken * (this.ease ?? 1);
     p.hp -= n; p.hurt = .5; this.damageTaken += n; this.killer = cause; { const h = this.tally.hurtBy, id = cause?.id || cause || 'other'; h[id] = (h[id] || 0) + n; } if (this.stage.floaty) this.near(p.x, p.y, 110, e => { if (e.boss) return; const l = Math.hypot(e.x - p.x, e.y - p.y) || 1; e.kx += (e.x - p.x) / l * 420; e.ky += (e.y - p.y) / l * 420; }); this.tally.hits++; this.tally.lastHit = this.t; this.tally.cleanDash = 0; if (cause === 'lava') this.tally.lava++; this.events.push({ e: 'ouch', n: Math.round(n), by: cause });
@@ -257,7 +260,7 @@ export class Run {
   // ---- Spawning ----------------------------------------------------------
   spawn(def, x, y, { elite = null, child = false, boss = null, final = false, mini = false } = {}) {
     if (!boss && !elite && def.ai !== 'flee' && this.enemies.length >= MAX_ENEMIES) return null;
-    const m = this.t / 60, k = (1 + m * .2 + m * m * .062 + (this.endless ? Math.max(0, m - 12) ** 2 * .12 : 0)) * this.s.foeHp, hp = (boss ? boss.hp * (def.tough || 1) * this.s.foeHp * (this.endless ? 1 + Math.max(0, m - 11) * .5 : 1) : def.hp * k) * (elite?.hp || 1) * (child ? .35 : 1) * (mini ? littler(m, this.endless) : 1);
+    const m = this.t / 60, k = (1 + m * .2 + m * m * .062 + (this.endless ? Math.max(0, m - 12) ** 2 * .12 : 0) * (this.sched === BOSS_SLOTS ? 1 : .7)) * this.s.foeHp, hp = (boss ? boss.hp * (def.tough || 1) * this.s.foeHp * (this.endless ? 1 + Math.max(0, m - 11) * .5 : 1) : def.hp * k) * (elite?.hp || 1) * (child ? .35 : 1) * (mini ? littler(m, this.endless) : 1);
     const e = { id: this.nextId++, def, x, y, hp, max: hp, r: def.r * (elite ? 1.4 : child ? .65 : mini ? .62 : 1), mini, dmg: (boss ? boss.dmg * (def.hit || 1) * (mini ? .65 : 1) : def.dmg) * (elite ? 1.4 : 1), speed: def.speed * (elite?.speed || 1) * (.9 + this.rng() * .2), kx: 0, ky: 0, hit: {}, flash: 0, elite, child, boss: !!boss, slot: boss, final, clock: 1 + this.rng() * 2, wob: this.rng() * TAU, move: 0, mode: '' };
     if (boss && !mini && !def.monster) dressBoss(this, e, lateness(this, boss)); this.enemies.push(e); return e;
   }
@@ -279,14 +282,14 @@ export class Run {
     if (this.t >= this.eventAt) { this.eventAt = this.t + 95; const def = EVENTS[Math.floor(this.rng() * EVENTS.length)]; this.addEffect(def, null); this.events.push({ e: 'event', def }); }
     if (this.t >= this.goblinAt) { this.goblinAt = this.t + 110 + this.rng() * 70; this.spawn(GOBLIN, ...this.rim(undefined, 270)).left = 15; this.events.push({ e: 'banner', text: 'A Golden Roach! Catch it!' }); }
     stepOvertime(this, dt);
-    const slot = this.rush ? null : BOSS_SLOTS[this.bossIndex];
+    const slot = this.rush ? null : this.sched[this.bossIndex], wait = this.stage.slots && (this.t < (this.breather || 0) || this.enemies.some(e => e.boss && !e.mini && !e.dead));
     if (this.rush) stepRush(this);
     else if (slot && this.t >= slot.at && this.bossIndex === 2 && RIVALS[this.stage.id]) { this.bossIndex++; rivals(this); }
-    else if (slot && this.t >= slot.at) { const def = byId(BOSSES, this.stage.bosses[this.bossIndex]), final = ++this.bossIndex === BOSS_SLOTS.length; arrive(this, this.spawn(def, ...this.rim(), { boss: slot, final })); this.events.push({ e: 'boss', name: def.name, def, final }); }
+    else if (slot && this.t >= slot.at && !wait) { const def = byId(BOSSES, this.stage.bosses[this.bossIndex]), final = ++this.bossIndex === this.sched.length; arrive(this, this.spawn(def, ...(bedside(this, def) || this.rim()), { boss: slot, final })); this.events.push({ e: 'boss', name: def.name, def, final }); }
     else if (!slot && this.endless && this.t >= (this.nextBoss ??= this.t + 90)) { this.nextBoss = this.t + 100; const b = ownBoss(this); arrive(this, this.spawn(b, ...this.rim(), { boss: LATE_SLOT })); this.events.push({ e: 'boss', name: b.name, def: b }); }
     // Beaten bosses come back small and weaker, one at a time, and stay out of the way of the real ones.
     if (this.t >= this.rematchAt && !this.rush) {
-      const next = BOSS_SLOTS[this.bossIndex], busy = this.enemies.some(e => e.boss && !e.dead) || (next && next.at - this.t < 25);
+      const next = this.sched[this.bossIndex], busy = this.enemies.some(e => e.boss && !e.dead) || (next && next.at - this.t < 25);
       if (busy) this.rematchAt = this.t + 10;
       else { this.rematchAt = Infinity; const list = this.beaten.length > 1 ? this.beaten.filter(b => b.def !== this.lastBack) : this.beaten, b = list[Math.floor(this.rng() * list.length)]; this.lastBack = b.def; this.spawn(b.def, ...this.rim(), { boss: b.slot, mini: true }); this.events.push({ e: 'rematch', def: b.def }); }
     }
@@ -426,7 +429,7 @@ export class Run {
       if (w.id === 'snake') { for (const c of this.coil(w, st)) this.near(c.x, c.y, c.r, e => { if ((e.hit.snake || 0) > this.t) return; e.hit.snake = this.t + st.cd; this.hurt(e, st.dmg, { w, st, k: 90 }); }); continue; }
       if (w.clock <= 0) { const shot = this.fire(w, st) !== false; w.clock = shot ? st.cd : .12; if (shot) this.events.push({ e: 'fire', id: w.id }); }
     }
-    stepPowers(this, dt, { x: ix, y: iy }); stepRules(this); if (this.stage.patch === 'water' && this.patchAt(p.x, p.y)) this.tally.water += dt; this.moveShots(dt); this.moveZones(dt); this.collect(dt);
+    stepPowers(this, dt, { x: ix, y: iy }); stepRules(this, dt, input); if (this.stage.patch === 'water' && this.patchAt(p.x, p.y)) this.tally.water += dt; this.moveShots(dt); this.moveZones(dt); this.collect(dt);
     this.enemies = this.enemies.filter(e => !e.dead);
   }
   moveEnemies(dt) {
@@ -502,6 +505,7 @@ export class Run {
       this.near(b.x, b.y, b.r, e => {
         if (b.life <= 0 || (b.hit.get(e.id) ?? -1) > this.t) return;
         b.hit.set(e.id, b.kind === 'roll' ? this.t + .45 : Infinity);
+        if (e.def.id === 'seatguard' && (e.plates ??= 3) > 0 && (p.x - e.x) * b.vx + (p.y - e.y) * b.vy < 0) { e.plates--; e.flash = .1; b.life = 0; this.events.push({ e: 'block', x: e.x, y: e.y }); return; } // a plate takes it
         this.hurt(e, b.dmg, { x: b.x - b.vx, y: b.y - b.vy, k: b.kind === 'boulder' ? 210 : 95, w: b.st.w, st: b.st, src: b.src || b.st.w?.id });
         if (b.kind === 'plunger' && b.evo) this.splash(b.x, b.y, 52 * b.st.area, b.dmg * .6, { w: b.st.w, st: b.st, k: 120 });
         if (b.kind === 'boulder') { const next = this.closest(b.x, b.y, 1, 260, b.hit)[0], v = Math.hypot(b.vx, b.vy), a = next ? Math.atan2(next.y - b.y, next.x - b.x) : this.rng() * TAU; b.vx = Math.cos(a) * v; b.vy = Math.sin(a) * v; }
@@ -550,7 +554,7 @@ export class Run {
     if (d.kind === 'coin') this.coins += d.value * this.s.gold;
     if (d.kind === 'food') { this.heal(25); this.tally.food++; if (this.style.snack && this.snacks < 20) { this.snacks++; this.recalc(); } }
     if (d.kind === 'lostduck' && this.job) this.job.have++;
-    if (d.kind === 'poopond') redeem(this, d.deal);
+    if (d.kind === 'poopond') redeem(this, d.deal); if (d.kind === 'ticket') stamped(this);
     if (d.kind === 'jackpot') this.queue.push('jackpot');
     if (d.kind === 'cooler') { this.heal(this.s.hp * .5); this.coins += 40 * this.s.gold; }
     if (d.kind === 'chest' || d.kind === 'deal') this.queue.push(d.kind);

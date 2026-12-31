@@ -2,30 +2,31 @@
 // Like run-sim.mjs this has no drawing. Everything that moves by itself is an entry in run.ents;
 // run-extras.mjs draws each kind.
 import { arrive } from './run-boss.mjs';
-import { BOSS_SLOTS, LATE_SLOT, RUN_LENGTH, BOSSES, BOOSTS, SUPER_LEVEL, byId } from './run-data.mjs';
+import { BOSS_SLOTS, LATE_SLOT, BOSSES, BOOSTS, SUPER_LEVEL, byId } from './run-data.mjs';
 import { SECRETS, RIVALS, PROPS, JOBS } from './run-lore.mjs';
 import { stepBig } from './run-monsters.mjs';
 import { HAZARDS, stepHazard } from './run-fight.mjs';
 const TAU = Math.PI * 2;
 export const RUSH_LENGTH = 10;
-export const newTally = () => ({ by: {}, hurtBy: {}, dealt: 0, crits: 0, big: 0, healed: 0, props: 0, food: 0, kinds: {}, dash: 0, cleanDash: 0, still: 0, lastHit: 0, jobs: 0, secret: '', supers: 0, ails: 0, hits: 0, lava: 0, airlock: 0, points: 0, pooponds: 0, water: 0, lag: 0, monsters: 0, overtime: 0, rivals: 0 });
+export const newTally = () => ({ by: {}, hurtBy: {}, dealt: 0, crits: 0, big: 0, healed: 0, props: 0, food: 0, kinds: {}, dash: 0, cleanDash: 0, still: 0, lastHit: 0, jobs: 0, secret: '', supers: 0, ails: 0, hits: 0, lava: 0, airlock: 0, points: 0, pooponds: 0, water: 0, lag: 0, monsters: 0, overtime: 0, rivals: 0, spins: 0, jackpots: 0, tickets: 0 });
 /** Enemy toughness at this point of the run. Supers and objects keep pace with it. */
 const tough = r => { const m = r.t / 60; return 1 + m * .2 + m * m * .045; };
+export const objectUnit = r => 15 * (.6 + r.might * .4) * tough(r);
 const unit = r => 18 * r.might * tough(r);
 const ST = { extra: {}, w: null };
-const ent = (r, kind, x, y, o = {}) => { const e = { src: r.src, kind, x, y, vx: 0, vy: 0, r: 20, life: 3, age: 0, hit: new Map(), seed: r.rng() * 9, ...o }; r.ents.push(e); return e; };
+export const ent = (r, kind, x, y, o = {}) => { const e = { src: r.src, kind, x, y, vx: 0, vy: 0, r: 20, life: 3, age: 0, hit: new Map(), seed: r.rng() * 9, ...o }; r.ents.push(e); return e; };
 /** Hurt everything near a point, each enemy at most once per `gap` seconds for this entry. */
-function touch(r, e, x, y, rad, dmg, opt = {}, gap = Infinity) {
+export function touch(r, e, x, y, rad, dmg, opt = {}, gap = Infinity) {
   r.near(x, y, rad, f => { if ((e.hit.get(f.id) ?? -1) > r.t) return; e.hit.set(f.id, r.t + gap); effect(f, opt); r.hurt(f, dmg * (f.boss ? e.bossK || 1 : 1), { x, y, st: ST, ...opt }); });
 }
 function effect(f, o) { if (o.burn) { f.burn = 3; f.burnDmg = Math.max(f.burnDmg || 0, o.burn); } if (o.chill) f.chill = Math.max(f.chill || 0, f.boss ? 1 : o.chill); if (o.stun) f.stun = Math.max(f.stun || 0, f.boss ? Math.min(.8, o.stun * .3) : o.stun); if (o.fear && !f.boss) f.fear = Math.max(f.fear || 0, o.fear); }
-const ring = (r, x, y, max, dmg, o = {}) => ent(r, 'ring', x, y, { r: 10, max, dmg, v: o.v || 520, life: 3, look: o.look || 'boom', opt: o });
+export const ring = (r, x, y, max, dmg, o = {}) => ent(r, 'ring', x, y, { r: 10, max, dmg, v: o.v || 520, life: 3, look: o.look || 'boom', opt: o });
 const shot = (r, x, y, a, v, rad, dmg, kind, o = {}) => r.shots.push({ src: r.src, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rad, dmg, pierce: 3, life: 1.6, kind, st: { ...ST, area: 1 }, hit: new Map(), age: 0, rot: r.rng() * 6, ...o });
 const cloud = (r, x, y, rad, life, dmg, look, extra = {}, more = {}) => r.zones.push({ src: r.src, x, y, r: rad, life, max: life, tick: 0, every: .4, dmg, st: { extra }, w: null, kind: 'trail', look, seed: r.rng() * 9, ...more });
 const later = (r, x, y, rad, dmg, wait, kind) => r.blasts.push({ src: r.src, x, y, r: rad, dmg, at: r.t + wait, from: r.t, w: null, st: ST, kind });
 
 /** Runs fn with everything it does, now or later, put down to one source in the statistics. */
-function as(r, src, fn) { const was = r.src, n = r.plans.length; r.src = src; fn(); for (const q of r.plans.slice(n)) q.src ??= src; r.src = was; }
+export function as(r, src, fn) { const was = r.src, n = r.plans.length; r.src = src; fn(); for (const q of r.plans.slice(n)) q.src ??= src; r.src = was; }
 
 // ---- Super abilities --------------------------------------------------------
 // start(r, u, s) runs once; tick runs every `every` seconds; step runs every frame. s is the live state, u a unit of damage.
@@ -99,7 +100,7 @@ function stepEnts(r, dt) {
 
 // ---- Stage objects ------------------------------------------------------------
 const volley = (r, x, y, n, times, gap, fn) => { for (let i = 0; i < times; i++) r.plans.push({ at: r.t + i * gap, fn: () => fn(i, n) }); };
-const USE = {
+export const USE = {
   vat(r, x, y, u) { cloud(r, x, y, 135, 6, u * .75, 'acid', { chill: .4 }); r.splash(x, y, 135, u * 2, { k: 200, kind: 'sludge' }); },
   shredder(r, x, y, u) { ent(r, 'shredder', x, y, { life: 4.2, dmg: u * .55 }); },
   cannon(r, x, y, u) { volley(r, x, y, 12, 5, .28, (i, n) => { for (let j = 0; j < n; j++) shot(r, x, y, (j + i * .5) / n * TAU, 430, 14, u * 1.3, 'dodgeball', { pierce: 3, life: 1.5 }); }); },
@@ -111,6 +112,7 @@ const USE = {
   organ(r, x, y, u) { volley(r, x, y, 1, 3, .6, i => ring(r, x, y, 190 + i * 80, u * (1 + i * .5), { fear: 2.6, look: 'ghost', k: 120 })); },
   gumball(r, x, y, u) { volley(r, x, y, 13, 2, .22, (i, n) => { for (let j = 0; j < n; j++) shot(r, x, y, (j + i * .5) / n * TAU + r.rng() * .2, 330 + r.rng() * 160, 11, u * 1.5, 'gum' + Math.floor(r.rng() * 5), { pierce: 4, life: 1.6 }); }); r.drops.push({ kind: 'food', x: x + 46, y: y + 30 }); for (let i = 0; i < 4; i++) r.drops.push({ kind: 'coin', value: 1, x: x - 40 + i * 22, y: y + 46 }); },
   airlock(r, x, y, u) { r.tally.airlock++; ent(r, 'airlock', x, y, { life: 2.6, dmg: u }); },
+  throneflush(r, x, y, u) { volley(r, x, y, 3, 1, .35, i => ring(r, x, y, 210 + i * 70, u * (1.6 + i * .4), { k: 520, look: 'ice' })); r.waves.push({ x, y, r: 280, life: .6, max: .6, kind: 'suds' }); r.foeShots = r.foeShots.filter(q => Math.hypot(q.x - x, q.y - y) > 320); },
   roulette(r, x, y, u) { ent(r, 'roulette', x, y, { life: 4.6, dmg: u * .3 }); volley(r, x, y, 3, 20, .2, (i, n) => { for (let j = 0; j < n; j++) shot(r, x, y, j / n * TAU + i * .37, 420, 9, u * .6, 'pearl', { pierce: 2, life: 1.1 }); }); },
   board(r, x, y, u) { for (let i = 0; i < 3; i++) r.plans.push({ at: r.t + .15 + i * .95, fn: () => { const f = r.closest(r.p.x, r.p.y, 12, 420), e = f.length ? f[Math.floor(r.rng() * f.length)] : r.p; ent(r, 'diver', e.x, e.y, { life: .8, max: .8, r: 150, dmg: u * 5 }); } }); },
   carts(r, x, y, u) { ent(r, 'carts', x, y, { a: Math.atan2(y - r.p.y, x - r.p.x), d: Math.hypot(x - r.p.x, y - r.p.y), life: 5, dmg: u * 3.6 }); },
@@ -122,7 +124,7 @@ function stepProps(r, dt) {
   if ((r.propClock -= dt) <= 0) { r.propClock = 38 + r.rng() * 12; if (r.props.length < 3) { const [x, y] = r.rim(undefined, 230 + r.rng() * 150); r.props.push({ x, y, def, age: 0, seed: r.rng() * 9 }); } }
   for (const o of r.props) {
     o.age += dt; const d = Math.hypot(p.x - o.x, p.y - o.y); if (d > 1500) o.gone = true;
-    if (o.age > .5 && d < r.radius + 32) { o.gone = true; r.tally.props++; r.events.push({ e: 'prop', id: def.id, def, x: o.x, y: o.y }); const stay = { porta: 6, cannon: 1.7, organ: 2.2, bell: 2.4, vat: .5, fryer: 1.6, valve: 2, gumball: .9, board: 3, power: 1.5 }[def.id]; if (stay) ent(r, 'wreck', o.x, o.y, { id: def.id, life: stay, max: stay, a: Math.sign(p.fx) || 1 }); as(r, 'object', () => USE[def.id](r, o.x, o.y, 15 * (.6 + r.might * .4) * tough(r))); }
+    if (o.age > .5 && d < r.radius + 32) { o.gone = true; r.tally.props++; r.events.push({ e: 'prop', id: def.id, def, x: o.x, y: o.y }); const stay = { porta: 6, cannon: 1.7, organ: 2.2, bell: 2.4, vat: .5, fryer: 1.6, valve: 2, gumball: .9, board: 3, power: 1.5 }[def.id]; if (stay) ent(r, 'wreck', o.x, o.y, { id: def.id, life: stay, max: stay, a: Math.sign(p.fx) || 1 }); as(r, 'object', () => USE[def.id](r, o.x, o.y, objectUnit(r))); }
   }
   r.props = r.props.filter(o => !o.gone);
 }
@@ -146,7 +148,7 @@ function endJob(r, ok) {
   if (r.tally.jobs % 3 === 0) r.drops.push({ kind: 'chest', x: p.x, y: p.y + 100 });
 }
 function stepJob(r, dt) {
-  const next = BOSS_SLOTS[r.bossIndex], j = r.job;
+  const next = r.sched[r.bossIndex], j = r.job;
   if (!j) { if (r.t >= r.jobAt && !(next && next.at - r.t < 18) && !r.enemies.some(e => e.boss && !e.mini)) startJob(r); return; }
   const p = r.p; j.left -= dt; const id = j.def.id;
   if (id === 'guard') { r.near(j.x, j.y, 26, e => { if (!e.boss) j.hp -= dt * 3.6; }); if (j.hp <= 0) return endJob(r, false); if (j.left <= 0) return endJob(r, true); return; }
@@ -159,11 +161,11 @@ function stepJob(r, dt) {
 }
 
 // ---- Secret bosses and rivals -------------------------------------------------
-function slotNow(r, k = 1) { const s = BOSS_SLOTS, i = Math.max(0, s.findIndex(b => b.at > r.t)), b = s[i], a = s[i - 1] || { at: 0, hp: 700, dmg: 15, xp: 40 }, u = r.t > RUN_LENGTH ? 1 : (r.t - a.at) / (b.at - a.at), top = r.t > RUN_LENGTH ? LATE_SLOT : b, low = r.t > RUN_LENGTH ? LATE_SLOT : a; return { at: r.t, hp: (low.hp * (1 - u) + top.hp * u) * k, dmg: low.dmg * (1 - u) + top.dmg * u, xp: Math.round((low.xp * (1 - u) + top.xp * u) * 1.2) }; }
+function slotNow(r, k = 1) { const s = r.sched, i = Math.max(0, s.findIndex(b => b.at > r.t)), b = s[i], a = s[i - 1] || { at: 0, hp: 700, dmg: 15, xp: 40 }, u = r.t > r.length ? 1 : (r.t - a.at) / (b.at - a.at), top = r.t > r.length ? LATE_SLOT : b, low = r.t > r.length ? LATE_SLOT : a; return { at: r.t, hp: (low.hp * (1 - u) + top.hp * u) * k, dmg: low.dmg * (1 - u) + top.dmg * u, xp: Math.round((low.xp * (1 - u) + top.xp * u) * 1.2) }; }
 function stepSecret(r) {
   if (r.tally.secret || r.secretDone || r.t < 60 || (r.secretClock || 0) > r.t) return; r.secretClock = r.t + .5;
   const d = SECRETS.find(s => s.stage === r.stage.id); if (!r.secretOn && d.test(r)) r.secretOn = true; if (!r.secretOn) return;
-  const next = BOSS_SLOTS[r.bossIndex]; if (r.enemies.some(e => e.boss && !e.mini) || (next && next.at - r.t < 14)) return;
+  const next = r.sched[r.bossIndex]; if (r.enemies.some(e => e.boss && !e.mini) || (next && next.at - r.t < 14)) return;
   r.secretDone = true; const e = r.spawn(d, ...r.rim(), { boss: { ...slotNow(r, .95), late: 3 } }); e.secret = true; arrive(r, e); r.events.push({ e: 'boss', name: d.name, def: d, secret: true });
 }
 /** The secret boss went down: called from Run.kill. */

@@ -11,6 +11,7 @@ export const SOURCES = [
   { id: 'body', name: 'Butt to the face', icon: 'butt:classic' },
   { id: 'dash', name: 'Dash', icon: 'gas' },
   { id: 'object', name: 'Stage objects', icon: 'bell' },
+  { id: 'slots', name: 'The slot machine', icon: 'seven' },
   { id: 'burn', name: 'Fire', icon: 'flame' },
   { id: 'floor', name: 'Lava pools', icon: 'flame' },
   { id: 'poison', name: 'Poison', icon: 'skull' },
@@ -19,7 +20,7 @@ export const SOURCES = [
   { id: 'boost', name: 'Pickups', icon: 'gift' },
   { id: 'foe', name: 'Accidents and friendly fire', icon: 'dice' },
 ];
-const HAZARDS = { lava: 'Lava', meteor: 'Falling rocks', dice: 'Falling dice', fire: 'Fire from below', sludge: 'Sludge', spark: 'Electric sparks', steam: 'Hot steam', cans: 'Flying drinks', suds: 'Suds', other: 'Unknown causes' };
+const HAZARDS = { lava: 'Lava', meteor: 'Falling rocks', dice: 'Falling dice', fire: 'Fire from below', sludge: 'Sludge', spark: 'Electric sparks', steam: 'Hot steam', cans: 'Flying drinks', suds: 'Suds', sack: 'Sacks of coins', payline: 'Live paylines', change: 'Giant coins', other: 'Unknown causes' };
 const SUMS = ['runs', 'wins', 'full', 'deaths', 'time', 'kills', 'bosses', 'levels', 'dealt', 'taken', 'healed', 'crits', 'coins', 'snacks', 'dashes', 'supers', 'steps', 'deals', 'objects', 'jobs', 'monsters'], TOPS = ['best', 'top', 'level', 'hit'];
 const add = (a, b) => { for (const k in b) a[k] = (a[k] || 0) + b[k]; return a; };
 const bucket = () => ({ ...Object.fromEntries([...SUMS, ...TOPS].map(k => [k, 0])), by: {}, kinds: {}, hurtBy: {}, killedBy: {}, stages: {} });

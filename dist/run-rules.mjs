@@ -2,8 +2,10 @@
 //   dice     the Craps Table rolls two dice every so often and plays by the real rules
 //   swim     the pool's whistle clears the water, then everybody jumps back in
 //   lag      the connection drops: everybody freezes, then jumps to where they should have been
+//   slots    Commodus: the Oracle's reels, the floor's hazards and Vinny (run-commodus.mjs)
 //   pooponds  dead enemies at the store leave Pooponds, each good for one offer
 import { BOOSTS, ENEMIES, byId } from './run-data.mjs';
+import { stepCommodus } from './run-commodus.mjs';
 const TAU = Math.PI * 2;
 const say = (r, text, id) => { r.events.push({ e: 'banner', text }); if (id) r.events.push({ e: 'rule', id }); };
 const coins = (r, n, value = 1) => { for (let i = 0; i < n; i++) { const a = i / n * TAU, d = 90 + i % 3 * 22; r.drops.push({ kind: 'coin', value, x: r.p.x + Math.cos(a) * d, y: r.p.y + Math.sin(a) * d }); } };
@@ -55,7 +57,8 @@ const RULES = {
     r.plans.push({ at: r.t + 3.4, fn: () => { for (const e of r.enemies) { const dx = r.p.x - e.x, dy = r.p.y - e.y, d = Math.hypot(dx, dy); if (e.boss || e.dead || d < 210) continue; const go = Math.min(140, d - 180); e.x += dx / d * go; e.y += dy / d * go; } say(r, 'Back online. They are catching up', 'online'); } });
   },
   pooponds() {},
+  slots: stepCommodus,
 };
-export function stepRules(r) { if (r.stage.rule && !r.rush) RULES[r.stage.rule](r); }
+export function stepRules(r, dt = 0, input = {}) { if (r.stage.rule && !r.rush) RULES[r.stage.rule](r, dt, input); }
 /** Called for every ordinary enemy that dies. */
-export function leaves(r, e) { if (r.stage.rule !== 'pooponds' || r.t < (r.poopondAt ??= 9)) return; r.poopondAt = r.t + 14 + r.rng() * 7; r.drops.push({ kind: 'poopond', deal: deal(r), x: e.x, y: e.y }); }
+export function leaves(r, e) { if (e.loot) for (let i = 0; i < e.loot; i++) r.drops.push({ kind: 'coin', value: 1, x: e.x + i * 14 - 14, y: e.y }); if (r.stage.rule !== 'pooponds' || r.t < (r.poopondAt ??= 9)) return; r.poopondAt = r.t + 14 + r.rng() * 7; r.drops.push({ kind: 'poopond', deal: deal(r), x: e.x, y: e.y }); }

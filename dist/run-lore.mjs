@@ -20,6 +20,7 @@ export const SECRETS = [
   { id: 'warmspot', stage: 'pool', name: 'The Warm Spot', quote: 'It was like this when you got in.', speed: 62, r: 62, color: '#f2d84a', moves: ['pull', 'mines', 'blink', 'spiral'], ail: 'soaked', hint: 'Stay in the water for 40 seconds in all. It gets warmer.', test: r => r.tally.water >= 40, bio: 'Everybody has swum through it. Nobody has ever said where it came from. It is always near the shallow end, and always near you.' },
   { id: 'rotisserie', stage: 'store', name: 'The Last Rotisserie Chicken', quote: 'I have been turning since Tuesday.', speed: 66, r: 58, color: '#c9762c', moves: ['spiral', 'charge', 'ring', 'rain'], ail: 'feverish', rain: 'flame', hint: 'Real savers redeem 10 Pooponds. The hot case is watching.', test: r => r.tally.pooponds >= 10, bio: 'Four ninety-nine, every day, for thirty years. Has watched ten thousand friends go home in a plastic dome. Not today.' },
   { id: 'history', stage: 'web', name: 'The Browser History', words: true, quote: 'I remember everything.', speed: 64, r: 62, color: '#3b3358', moves: ['summon', 'blink', 'rain', 'aimed', 'wall'], ail: 'spooked', rain: 'eye', hint: 'Sit through three dropped connections. Something is still being saved.', test: r => r.tally.lag >= 3, bio: 'You cleared it. It kept a copy. It knows what you searched for at 3 a.m. on the toilet, and how you spelled it.' },
+  { id: 'hades', stage: 'commodus', words: true, name: 'Hades', quote: 'You kept the receipt, right?', speed: 58, r: 62, color: '#3b4f8f', moves: ['wall', 'aimed', 'summon', 'cross', 'pull'], ail: 'broke', rain: 'ticket', hint: 'After the Technician falls, three machines go past due. Collect their stamped tickets, then read the ledger in the south cage.', test: r => !!r.oracle?.ledger, bio: 'Runs the Collections Department. Every coin ever dropped behind a toilet belongs to him, and he has written down who dropped it.' },
 ];
 
 // The 9:00 boss on these stages brings somebody they cannot stand. [first, second, opening line, reply, last one standing]
@@ -55,6 +56,7 @@ export const PROPS = {
   space: { id: 'airlock', name: 'Airlock', text: 'Opens and sucks everything out into space.' },
   web: { id: 'power', name: 'Power button', text: 'Turns everything off and on again.' },
   hell: { id: 'bell', name: 'Hell\'s bell', text: 'Rings out in circles of fire.' },
+  commodus: { id: 'throneflush', name: 'Throne of Zeus', text: 'Flushes. Everyone near it is washed away in a ring.' },
 };
 
 // Optional jobs that turn up during a run. n is the target, time the limit in seconds.
@@ -121,6 +123,7 @@ export const OUTFITS = [
   { id: 'kaijuhat', name: 'Tiny Quackzilla', slot: 'hat', boss: 'quackzilla' },  { id: 'tusks', name: 'Ice Tusks', slot: 'face', boss: 'dumpmoth' },
   { id: 'reaperhood', name: 'Grim Hood', slot: 'hat', boss: 'grimwiper' },  { id: 'gummycrown', name: 'Gummy Crown', slot: 'hat', boss: 'sugarcrash' },
   { id: 'monocle', name: 'Monocle and Mustache', slot: 'eyes', also: 'face', boss: 'highroller' },  { id: 'planetring', name: 'Rings of Uranus', slot: 'back', boss: 'uranus' },
+  { id: 'flamehair', name: 'Hair of Hades', slot: 'hat', boss: 'hades' }, { id: 'marquee', name: 'Broken Marquee', slot: 'hat', boss: 'typhon' },
   { id: 'raincloud', name: 'Personal Cloud', slot: 'hat', boss: 'thecloud' },  { id: 'threeflames', name: 'Three Flames', slot: 'hat', boss: 'numberthree' },
   // Four or five things from every boss; see run-dossier.mjs.
   ...GEAR,
@@ -248,6 +251,23 @@ export const BIOS = {
   bug: 'It is not a bug. It is a feature with legs.', spam: 'Is a prince. Needs your help. Needs it now.', cookie: 'You accepted it. You did not read it.', cursor: 'Points at people. Rude.', phish: 'Claims to be your bank. Is clearly a fish.',
   popup: 'Close it and two more turn up.', worm: 'Copied itself so often it forgot which one it is.', trojan: 'A gift. Do not look inside.', captcha: 'Wants proof that you are not a butt. You have none.',
   ghost: 'Forgot why it is haunting the place. Kept going.', gummy: 'Stuck to the seat since 2009.', alien: 'Here on a work visa.', imp: 'An intern, technically.', roach: 'Won the lottery. Trusts nobody.',
+  loosechange: 'Fell out of a pocket in 1994. Has been rolling ever since, and nobody bends down for one cent.',
+  stoolpigeon: 'Sits by the machines and tells the management everything. Mostly it tells them about you.',
+  amphora: 'Two thousand years old. Was used for olive oil, then for emergencies.',
+  toga: 'Left in a cubicle after a very good party. It has decided to go on without him.',
+  cherub: 'Has a bow, wings and no trousers. Aims for the heart, hits the seat.',
+  harpy: 'Steals coins off the floor and screams about it. Give her a push and she gives them back.',
+  gorgonzola: 'One look and you turn to stone. One sniff and you wish you had.',
+  seatguard: 'Protects one stool with three plates. A spin of the reels knocks all of them loose.',
+  bust: 'Head and shoulders above the rest. Mostly because there is no rest.',
+  humancondition: 'Came in for twenty minutes on a Friday. Which Friday is not clear. Has never missed a shift, because he has never been to one.',
+  seatsaver: 'Is holding three stools for three friends. The friends went for a drink in 2003. She will not give up the stools, or the friends.',
+  slottech: 'Knows which wire goes where. Has not told the wires.',
+  hermes: 'Messenger of the gods, and of anything with a tracking number. Always knocks. Never waits.',
+  midas: 'Everything he touches turns to gold. He asked for that. He had not thought about the bathroom.',
+  medusa: 'Does not turn people to stone on purpose. She just looks at them, and they realise how long they have been sitting there.',
+  zeus: 'Lord of the sky, the throne and the slot floor. Invented the thunderclap to cover a noise.',
+  atlas: 'Was asked to hold the jackpot for one minute. That was a different civilisation.',
 };
 
 // ---- Endings ---------------------------------------------------------------
@@ -255,6 +275,7 @@ const pick = (list, r) => list[Math.floor((r.kills * 7 + Math.floor(r.t)) % list
 const CAUSES = {
   lava: ['Sat in lava. Voluntarily.', 'The floor was lava. It was not a game.'], steam: ['Steamed like a dumpling.'], sludge: ['Geysered by something that had been waiting years.'],
   dice: ['Hit by a rolling die. The house sends its regards.', 'You crapped out.'],
+  sack: ['Paid out in full, from a great height.', 'Hit the jackpot. It hit back.'],
   spark: ['Short-circuited. Have you tried turning yourself off and on again?'],
   fire: ['Caught fire from below. There is a cream for that.'], meteor: ['Hit by a meteor. The odds were one in a trillion.'], cans: ['Taken out by a cold drink.'], suds: ['Slipped on a clean floor. The janitor is thrilled.'],
 };
@@ -271,6 +292,7 @@ export function ending(r) {
   if (!r.over) return 'Walked out with your head high and your pants low.';
   const k = r.killer; if (!k) return 'Cause unknown. Nobody wants to look.';
   if (typeof k === 'string') return pick(CAUSES[k] || ['Something burst. It was you.'], r);
+  if (k.id === 'payline') return pick(['You finally hit a payline. It was live.', 'All three lined up on you.'], r); if (k.id === 'change') return 'Run over by loose change.';
   if (k.quote) return pick([`${k.name} got the last word: "${k.quote}"`, `${k.name} will be telling this one at parties.`, `Lost to ${k.name}. Asked for a rematch. Was laughed at.`], r);
   return pick(BY_AI[k.ai] || ['Defeated by %s. Tell no one.'], r).replace('%s', /[^s]s$/.test(k.name) ? 'some ' + k.name : /^[AEIOU]/.test(k.name) ? 'an ' + k.name : 'a ' + k.name).replace(/^./, c => c.toUpperCase());
 }
@@ -279,7 +301,7 @@ const TITLES = [
   ['Speedrunner, Wrong Direction', r => !r.won && r.t < 45], ['Professional Snoop', r => r.tally.secret], ['Untouchable Cheeks', r => r.won && r.tally.hits < 40],
   ['Employee of the Month', r => r.tally.jobs >= 4], ['Throne Potato', r => r.t > 150 && r.p.walkedAll < r.t * 45], ['Gas Giant', r => r.tally.dash > r.t / 3.6 && r.t > 60], ['Did Not Read the Terms', r => r.deals.length >= 5],
   ['Ate Off the Floor', r => r.tally.food >= 120], ['Drama Queen', r => r.tally.supers >= 12], ['Vandal', r => r.tally.props >= 10], ['Public Health Hazard', r => r.kills >= 8000], ['Filthy Rich', r => r.coins >= 700],
-  ['High Roller', r => r.tally.points >= 3], ['Extreme Pooponder', r => r.tally.pooponds >= 15], ['Pruney', r => r.tally.water >= 90],
+  ['Slot God', r => r.tally.jackpots >= 1], ['High Roller', r => r.tally.points >= 3], ['Extreme Pooponder', r => r.tally.pooponds >= 15], ['Pruney', r => r.tally.water >= 90],
   ['Walking Medical Leaflet', r => r.tally.ails >= 22], ['Flushed With Success', r => r.won], ['Exterminator', r => r.kills >= 2500], ['Punching Bag', r => r.tally.hits >= 45], ['Boss Material', r => r.bossKills >= 2],
   ['Early Riser', r => r.t < 150], ['So Close, So Smelly', r => r.t > 560], ['Middle of the Bowl', () => true],
 ];

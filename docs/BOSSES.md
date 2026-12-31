@@ -1,6 +1,6 @@
 # Bosses
 
-104 bosses: 72 scheduled, 16 secret and 16 thirty-minute monsters. Each has its own drawing with separately moving parts (`run-bodies*.mjs`), four attacks of its own (`run-fights.mjs`) and its own fall. They share the machinery: the rig (`run-rig.mjs`), the attack engine (`run-fight.mjs`) and the hazard drawings (`run-hazards.mjs`).
+114 bosses: 80 scheduled, 17 secret and 17 monsters that come after the win. Each has its own drawing with separately moving parts (`run-bodies*.mjs`), four attacks of its own (`run-fights.mjs`) and its own fall. They share the machinery: the rig (`run-rig.mjs`), the attack engine (`run-fight.mjs`) and the hazard drawings (`run-hazards.mjs`).
 
 Phases change at 70%, 40% and 15% health. In phase 2 a part comes loose; shooting it off stuns the boss and costs it an attack. In rematches some bosses change in another order.
 
@@ -180,3 +180,18 @@ How hard each fight feels to a person is not something these checks can tell.
 | Nana Beelzebub (`nana`) | Ladlefuls | She Insists | Full Spoon | Third Helping | Ladle | She packs the leftovers and makes you take them home. |
 | Number Three (`numberthree`) | One Head Awake | Heads Two and Three | The Quiet Head | All Three Agree | Left Horn | The three heads bow. A fourth knock comes from beneath the floor. Source review · Butt Survivors boss map (1).zip · run-data.mjs, run-lore.mjs, run-crapendium.mjs, run-dossier.mjs, run-boss.mjs, run-sim.mjs and run-monsters.mjs. Mechanics are based on code inspection. Proposed fights have not been implemented or playtested. |
 
+## Commodus
+Eight scheduled bosses instead of five or six, at 3:00, 6:00, 9:00, 13:00, 17:00, 21:00, 25:00 and 29:00. Typhon comes at 40:00. The times are in the stage's own `slots` in `run-data.mjs`.
+
+| Boss | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Loose part | How it goes |
+|---|---|---|---|---|---|---|
+| The Human Condition (`humancondition`) | Dotted Line | Two Machines at Once | Lanyard on a Mission | Just One More Spin | Payout Ticket | The machine pays him one cent. He goes straight back to sleep. |
+| The Seat Saver (`seatsaver`) | Handbag Down the Aisle | Cardigan Across Two Seats | In Order of Arrival | Party of Four | Handbag | Her three friends finally arrive. There is no seat left. |
+| The Slot Technician (`slottech`) | Service Panel | Signal Test | Breakers in Sequence | Off and On Again | Key Ring | He turns it off and on again. The statues open their eyes. |
+| Hermes (`hermes`) | Express Lane | Snagged Ribbon | Three Stops | Final Delivery Attempt | Left Wing | He is folded into a parcel and mailed through the redemption slot. |
+| Midas (`midas`) | Golden Handshake | Liquid Assets | Touches His Own Backside | Everything He Touches | Gold Ring | He is one solid piece now, and wears a sign: out of change. |
+| Medusa (`medusa`) | Two of a Kind | Right-Angle Glance | Six Awake, One Asleep | Set in Stone | Hand Mirror | She sees herself in the mirror, turns to marble and chips a nail. |
+| Atlas (`atlas`) | Reel Down the Lane | Split Barrel | Mind the Center Seam | Dropping the World | Middle Reel | He sits down on the barrel at last. It rolls away with him. |
+| Zeus (`zeus`) | Lane, Direction, Strike | Lever Torn Off | Three Bolts, Two Columns | Emergency Flush | Golden Lever | He pulls the wrong lever. The crown lands on the seat. |
+| Hades (`hades`) | Follow the Money | Punched Hole | Paid in Full | Closing the Books | Ledger | The last receipt has his own name on it. The book shuts on his tie. |
+| Typhon (`typhon`) | One Head Sleeps | Reels Off the Axle | Wave, Lane, Coin | Counter Runs to Zero | Loose Fang | The counter stops at zero and prints a ticket for one free bathroom visit. |

@@ -52,6 +52,9 @@ export const TUNES = {
   // Small hours at the hot table. The band is paid in chips.
   craps: { bpm: 140, root: 46, scale: 'dorian', swing: .2, lead: 'brass', comp: 'piano', bass: 'round', chords: [1, 4, 1, 5], chordsB: [4, 1, 2, 5], groove: 'swing',
     A: '1.3.5-7.|6.4.1---|5.5.3.1.|2-4-5---', B: '8.8.6.4.|5.7.5.3.|4.6.4.2.|5-7-9---', X: '1.1.3.1.|4.3.1---|1.1.5.3.|7.6.5---' },
+  // A marble hall with carpet in it: a horn section, a harp, and somebody winning two aisles away.
+  commodus: { bpm: 126, root: 48, scale: 'mixo', swing: .12, lead: 'brass', comp: 'pluck', bass: 'round', chords: [1, 7, 4, 1], chordsB: [6, 4, 7, 5], groove: 'funk',
+    A: '1.3.5.8.|7.5.4---|4.6.8.6.|5.3.1---', B: '8.9.8.6.|7-4---5.|7.8.9.7.|5---5.7.', X: '1.1.5.1.|7.5.7.8.|1.1.5.8.|9.7.5---' },
   // Slow lights, very far from the nearest plumber.
   space: { vol: 0.82, bpm: 108, root: 50, scale: 'lydian', lead: 'theremin', comp: 'arp', bass: 'sub', chords: [1, 2, 6, 5], chordsB: [4, 1, 2, 3], groove: 'float',
     A: '5---8---|7--64---|5---9---|9--7----', B: '3-4-6---|2-3-5---|6-7-9---|5---7---', X: '1.1.1.4.|3.2.1---|1.1.1.7.|7.5.2---' },

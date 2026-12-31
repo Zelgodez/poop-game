@@ -355,6 +355,16 @@ export const ENEMIES = [
   { id: 'raygun', name: 'Ray Gun', hp: 37, dmg: 9, speed: 60, r: 17, xp: 3, ai: 'shoot', color: '#e2643c', ail: 'shrunk' },
   { id: 'oldsat', name: 'Lost Satellite', hp: 54, dmg: 10, speed: 80, r: 21, xp: 4, ai: 'circle', color: '#c9d2de', ail: 'reversed' },
   { id: 'moonrock', name: 'Moon Rock', hp: 83, dmg: 12, speed: 48, r: 23, xp: 5, ai: 'split', color: '#a9a4b8', ail: 'cramps' },
+  // Commodus
+  { id: 'loosechange', name: 'Loose Change', hp: 15, dmg: 7, speed: 86, r: 14, xp: 1, ai: 'slide', color: '#ffd24a' },
+  { id: 'stoolpigeon', name: 'Stool Pigeon', hp: 18, dmg: 8, speed: 82, r: 15, xp: 2, ai: 'weave', color: '#8f9bb8', ail: 'spooked' },
+  { id: 'amphora', name: 'Potty Amphora', hp: 34, dmg: 14, speed: 72, r: 18, xp: 3, ai: 'bomb', color: '#d9703a', ail: 'smelly' },
+  { id: 'toga', name: 'Unattended Toga', hp: 40, dmg: 10, speed: 70, r: 18, xp: 3, ai: 'phase', color: '#fdf8ee', ail: 'spooked' },
+  { id: 'cherub', name: 'Overserved Cherub', hp: 46, dmg: 10, speed: 62, r: 17, xp: 4, ai: 'shoot', color: '#f6c6a8', ail: 'dizzy' },
+  { id: 'harpy', name: 'Comp Harpy', hp: 58, dmg: 11, speed: 90, r: 18, xp: 4, ai: 'circle', color: '#8a5fc0', ail: 'broke' },
+  { id: 'gorgonzola', name: 'Gorgon-zola', hp: 88, dmg: 13, speed: 54, r: 22, xp: 5, ai: 'split', color: '#f3dc8a', ail: 'smelly' },
+  { id: 'seatguard', words: true, name: 'Spartan Seat Guard', hp: 130, dmg: 16, speed: 56, r: 22, xp: 7, ai: 'chase', color: '#c4304e' },
+  { id: 'bust', name: 'Marble Bust', hp: 260, dmg: 20, speed: 46, r: 27, xp: 11, ai: 'charge', color: '#f3efe6' },
 ];
 /** One line per behaviour, for the introduction screens. */
 export const AI_TEXT = { chase: 'Walks straight at you', weave: 'Weaves from side to side', slide: 'Slides past and turns around', shoot: 'Shoots from a distance', charge: 'Lines up, then charges', split: 'Splits in two', hop: 'Jumps at you', circle: 'Circles around you', phase: 'Turns invisible and untouchable', blink: 'Teleports next to you', bomb: 'Blows up next to you', heal: 'Heals the others', nest: 'Keeps spawning flies' };
@@ -442,6 +452,16 @@ export const BOSSES = [
   { id: 'cerberus', name: 'Cerbowlus', quote: 'Woof. Woof. Woof.', speed: 68, tough: 1.15, hit: 1.15, r: 68, color: '#8f3a34', moves: ['charge', 'aimed', 'ring', 'charge'], ail: 'chafed', rain: 'bone', charging: 'WALKIES!', last: 'Whimper. Whimper. Whimper.' },
   { id: 'ferryman', name: 'The Ferryman', quote: 'Exact change only.', speed: 52, tough: 1.05, hit: 1.05, r: 60, color: '#4a4460', moves: ['spills', 'chase', 'wall', 'summon'], ail: 'broke', rain: 'coin', shout: 'Mind the splash.', last: 'I needed a... holiday.' },
   { id: 'dryer', name: 'The Hand Dryer', quote: 'Your hands will never be dry.', speed: 56, tough: 1.2, hit: 1.15, r: 66, color: '#dfe5ea', moves: ['blow', 'sprinkler', 'sweep', 'blow'], ail: 'feverish', rain: 'flame', words: true, shout: 'PUSH BUTTON. RECEIVE WIND.', last: 'Wipe on... pants.' },
+  // Commodus: the regulars first, then the management upstairs.
+  { id: 'humancondition', words: true, name: 'The Human Condition', quote: 'I WAS PLAYING THAT ONE.', speed: 60, tough: .95, hit: 1, r: 54, color: '#d8463c', moves: ['charge', 'aimed', 'charge', 'ring'], ail: 'broke', charging: 'That one is about to hit!', last: 'One cent. I am up.' },
+  { id: 'seatsaver', words: true, name: 'The Seat Saver', quote: 'They\'re all coming right back.', speed: 56, tough: .9, hit: 1, r: 54, color: '#b04fc0', moves: ['aimed', 'summon', 'cross', 'ring'], ail: 'blocked', last: 'I was only holding it for a friend.' },
+  { id: 'slottech', words: true, name: 'The Slot Technician', quote: 'Who approved this wiring?', speed: 62, tough: 1, hit: 1.05, r: 54, color: '#8a2f45', moves: ['cross', 'wall', 'aimed', 'spiral'], ail: 'dizzy', last: 'Have you tried turning it off and on?' },
+  { id: 'hermes', name: 'Hermes', quote: 'Sign here. Quickly.', speed: 92, tough: .75, hit: 1.1, r: 54, color: '#d8433a', moves: ['charge', 'blink', 'charge', 'aimed'], ail: 'butter', charging: 'Special delivery!', last: 'Return to sender.' },
+  { id: 'midas', name: 'Midas', quote: 'I said everything.', speed: 48, tough: 1.3, hit: 1.1, r: 66, color: '#f0c03a', moves: ['stomp', 'rain', 'ring', 'pull'], ail: 'swollen', rain: 'coin', last: 'Not the seat. Not the SEAT.' },
+  { id: 'medusa', name: 'Medusa', quote: 'Look right here, sweetheart.', speed: 58, tough: .95, hit: 1.1, r: 58, color: '#58a85a', moves: ['cross', 'aimed', 'spiral', 'summon'], ail: 'chafed', last: 'I chipped a nail.' },
+  { id: 'atlas', name: 'Atlas', quote: 'Somebody hit collect.', speed: 46, tough: 1.4, hit: 1.15, r: 70, color: '#c98d66', moves: ['stomp', 'charge', 'ring', 'stomp'], ail: 'cramps', charging: 'Coming through!', last: 'Can somebody get my back?' },
+  { id: 'zeus', words: true, name: 'Zeus', quote: 'WHO AUTHORIZED THAT PAYOUT?', speed: 54, tough: 1.5, hit: 1.15, r: 78, color: '#e9dcc3', moves: ['rain', 'cross', 'wall', 'spiral', 'stomp', 'summon'], ail: 'dizzy', rain: 'bolt', charging: 'MAKE WAY!', last: 'I need... a moment... alone.',
+    bio: 'Lord of the sky, the throne and the slot floor. Invented the thunderclap to cover a noise. Has never once been told the odds, because the last person who tried is a statue now.' },
 ];
 
 // Bosses take their health and damage from their slot; `tough` and `hit` multiply that, so each has its own character.
@@ -449,6 +469,8 @@ export const BOSSES = [
 // On stages with rivals the third is one of the pair, who arrive together. Nobody appears twice on a stage.
 // patch: floor hazards; erupt: warned blasts; wind: gusts; dark: short sight; slip: low grip.
 export const FOE_TIMES = [0, .6, 1.4, 2.3, 3.3, 4.3, 5.5, 6.8, 8.3, 10, 11.6];
+/** A stage can keep its own hours: `slots` for its bosses, `times` for its enemies, `monsterAt` for what comes last. */
+export const slotsOf = stage => stage.slots || BOSS_SLOTS, lengthOf = stage => slotsOf(stage).at(-1).at, monsterAt = stage => stage.monsterAt || 1800;
 export const STAGES = [
   { id: 'lab', name: 'Sanitation Lab', icon: 'flask', text: 'No hazards.', mods: {}, floor: ['#6fc3c9', '#63b6bf'], line: '#4a9aa8', accent: '#d8f978', decor: ['flask', 'bottle', 'petri'], foes: ['germ', 'fly', 'soap', 'labcoat', 'glove', 'beaker', 'syringe', 'culture', 'roomba', 'mask', 'tank'], bosses: ['janitor', 'inspector', 'plumber', 'professor', 'throne'] },
   { id: 'office', name: 'Executive Washroom', icon: 'briefcase', text: 'No hazards. Tougher enemies and more coins.', mods: { gold: .4, foeHp: .05 }, floor: ['#c9b48b', '#bda67b'], line: '#9b845c', accent: '#ffe28a', decor: ['plant', 'briefcase', 'roll'], foes: ['germ', 'memo', 'fly', 'sponge', 'stapler', 'bathbomb', 'necktie', 'cupcake', 'chair', 'mask', 'tank'], bosses: ['janitor', 'hr', 'copier', 'inspector', 'auditor'] },
@@ -466,6 +488,11 @@ export const STAGES = [
   { id: 'space', after: 'candy', name: 'Orbital Lavatory', icon: 'rocket', text: 'Low gravity: everybody slides. Meteors fall.', mods: { xp: .15, knock: .8, spawn: .1 }, slip: true, erupt: 'meteor', pattern: 'metal', floor: ['#55708a', '#4b647d'], line: '#39506a', accent: '#7ae9df', decor: ['satellite', 'nut', 'helmet'], foes: ['germ', 'diaper', 'soap', 'sponge', 'raygun', 'alien', 'oldsat', 'roomba', 'moonrock', 'mask', 'tank'], bosses: ['astronaut', 'vactoilet', 'ufo', 'meteorshower', 'blackhole'] },
   { id: 'web', after: 'space', name: 'World Wide Wipe', icon: 'monitor', text: 'Inside an infected computer. The connection drops, everyone freezes, then they catch up. Sparks burst from the floor. You are pixelated.', mods: { xp: .15, cd: -.05 }, rule: 'lag', fit: 'mosaic', erupt: 'spark', pattern: 'circuit', floor: ['#16264a', '#1b2f5a'], line: '#2f6f8f', accent: '#7dff9a', decor: ['monitor', 'cursor', 'pixel'], signs: ['404', 'NO SIGNAL', 'LOADING...', 'CTRL + POO'], foes: ['bug', 'germ', 'spam', 'cookie', 'cursor', 'phish', 'popup', 'roomba', 'worm', 'trojan', 'captcha'], bosses: ['loading', 'troll', 'firewall', 'bluescreen', 'deadpixel'] },
   { id: 'hell', after: 'space', name: 'Bathroom of the Damned', icon: 'flame', text: 'Lava pools burn you and the enemies. Fire erupts from the floor.', mods: { gold: .6, foeHp: .2, burn: .1 }, patch: 'lava', erupt: 'fire', pattern: 'brick', floor: ['#6d3436', '#622d30'], line: '#431d22', accent: '#ff9a3c', decor: ['skull', 'foe:devil', 'chili'], foes: ['fly', 'rat', 'germ', 'imp', 'bathbomb', 'brush', 'ghost', 'glove', 'gator', 'dumbbell', 'tank'], bosses: ['flylord', 'pepper', 'cerberus', 'dryer', 'devil'] },
+  { id: 'commodus', after: 'craps', name: 'Commodus', icon: 'seven', text: 'One giant slot machine spins for the whole room. What it lands on happens to you, and to them. Bosses take their time here: 29 minutes to win.', mods: { gold: .5, luck: .1 }, rule: 'slots', pattern: 'temple', floor: ['#2d7f86', '#2a777e'], line: '#d9a93a', accent: '#ffd24a', decor: ['coin', 'chip', 'ticket'], signs: ['CASHIER', 'LOOSEST SEATS', 'NO CLOCKS', 'HOLD AND SPIN', 'RESTROOMS: ASK ZEUS'], foes: ['loosechange', 'stoolpigeon', 'chip', 'amphora', 'toga', 'cherub', 'harpy', 'gorgonzola', 'seatguard', 'slot', 'bust'], bosses: ['humancondition', 'seatsaver', 'slottech', 'hermes', 'midas', 'medusa', 'atlas', 'zeus'],
+    // Its own hours. Change a boss's time here and everything else follows.
+    times: [0, .6, 1.4, 2.3, 3.3, 4.6, 6.5, 9.5, 13.5, 17.5, 21.5], monsterAt: 2400, slots: [
+      { at: 180, hp: 1500, dmg: 18, xp: 60, late: 0 }, { at: 360, hp: 4800, dmg: 20, xp: 120, late: 1 }, { at: 540, hp: 12500, dmg: 24, xp: 200, late: 2 }, { at: 780, hp: 40000, dmg: 28, xp: 300, late: 3 },
+      { at: 1020, hp: 62000, dmg: 30, xp: 450, late: 3 }, { at: 1260, hp: 140000, dmg: 32, xp: 600, late: 3 }, { at: 1500, hp: 240000, dmg: 34, xp: 800, late: 3 }, { at: 1740, hp: 480000, dmg: 36, xp: 1000, late: 4 }] },
 ];
 /** First three are open; each later stage opens after five minutes on the one before it, or on the one named in `after`. */
 export const OPEN_STAGES = 3, UNLOCK_TIME = 300;
@@ -476,7 +503,7 @@ export const PATCH_CELL = 360;
 /** What each floor does to whoever walks on it: speed for you, speed for them, and how much grip is left. */
 export const GROUND = { mud: { you: .6, them: .6 }, syrup: { you: .6, them: .6 }, water: { you: 1, them: .65, grip: 2.4 }, milk: { you: 1.1, them: 1.1, grip: 2 }, grease: { you: 1.2, them: 1.2, grip: 1.6 }, lava: { you: 1, them: 1 }, ice: { you: 1, them: 1, grip: 2.4 } };
 /** Never touch the floor. The ones at home in lava do not mind it either. */
-export const FLYERS = ['fly', 'bat', 'gull', 'ghost', 'glowstick', 'raygun', 'oldsat', 'bug', 'alien', 'roach'], FIREPROOF = ['imp', 'bathbomb'];
+export const FLYERS = ['fly', 'bat', 'gull', 'ghost', 'glowstick', 'raygun', 'oldsat', 'bug', 'alien', 'roach', 'stoolpigeon', 'cherub', 'harpy', 'toga'], FIREPROOF = ['imp', 'bathbomb'];
 const SHRUGS = { lava: 'lava', mud: 'mud', milk: 'spilled milk', grease: 'grease', water: 'deep water', syrup: 'syrup', ice: 'ice', fire: 'bursts of fire', meteor: 'meteors' };
 /** What a butt does not mind, in words. */
 export const shrugs = b => { const p = b.proof || {}; return [...(p.floors || []), ...(p.bursts || [])].map(k => SHRUGS[k]).concat((p.half || []).map(k => `half of ${SHRUGS[k]}`), (p.ails || []).map(id => byId(AILMENTS, id).name.toLowerCase())); };

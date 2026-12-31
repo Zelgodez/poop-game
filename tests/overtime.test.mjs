@@ -9,7 +9,8 @@ import { hasIcon } from '../dist/run-art.mjs';
 import { SCORES } from '../dist/run-sounds.mjs';
 import { readFileSync } from 'node:fs';
 const seeded = s => () => ((s = Math.imul(s, 1664525) + 1013904223 | 0) >>> 0) / 4294967296;
-const still = { x: 0, y: 0 }, art = readFileSync(new URL('../dist/run-cast3.mjs', import.meta.url), 'utf8');
+const still = { x: 0, y: 0 }, art = readFileSync(new URL('../dist/run-cast3.mjs', import.meta.url), 'utf8') + readFileSync(new URL('../dist/run-bodies7.mjs', import.meta.url), 'utf8');
+const gear = readFileSync(new URL('../dist/run-cast4.mjs', import.meta.url), 'utf8');
 const make = (o = {}) => new Run({ rng: seeded(o.seed || 5), ...o });
 const late = (o = {}) => { const r = make(o); skipToMonster(r); return r; };
 /** Run on for a while without dying; collects the names of everything that happened. */
@@ -19,7 +20,7 @@ const step = (r, sec, inp = () => still, each) => { const seen = {}; for (let i 
 for (const p of [...PERKS, ...OVERTIME]) assert(hasIcon(p.icon) && p.name, p.id);
 for (const k of ['overtime', 'omen', 'monster', 'rage', 'monsterdown', 'gulp', 'burp']) assert(SCORES[k], k);
 assert.equal(MONSTERS.length, D.STAGES.length); for (const s of D.STAGES) assert.equal(MONSTERS.filter(m => m.stage === s.id).length, 1, `${s.id} has one monster`);
-for (const m of MONSTERS) { assert(art.includes(`    ${m.id}(c, f)`), `${m.id} is drawn`); assert(m.quote && m.bio.length > 40 && m.lines.length === 3, m.id); assert(D.byId(D.AILMENTS, m.ail), m.ail); assert.equal(m.moves.length, 3); const o = L.OUTFITS.filter(o => o.boss === m.id && !o.gear); assert.equal(o.length, 1, `${m.id} leaves an outfit`); assert(art.includes(`    ${o[0].id}(c)`) || art.includes(` ${o[0].id}(c)`), o[0].id); if (m.rain.startsWith('foe:')) assert(D.byId(D.ENEMIES, m.rain.slice(4)), m.rain); else assert(hasIcon(m.rain), m.rain); }
+for (const m of MONSTERS) { assert(art.includes(`    ${m.id}(c, f)`) || art.includes(`    ${m.id}: { fit`), `${m.id} is drawn`); assert(m.quote && m.bio.length > 40 && m.lines.length === 3, m.id); assert(D.byId(D.AILMENTS, m.ail), m.ail); assert.equal(m.moves.length, 3); const o = L.OUTFITS.filter(o => o.boss === m.id && !o.gear); assert.equal(o.length, 1, `${m.id} leaves an outfit`); assert(art.includes(`    ${o[0].id}(c)`) || art.includes(` ${o[0].id}(c)`) || gear.includes(`    ${o[0].id}(c)`), o[0].id); if (m.rain.startsWith('foe:')) assert(D.byId(D.ENEMIES, m.rain.slice(4)), m.rain); else assert(hasIcon(m.rain), m.rain); }
 
 // The eight older stages each have at least four enemies seen nowhere else.
 for (const s of D.STAGES) { const plain = ['lab', 'office', 'locker', 'porta', 'diner', 'sewer', 'haunted', 'space'].includes(s.id), own = s.foes.filter(id => D.STAGES.every(q => q === s || !q.foes.includes(id))); assert(own.length >= (plain ? 4 : 1), `${s.id}: ${own.length} of its own`); }

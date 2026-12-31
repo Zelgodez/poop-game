@@ -3,7 +3,7 @@
 // Like run-sim.mjs this has no drawing: run-extras.mjs draws the beams, rings and safe spots,
 // run-cast3.mjs draws the monsters themselves.
 import { cast } from './run-lore.mjs';
-import { BOSSES, BOSS_SLOTS, LATE_SLOT, ENEMIES, GOBLIN, STAGES, PASSIVES, WEAPONS, byId } from './run-data.mjs';
+import { BOSSES, LATE_SLOT, monsterAt, ENEMIES, GOBLIN, STAGES, PASSIVES, WEAPONS, byId } from './run-data.mjs';
 import { STEPS, clear, loosen, chat, signature, scar } from './run-fight.mjs';
 const TAU = Math.PI * 2, lv = e => Math.min(3, e.phase);
 
@@ -45,7 +45,7 @@ export const OVERTIME = [
 export const MONSTER_AT = 1800, EVERY = 180;
 
 /** Called when the player decides to keep going. */
-export function openOvertime(r) { r.ot = { at: Math.max(r.rush || r.mode === 'rush' ? 0 : 900, Math.ceil((r.t + 45) / EVERY) * EVERY), def: null, left: 0, seen: [], next: r.mode === 'rush' ? Infinity : MONSTER_AT }; }
+export function openOvertime(r) { r.ot = { at: Math.max(r.rush || r.mode === 'rush' ? 0 : r.length, Math.ceil((r.t + 45) / EVERY) * EVERY), def: null, left: 0, seen: [], next: r.mode === 'rush' ? Infinity : monsterAt(r.stage) }; }
 function closeEvent(r, o, paid) { const d = o.def; if (!d) return; d.end?.(r, o); o.def = null; o.clock = 0; if (!paid) return; r.tally.overtime++; r.drops.push({ kind: 'chest', x: r.p.x + 60, y: r.p.y - 60 }); r.events.push({ e: 'overdone', def: d }); }
 export function startEvent(r, d) { const o = r.ot; o.def = d; o.left = d.time; o.seen.push(d.id); const note = d.start?.(r, o); r.events.push({ e: 'over', def: d, note: note || d.text }); }
 export function stepOvertime(r, dt) {
@@ -113,19 +113,22 @@ export const MONSTERS = [
   { id: 'numberthree', stage: 'hell', name: 'Number Three', words: true, quote: 'There was one. There was two.', color: '#8a3f24', speed: 60, ail: 'feverish', rain: 'flame',
     moves: [['charge', 'debris', 'ring'], ['rampage', 'beam', 'quake'], ['flood', 'rampage', 'stream', 'quake']], shout: { flood: 'BURN!', beam: 'All three. Together.' },
     lines: ['Heads two and three are awake.', 'NOBODY HAS EVER SEEN THIS PART.', 'Four... is coming...'], bio: 'Doctors deny it. Plumbers cross themselves. Three heads, one body, and no known cure.' },
+  { id: 'typhon', stage: 'commodus', words: true, name: 'Typhon', quote: 'THE HOUSE IS HUNGRY.', color: '#7b4bb8', speed: 48, tough: 1.1, ail: 'broke', rain: 'coin',
+    moves: [['vacuum', 'debris', 'cross'], ['slams', 'beam', 'rampage'], ['flood', 'beam', 'quake', 'vacuum']], shout: { flood: 'NO MORE COMPS!', vacuum: 'Insert everything.', beam: 'Minimum bet: you.' },
+    lines: ['The middle one is asleep.', 'ALL THREE HEADS ARE UP.', 'One free... bathroom visit...'], bio: 'Under every casino there is something that eats what the machines take. It has three heads, one broken jackpot and a very long memory for winners.' },
 ];
 for (const m of MONSTERS) { m.r = 108; m.monster = true; m.last = m.lines[2]; }
 export const SLOT = { at: MONSTER_AT, hp: 150000, dmg: 34, xp: 2600 };
 
 const lunch = e => e.boss && !e.dead && !e.secret && !e.monster;
-const whose = r => (r.t < MONSTER_AT + 300 && MONSTERS.find(m => m.stage === r.stage.id)) || any(r, MONSTERS);
+const whose = r => (r.t < monsterAt(r.stage) + 300 && MONSTERS.find(m => m.stage === r.stage.id)) || any(r, MONSTERS);
 function scatter(r, stay = () => false) {
   // Everybody else has the sense to leave.
   let n = 0; for (const e of r.enemies) if (!e.secret && !stay(e)) { e.dead = true; if (n++ < 40) r.events.push({ e: 'kill', x: e.x, y: e.y, color: e.def.color, r: e.r }); }
   r.foeShots.length = 0;
 }
 function arrive(r, def, x, y) {
-  const e = r.spawn(def, x, y, { boss: { ...SLOT, at: r.t, hp: SLOT.hp * (1 + Math.max(0, r.t - MONSTER_AT) / 900) } });
+  const e = r.spawn(def, x, y, { boss: { ...SLOT, at: r.t, hp: SLOT.hp * (1 + Math.max(0, r.t - monsterAt(r.stage)) / 900) } });
   if (!r.wide) { r.wide = true; r.viewR *= 1.25; } // the camera steps back to fit it in
   e.monster = true; e.phase = 1; e.turnNo = 0; e.clock = 2.4; r.monster = e; r.ot.omen = true; return e;
 }
@@ -227,9 +230,9 @@ export function stepBig(r, e, dt) {
 
 /** Testing: finishes a build and jumps to just before the monster. Nothing from such a run is saved. */
 export function skipToMonster(r, guest) {
-  r.test = r.won = true; r.rush = null; r.continueEndless(); r.queue = []; r.bossIndex = BOSS_SLOTS.length; r.t = MONSTER_AT - 12; r.enemies.length = r.foeShots.length = 0; r.met = 99; r.level = Math.max(r.level, 100); r.xp = 0;
+  r.test = r.won = true; r.rush = null; r.continueEndless(); r.queue = []; r.bossIndex = r.sched.length; r.t = monsterAt(r.stage) - 12; r.enemies.length = r.foeShots.length = 0; r.met = 99; r.level = Math.max(r.level, 100); r.xp = 0;
   for (const w of WEAPONS) if (r.weapons.length < 6) r.weapons.some(x => x.id === w.id) || r.addWeapon(w.id); r.passives = r.weapons.map(w => ({ id: byId(WEAPONS, w.id).with, level: 5 })); for (const w of r.weapons) { w.level = 8; w.evo = true; } void PASSIVES;
-  for (const p of PERKS) r.perks[p.id] = Math.min(p.max, p.id === 'omight' ? 14 : 6); r.findCombos(); r.p.hp = r.s.hp; openOvertime(r); r.ot.at = MONSTER_AT + EVERY;
+  for (const p of PERKS) r.perks[p.id] = Math.min(p.max, p.id === 'omight' ? 14 : 6); r.findCombos(); r.p.hp = r.s.hp; openOvertime(r); r.ot.at = monsterAt(r.stage) + EVERY;
   r.eliteAt = r.hordeAt = r.eventAt = r.goblinAt = r.dealAt = r.jobAt = r.nextBoss = r.t + 30;
   if (guest) r.nextBoss = r.t + 5; // so there is somebody for it to eat
 }

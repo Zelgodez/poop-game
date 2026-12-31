@@ -1,5 +1,5 @@
 // The skeleton kit: joints, limbs, ropes, faces and small effects that every boss body is built from.
-// The bodies themselves are in run-bodies1.mjs to run-bodies6.mjs, one entry per boss: how it moves, and how it goes.
+// The bodies themselves are in run-bodies1.mjs to run-bodies7.mjs, one entry per boss: how it moves, and how it goes.
 // run-rig.mjs works out the pose P from the fight and calls them.
 //
 // P: t      seconds                    ph     phase, 1 to 4

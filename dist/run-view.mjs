@@ -10,6 +10,9 @@ import { secretFoes, outfits, objects, under, over, above } from './run-extras.m
 import { moreFoes2, outfits2, objects2 } from './run-cast2.mjs';
 import { moreFoes3, outfits3 } from './run-cast3.mjs';
 import { moreFoes4, outfits4 } from './run-cast4.mjs';
+import { moreFoes5 } from './run-cast5.mjs';
+import { temple } from './run-temple.mjs';
+import { errands } from './run-commodus.mjs';
 import { layered, place, shows } from './run-looks.mjs';
 import { GEAR, fileOf } from './run-dossier.mjs';
 import { gearArt, trail, aura } from './run-gear.mjs';
@@ -186,7 +189,7 @@ const FOES = {
   plumber(c, f) { box(c, -40, -6, 80, 58, 18); ink(c, f); box(c, -24, 8, 48, 44, 8); ink(c, '#3b63a8', 4); for (const s of [-1, 1]) oval(c, s * 16, 14, 5, 5, '#ffd84f'); circle(c, 0, -26, 27); ink(c, '#efbd97'); c.beginPath(); c.arc(0, -34, 29, Math.PI, 0); c.closePath(); ink(c, '#b43c32'); box(c, -34, -38, 68, 9, 4); ink(c, '#b43c32', 3); eyes(c, 0, -24, 11, 6); c.beginPath(); c.moveTo(-22, -8); c.quadraticCurveTo(0, -24, 22, -8); c.quadraticCurveTo(10, 0, 0, -6); c.quadraticCurveTo(-10, 0, -22, -8); c.fillStyle = '#3e2720'; c.fill(); c.save(); c.translate(-46, 6); c.rotate(-.5); box(c, -5, -32, 10, 52, 3); ink(c, '#a7b3bd', 4); box(c, -14, -44, 28, 16, 4); ink(c, '#a7b3bd', 4); c.restore(); },
   throne(c, f) { box(c, -38, -62, 76, 52, 10); ink(c, '#dfe5de'); box(c, -44, -68, 88, 13, 5); ink(c, f, 4); poly(c, [-26, -68], [-30, -80], [-13, -73], [0, -80], [13, -73], [30, -80], [26, -68]); ink(c, '#ffd24a', 3); c.beginPath(); c.moveTo(-50, 0); c.bezierCurveTo(-50, 40, -28, 46, -24, 60); c.lineTo(24, 60); c.bezierCurveTo(28, 46, 50, 40, 50, 0); c.closePath(); ink(c, f); c.beginPath(); c.ellipse(0, 0, 54, 20, 0, 0, TAU); ink(c, '#fbfbf3'); oval(c, 0, 1, 40, 13, '#3c1530'); for (let i = -3; i < 4; i++) poly(c, [i * 11 - 5, -10 + Math.abs(i)], [i * 11 + 5, -10 + Math.abs(i)], [i * 11, 1]), c.fillStyle = '#fff', c.fill(); eyes(c, 0, -34, 17, 10); },
 };
-Object.assign(FOES, moreFoes(KIT), secretFoes(KIT), moreFoes2(KIT), moreFoes3(KIT), moreFoes4(KIT));
+Object.assign(FOES, moreFoes(KIT), secretFoes(KIT), moreFoes2(KIT), moreFoes3(KIT), moreFoes4(KIT), moreFoes5(KIT));
 export const RIG = rigs(KIT); Object.assign(FOES, RIG.still);
 const SCALE = 1 / 50, FOE_SIZE = 180;
 const OBJECTS = { ...objects(KIT), ...objects2(KIT) }, object = id => sprite('obj' + id, 240, c => { c.scale(2, 2); OBJECTS[id](c); });
@@ -263,7 +266,8 @@ const duckSprite = () => sprite('duck', 72, c => { c.beginPath(); c.ellipse(-3, 
 const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const dieFace = n => sprite('die' + n, 64, c => { box(c, -25, -25, 50, 50, 11); ink(c, '#e8443f', 3); for (const i of PIPS[n - 1]) oval(c, (i % 3 - 1) * 14, (Math.floor(i / 3) - 1) * 14, 5.5, 5.5, '#fff'); });
 const WAVE = { boom: '#ffb04d', clap: '#ffd9c4', thunder: '#fff27a', fart: '#9be24f', pop: '#ffe27a', soda: '#ffb3e6', steam: '#ffffff', sludge: '#a7e04c', meteor: '#ff9a4d', fire: '#ff6a2a', blink: '#c79bff', heal: '#8dffb0', suds: '#bfe9ff', cans: '#8fe3dc', dice: '#ff9a8a', spark: '#7df0ff' };
-const ERUPT = { steam: 'steam', sludge: 'hazard', meteor: 'meteor', dice: 'dice', spark: 'bolt', fire: 'flame', suds: 'bubbles', cans: 'soda' };
+const TEMPLE = temple({ ...KIT, picture });
+const ERUPT = { sack: 'sack', steam: 'steam', sludge: 'hazard', meteor: 'meteor', dice: 'dice', spark: 'bolt', fire: 'flame', suds: 'bubbles', cans: 'soda' };
 
 export class RunView {
   constructor(canvas) { this.canvas = canvas; this.c = canvas.getContext('2d', { alpha: false }); this.bits = []; this.texts = []; this.stains = []; this.path = []; this.steps = 0; this.shake = this.pan = 0; this.squash = 0; this.open = 0; this.fallen = []; this.fit = null; this.shakeOn = this.flashOn = true; this.quiet = 0;
@@ -276,6 +280,10 @@ export class RunView {
       if (kind === 'plank') for (let j = 0; j < 8; j++) { c.fillStyle = stage.floor[j % 2]; c.fillRect(0, j * 32, 256, 32); c.strokeStyle = stage.line; c.strokeRect(-4, j * 32, 264, 32); const x = j * 97 % 256; stroke(c, stage.line, 2, [x, j * 32], [x, j * 32 + 32]); stroke(c, stage.line + '66', 2, [20, j * 32 + 12], [110, j * 32 + 14]); stroke(c, stage.line + '66', 2, [140, j * 32 + 22], [230, j * 32 + 20]); }
       if (kind === 'brick') for (let j = 0; j < 8; j++) for (let i = -1; i < 4; i++) { const x = i * 64 + (j % 2) * 32; c.fillStyle = (i + j * 3) % 4 ? a : b; c.fillRect(x, j * 32, 64, 32); c.strokeStyle = stage.line; c.lineWidth = 3; c.strokeRect(x, j * 32, 64, 32); }
       if (kind === 'grass') for (let i = 0; i < 60; i++) { const x = 8 + mix(i) * 240, y = 14 + mix(i + 80) * 236; stroke(c, i % 3 ? stage.line : '#9ccb70', 3, [x, y], [x - 3, y - 9]); stroke(c, i % 3 ? stage.line : '#9ccb70', 3, [x, y], [x + 4, y - 8]); }
+      if (kind === 'temple') { // teal marble in big slabs, with gold and white veins
+        for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { c.fillStyle = stage.floor[(i + j) % 2]; c.fillRect(i * 128, j * 128, 128, 128); } for (let i = 0; i < 14; i++) { const x = mix(i + 5) * 256, y = mix(i + 60) * 256; c.save(); c.translate(x, y); c.rotate(mix(i) * 3); oval(c, 0, 0, 34, 9, i % 2 ? '#ffffff0d' : '#0b3a4218'); c.restore(); }
+        for (const [d, q, w] of [['M-10 60Q40 40 60 74T130 60T190 96T266 70', '#ffffff30', 3], ['M40 -10Q30 50 70 90T60 180T96 266', '#ffffff24', 2.5], ['M150 -10Q176 40 150 90T200 170T186 266', stage.line + '66', 2.5], ['M-10 200Q50 176 90 206T180 190T266 214', stage.line + '4d', 2]]) { c.strokeStyle = q; c.lineWidth = w; c.stroke(new Path2D(d)); }
+        c.strokeStyle = '#14454c'; c.lineWidth = 2.5; c.strokeRect(0, 0, 128, 128); c.strokeRect(128, 128, 128, 128); c.strokeRect(128, 0, 128, 128); c.strokeRect(0, 128, 128, 128); for (const x of [0, 128, 256]) for (const y of [0, 128, 256]) { poly(c, [x, y - 11], [x + 11, y], [x, y + 11], [x - 11, y]); c.fillStyle = stage.line; c.fill(); c.stroke(); } }
       if (kind === 'felt') { for (let i = 0; i < 420; i++) { const x = mix(i) * 256, y = mix(i + 500) * 256; stroke(c, i % 2 ? b : '#ffffff0d', 2, [x, y], [x + 5, y + 3]); } c.lineWidth = 3; c.strokeStyle = stage.line; for (const [x, y] of [[0, 0], [256, 0], [0, 256], [256, 256], [128, 128]]) { poly(c, [x, y - 40], [x + 26, y], [x, y + 40], [x - 26, y]); c.stroke(); poly(c, [x, y - 24], [x + 15, y], [x, y + 24], [x - 15, y]); c.fillStyle = stage.line + '66'; c.fill(); } }
       if (kind === 'circuit') { c.lineWidth = 4; for (const d of ['M0 40H70L100 70V140L130 170H256', 'M40 0V60L20 80V256', 'M256 40H190L160 70V110', 'M200 256V210L170 180', 'M0 200H60L90 230V256M40 256V256', 'M90 0V26', 'M256 200H226']) { c.strokeStyle = stage.line + 'aa'; c.stroke(new Path2D(d)); } for (const [x, y] of [[160, 110], [170, 180], [90, 26], [226, 200]]) { circle(c, x, y, 6); c.fillStyle = stage.line; c.fill(); } box(c, 186, 100, 44, 44, 4); c.fillStyle = b; c.fill(); c.stroke(); for (let i = 0; i < 4; i++) { c.fillStyle = stage.line; c.fillRect(180, 105 + i * 10, 6, 4); c.fillRect(230, 105 + i * 10, 6, 4); } }
       if (kind === 'pool') for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { c.fillStyle = mix(i * 7 + j * 13) > .82 ? '#a9dbe6' : stage.floor[(i + j) % 2]; c.fillRect(i * 32, j * 32, 32, 32); c.strokeStyle = stage.line; c.strokeRect(i * 32, j * 32, 32, 32); c.fillStyle = '#ffffff44'; c.fillRect(i * 32 + 4, j * 32 + 4, 10, 4); }
@@ -308,7 +316,8 @@ export class RunView {
     c.setTransform(d * k, 0, 0, d * k, d * w / 2 - ox * d * k, d * h / 2 - oy * d * k); c.lineCap = c.lineJoin = 'round';
     // Floor, fixtures and stains.
     const tile = this.floorTile(run.stage); for (let x = Math.floor((ox - vx) / 256) * 256; x < ox + vx; x += 256) for (let y = Math.floor((oy - vy) / 256) * 256; y < oy + vy; y += 256) c.drawImage(tile, x, y, 256.5, 256.5);
-    for (let i = Math.floor((ox - vx) / 320) - 1; i <= (ox + vx) / 320; i++) for (let j = Math.floor((oy - vy) / 320) - 1; j <= (oy + vy) / 320; j++) this.fixture(c, i, j, run.stage);
+    const marble = run.stage.pattern === 'temple'; this.kit.seen = seen; this.kit.calm = this.calm; this.kit.frame = { ox, oy, vx, vy };
+    if (marble) TEMPLE.floorOf(c, run, t, this.kit, this.kit.frame); else for (let i = Math.floor((ox - vx) / 320) - 1; i <= (ox + vx) / 320; i++) for (let j = Math.floor((oy - vy) / 320) - 1; j <= (oy + vy) / 320; j++) this.fixture(c, i, j, run.stage);
     if (run.stage.patch) { const look = PATCHES[run.stage.patch]; for (let i = Math.floor((ox - vx) / PATCH_CELL) - 1; i <= (ox + vx) / PATCH_CELL + 1; i++) for (let j = Math.floor((oy - vy) / PATCH_CELL) - 1; j <= (oy + vy) / PATCH_CELL + 1; j++) { const q = patchIn(run.stage, i, j); if (q && seen(q, q.r)) this.patch(c, q, look, run.stage.patch, t); } }
     for (const q of this.stains) if (seen(q)) { c.save(); c.translate(q.x, q.y); c.globalAlpha = .28; for (let i = 0; i < 4; i++) oval(c, Math.cos(q.seed + i * 2) * q.r * .5, Math.sin(q.seed + i * 2) * q.r * .35, q.r * .6, q.r * .42, q.color); c.restore(); }
     scars(c, run, seen); for (const z of run.zones) if (seen(z, z.r)) this.zone(c, z, t);
@@ -316,7 +325,7 @@ export class RunView {
     // Aura under everyone's feet.
     const cloud = run.weapons.find(o => o.id === 'cloud'); if (cloud) { const r = 74 * run.stat(cloud).area; c.globalAlpha = .75; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + t * .5, q = r * .62; c.save(); c.translate(p.x + Math.cos(a) * q, p.y + Math.sin(a) * q); c.rotate(t * .4 + i); const z = r * 1.05; c.drawImage(gas(i % 3), -z / 2, -z / 2, z, z); c.restore(); } c.globalAlpha = .4; circle(c, p.x, p.y, r); c.strokeStyle = cloud.evo ? '#d6a4ff' : '#b8f56a'; c.lineWidth = 2; c.setLineDash([7, 8]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
     if (this.fit?.length && !run.meal) { const last = this.path[0]; if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 13) { if (last && Math.hypot(p.x - last.x, p.y - last.y) > 260) this.path = []; this.path.unshift({ x: p.x, y: p.y, n: this.steps++, t }); if (this.path.length > 22) this.path.pop(); } while (this.path.length > 1 && t - this.path.at(-1).t > 1.6) this.path.pop(); effects(c, this.fit, p.x, p.y, 23 * s.size, t, this.path, this.calm, true); }
-    this.kit.seen = seen; this.kit.calm = this.calm; under(c, run, t, this.kit);
+    under(c, run, t, this.kit);
     for (const m of run.mines) if (seen(m)) c.drawImage(picture(m.w.evo ? 'popcorn' : 'corn', 48), m.x - 13, m.y - 13, 26, 26);
     for (const o of run.drops) if (seen(o)) this.drop(c, o, t);
     // Enemies back to front.
@@ -328,10 +337,10 @@ export class RunView {
     const ducks = run.weapons.find(o => o.id === 'ducks'); if (ducks) { const n = run.stat(ducks).n; for (let i = 0; i < n; i++) { const q = run.duck(i, n); c.drawImage(duckSprite(), q.x - 17, q.y - 17 + Math.sin(t * 6 + i) * 3, 34, 34); } }
     const beam = run.weapons.find(o => o.id === 'bidet'); if (beam) { const st = run.stat(beam), len = 175 * st.area, wide = 13 * Math.sqrt(st.area); for (let i = 0; i < st.n; i++) { const a = beam.angle + i / st.n * TAU, ex = p.x + Math.cos(a) * len, ey = p.y + Math.sin(a) * len; stroke(c, '#4cbde477', wide * 2, [p.x, p.y], [ex, ey]); stroke(c, '#dff8ff', wide * .8, [p.x, p.y], [ex, ey]); for (let j = 0; j < 3; j++) { const q = (t * 2.2 + j / 3) % 1; oval(c, p.x + Math.cos(a) * len * q, p.y + Math.sin(a) * len * q, wide * .5, wide * .5, '#fff'); } } }
     for (const b of run.shots) if (seen(b)) { const z = b.r * (b.kind === 'bubble' ? 2.7 : b.kind === 'swarm' ? 5 : 3.6), spin = b.kind === 'plunger' || b.kind === 'swarm' || (b.kind === 'lob' && b.evo) ? Math.atan2(b.vy, b.vx) : b.rot; c.save(); c.translate(b.x, b.y); c.rotate(spin); c.drawImage(shotSprite(b), -z / 2, -z / 2, z, z); c.restore(); }
-    over(c, run, t, this.kit);
+    over(c, run, t, this.kit); if (marble) TEMPLE.people(c, run, t, this.kit);
     for (const o of run.drops) if (o.kind !== 'gem' && o.kind !== 'coin' && seen(o)) this.dropLabel(c, o);
     for (const o of run.props) if (seen(o)) this.dropLabel(c, { ...o, y: o.y + 16 });
-    this.player(c, run); above(c, run, t, this.kit); // On top, so you never lose yourself in the crowd.
+    this.player(c, run); if (run.ward) for (let i = 0; i < run.ward; i++) { const a = i / run.ward * TAU + (this.calm ? 0 : t * 1.6), z = run.radius + 22; c.drawImage(picture('shield', 64), p.x + Math.cos(a) * z - 11, p.y + Math.sin(a) * z * .75 - 11, 22, 22); } above(c, run, t, this.kit); // On top, so you never lose yourself in the crowd.
     foeShots(c, run.foeShots, t, this.kit, seen);
     for (const q of run.waves) if (q.kind === 'swing') { const u = q.life / q.max; c.beginPath(); c.arc(q.x, q.y, q.r, q.a - q.half, q.a + q.half); c.arc(q.x, q.y, q.r * (.45 + .3 * (1 - u)), q.a + q.half, q.a - q.half, true); c.closePath(); c.globalAlpha = u; c.fillStyle = '#e9f6ff'; c.fill(); c.strokeStyle = '#5a8fd0'; c.lineWidth = 4; c.stroke(); c.globalAlpha = 1; } else { const a = q.life / q.max, r = q.r * (1 - a * .6); c.globalAlpha = a * .8; circle(c, q.x, q.y, r); c.strokeStyle = WAVE[q.kind] || '#fff'; c.lineWidth = 5 + a * 9; c.stroke(); c.globalAlpha = a * .25; c.fillStyle = WAVE[q.kind] || '#fff'; c.fill(); c.globalAlpha = 1; }
     for (const b of run.bolts) if (b.laser) { const [m, n] = b.path, u = b.life / .22; stroke(c, `rgba(255,60,120,${u * .6})`, b.laser * 2.4 * u + 3, [m.x, m.y], [n.x, n.y]); stroke(c, `rgba(255,240,250,${u})`, b.laser * .8 * u + 1, [m.x, m.y], [n.x, n.y]); } else b.path.slice(1).forEach((q, i) => { const o = b.path[i], mx = (o.x + q.x) / 2 + (Math.random() - .5) * 26, my = (o.y + q.y) / 2 + (Math.random() - .5) * 26, hue = (i * 47 + t * 300) % 360; stroke(c, `hsla(${hue},90%,62%,${b.life * 3})`, 8, [o.x, o.y], [mx, my], [q.x, q.y]); stroke(c, `rgba(255,255,255,${b.life * 4})`, 3, [o.x, o.y], [mx, my], [q.x, q.y]); });
@@ -343,8 +352,8 @@ export class RunView {
     if (run.stage.dark || run.blackout || run.darkUntil > t) { const q = (run.monster ? 430 : 250) + Math.sin(t * 3) * 5, g = c.createRadialGradient(p.x, p.y, q * .5, p.x, p.y, q * 1.25); g.addColorStop(0, '#0d071c00'); g.addColorStop(1, '#0d071ce0'); c.fillStyle = g; c.fillRect(ox - vx - 5, oy - vy - 5, vx * 2 + 10, vy * 2 + 10); for (const e of list) if (Math.hypot(e.x - p.x, e.y - p.y) > q * .8) for (const m of [-1, 1]) oval(c, e.x + m * e.r * .26, e.y - e.r * .1, 3, 4, '#ffe27a'); }
     if (run.stage.id === 'casino' || run.table) this.hush(c, run, t, { ox, oy, vx, vy });
     // Edge arrows for things worth walking to, and for bosses.
-    for (const o of [...run.drops.filter(o => ['deal', 'chest', 'cooler', 'jackpot', 'lostduck'].includes(o.kind)), ...(run.job?.spots?.filter(q => q.have < 1) || (run.job?.x !== undefined ? [run.job] : [])).map(q => ({ x: q.x, y: q.y, mark: run.job.def.icon })), ...run.enemies.filter(e => (e.boss || e.def.ai === 'flee') && !e.scene)]) if (!seen(o, -20)) this.pointer(c, o, { ox, oy, vx, vy, k, bars: run.enemies.filter(e => e.boss && !e.mini && !(e.scene && e.monster)).length });
-    if (run.table && !run.meal) this.crowd(c, run, t);
+    for (const o of [...run.drops.filter(o => ['deal', 'chest', 'cooler', 'jackpot', 'lostduck'].includes(o.kind)), ...(run.job?.spots?.filter(q => q.have < 1) || (run.job?.x !== undefined ? [run.job] : [])).map(q => ({ x: q.x, y: q.y, mark: run.job.def.icon })), ...errands(run), ...run.enemies.filter(e => (e.boss || e.def.ai === 'flee') && !e.scene)]) if (!seen(o, -20)) this.pointer(c, o, { ox, oy, vx, vy, k, bars: run.enemies.filter(e => e.boss && !e.mini && !(e.scene && e.monster)).length });
+    if (run.table && !run.meal) this.crowd(c, run, t); if (run.oracle && !run.meal) TEMPLE.hud(c, run, t, this);
     // Danger tint when nearly dead.
     if (p.hp < s.hp * .3 && !run.over) { c.setTransform(d, 0, 0, d, 0, 0); const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.max(w, h) * .65); g.addColorStop(0, '#e0203a00'); g.addColorStop(1, `rgba(224,32,58,${.32 + (this.flashOn ? Math.sin(t * 6) * .1 : .06)})`); c.fillStyle = g; c.fillRect(0, 0, w, h); }
   }
@@ -418,6 +427,7 @@ export class RunView {
     if (o.def) return { color: '#ffe25e', text: o.def.name };
     if (o.kind === 'lostduck') return { icon: 'duck', color: '#c3f966', text: 'Lost duck' };
     if (o.kind === 'poopond') return { icon: 'poopond', color: '#ffd24a', text: o.deal.name };
+    if (o.kind === 'ticket') return { icon: 'ticket', color: '#7fd0ff', text: 'Stamped ticket' };
     if (o.kind === 'jackpot') return { icon: 'gift+star', color: '#ffcf3f', text: 'Secret stash' };
     if (o.kind === 'food') return { icon: o.candy ? 'candy' : 'burrito', color: TYPES.health.color, text: '+25 health', heal: true };
     if (o.kind === 'cooler') return { icon: 'cooler', color: TYPES.health.color, text: '+50% health', heal: true };

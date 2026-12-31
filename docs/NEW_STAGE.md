@@ -163,6 +163,8 @@ At the end of `STAGES` in `run-data.mjs`:
 
 `mods` can be any stat from `STATS` at the top of the file. Stages now use `gold`, `xp`, `luck`, `hp`, `speed`, `crit`, `knock`, `chill`, `burn`, `cd`, `spawn`, `foeHp` and `foeSpeed`, mostly between .05 and .25.
 
+**Longer stages.** A stage can keep its own hours, the way Commodus does: `slots` (one `{ at, hp, dmg, xp, late }` for each boss, as many as you like), `times` (minutes at which each of the 11 enemies starts) and `monsterAt` (seconds). Everything that shows or uses a time reads these. Leave them out for the usual 15 minutes. `rule: 'slots'` is the slot machine itself, in `run-commodus.mjs`.
+
 A new floor pattern is a line in `floorTile` in `run-view.mjs`. It must repeat every 256 pixels without a visible seam.
 
 A new icon goes in `run-art.mjs`; the format is explained at the top of that file.
@@ -175,7 +177,7 @@ At the **end** of `ENEMIES`:
 { id: 'overduebook', name: 'Overdue Book', hp: 26, dmg: 8, speed: 60, r: 15, xp: 2, ai: 'shoot', color: '#aa5555', ail: 'dizzy' },
 ```
 
-**How strong?** The range and the middle value on today's 16 stages, by place in the list:
+**How strong?** The range and the middle value on the first 16 stages, by place in the list:
 
 | Place | Appears | Health | Damage | Speed | Experience |
 |---|---|---|---|---|---|
@@ -375,7 +377,7 @@ The crowd version, the boss bands, the secret boss theme and the low-health vers
 **Numbers and documents**
 
 - `STAGE_NAMES` in `run-goals.mjs`: the joke name for winning here
-- `tests/fights.test.mjs`: the total number of bosses (now 104), also in its first comment
+- `tests/fights.test.mjs`: the total number of bosses (now 114), also in its first comment
 - `tests/stats.test.mjs`: `% 16`, so the new stage is included
 - `README.md`: the counts of enemies, bosses, stages and goals
 - `docs/BOSSES.md`: a table for the new stage and the counts at the top

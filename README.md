@@ -14,11 +14,12 @@ Serve `dist/` with an HTTP static server. No build step, package install, accoun
 ## Butt Survivors
 The main game mode is a roguelike horde survival run, opened from the sandbox with "Play Butt Survivors". The sandbox is saved and frozen while you play. It replaces the twelve trials and the duel in the menu; their code is still in `pilot.js`.
 
-- 21 butts, 20 weapons that each evolve, 26 items, 50 deals with a benefit and a drawback, 22 timed buffs, 18 timed debuffs, 14 weapon combos, 10 bathroom events, 96 enemies, 4 elite types, 72 bosses, 16 secret bosses, 16 monsters at 30:00, 11 endless upgrades, 8 overtime events, 16 stages, 143 goals, 6 difficulty settings (stink levels) and 16 permanent upgrades.
+- 21 butts, 20 weapons that each evolve, 26 items, 50 deals with a benefit and a drawback, 22 timed buffs, 18 timed debuffs, 14 weapon combos, 10 bathroom events, 105 enemies, 4 elite types, 80 bosses, 17 secret bosses, 17 monsters at 30:00, 11 endless upgrades, 8 overtime events, 17 stages, 144 goals, 6 difficulty settings (stink levels) and 16 permanent upgrades.
 - Every butt moves its own way (`STYLES` in `run-data.mjs`, rules in `Run.travel`, animation in `pose()`).
 - New enemies and bosses get a splash screen the moment they first appear in a run; it can be skipped, or turned off from the pause screen.
 - Every butt has a super that opens at level 6 and charges with time and kills (E, the button, or B or X on a gamepad). Each stage has its own object to run into, its own secret boss, and its own music with calm, crowd, boss, secret and low-health layers that cross over on the bar.
-- Boss rivalries at 9:00 on nine stages, six side jobs, a daily run (same butt, stage and twist for everyone that day), a ten-boss rush, 581 things to wear together (one from each of nine groups plus extras; `run-looks.mjs` holds what clashes and how things make room, `run-fitting.mjs` draws the big preview, its twirl and the dice), and endings that depend on what got you.
+- Boss rivalries at 9:00 on nine stages, six side jobs, a daily run (same butt, stage and twist for everyone that day), a ten-boss rush, 637 things to wear together (one from each of nine groups plus extras; `run-looks.mjs` holds what clashes and how things make room, `run-fitting.mjs` draws the big preview, its twirl and the dice), and endings that depend on what got you.
+- **Commodus** is the second casino stage and keeps its own hours: eight bosses, a win at 29:00 and a monster at 40:00. A slot machine spins for the whole room every 20 seconds, favors (F, the horn button, or Y on a gamepad) buy roulette wheels with the coins of the run, and Vinny "The Horn" drops by. Rules in `run-commodus.mjs`, scenery in `run-temple.mjs`, enemies in `run-cast5.mjs`, bosses in `run-bodies7.mjs`. The daily run never picks it, because of its length.
 - `run-powers.mjs` holds supers, objects, jobs, rivals and the rush; `run-lore.mjs` the words and lists; `run-extras.mjs` their drawings; `run-music.mjs` the tunes; `run-sounds.mjs` the effects.
 - Bosses grow with the clock (2x a normal enemy at 3:00, close to 4x at 15:00, smaller on phones), make an entrance, change at half health, make a last stand at 15% and have their own death. On cleared stages some arrive as rare variants. `run-boss.mjs` holds the rules, `run-rig.mjs` and `run-faces.mjs` move and draw them, and `run-dossier.mjs` says who does what: jokes, sounds, tricks, challenges and drops.
 - Every boss owns five things to wear (secret bosses and monsters three) and a glow for the complete set. `run-drops.mjs` holds the odds and the bounty, `run-gear.mjs` the shapes, and `run-crapendium.mjs` the pages about each boss.
@@ -62,6 +63,7 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 `node tests/bosses.test.mjs` (every boss through all four phases; add `0/2`, `1/2` to split it)
 `node tests/fights.test.mjs` (every signature attack hits the careless and can be dodged; add `0/4` to `3/4`)
 `node tests/drops.test.mjs`
+`node tests/commodus.test.mjs`
 `node tests/looks.test.mjs`
 `node tests/extras.test.mjs`
 `node tests/overtime.test.mjs` (add `0/4` to `3/4` to split it)

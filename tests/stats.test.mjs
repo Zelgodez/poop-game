@@ -1,6 +1,7 @@
 // Statistics and goals: every kill and point of damage is put down to something, and runs add up.
 import assert from 'node:assert/strict';
 import * as D from '../dist/run-data.mjs';
+import { oracle } from '../dist/run-commodus.mjs';
 import { Run } from '../dist/run-sim.mjs';
 import { skipToMonster } from '../dist/run-monsters.mjs';
 import { SOURCES, newStats, loadStats, withRun, total, record, statsHtml } from '../dist/run-stats.mjs';
@@ -15,7 +16,7 @@ assert.equal(new Set(GOALS.map(g => g.id)).size, GOALS.length); assert.equal(new
 // Every butt fights for a while on some stage, using its super, objects, dash and body.
 let stats = newStats(); const seen = new Set(), runs = [];
 D.BUTTS.forEach((b, i) => {
-  const r = new Run({ rng: seeded(i + 5), butt: b.id, stage: D.STAGES[i % 16].id }); if (i % 3 === 0) skipToMonster(r); r.test = false;
+  const r = new Run({ rng: seeded(i + 5), butt: b.id, stage: D.STAGES[i % 17].id }); if (i % 3 === 0) skipToMonster(r); r.test = false; if (r.oracle || r.stage.slots) oracle(r).queue.push({ triple: 'seven' });
   for (let n = 0; n < 60 * 45 && !r.over; n++) { r.p.hp = r.s.hp; if (n === 60) r.level = Math.max(r.level, D.SUPER_LEVEL); if (n % 300 === 299) { r.charge = 1; } const o = r.props[0]; if (o && n % 500 > 250) { r.p.x = o.x; r.p.y = o.y; } r.update(1 / 60, { x: Math.cos(n / 90), y: Math.sin(n / 90), dash: n % 170 === 0, super: n % 300 === 0 }); r.events.length = 0; for (let g = 0; r.pending && g < 30; g++) { if (r.pending.type === 'level' || r.pending.type === 'deal') r.choose(0); else r.close(); } }
   const y = r.tally; near(sum(Object.fromEntries(Object.entries(y.by).map(([k, v]) => [k, v.k]))), r.kills, `${b.id}: every kill has a cause`); near(sum(Object.fromEntries(Object.entries(y.by).map(([k, v]) => [k, v.d]))), y.dealt, `${b.id} damage`); near(sum(y.hurtBy), r.damageTaken, `${b.id} harm`); near(sum(y.kinds), r.kills, `${b.id} kinds`);
   for (const k in y.by) { assert(known(k), `unknown source ${k}`); seen.add(k); } const was = JSON.stringify(stats), one = withRun(stats, r); assert.equal(JSON.stringify(stats), was, 'the old record is left alone'); assert.deepEqual(withRun(stats, r), one, 'saving twice changes nothing'); stats = one; runs.push(r);

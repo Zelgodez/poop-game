@@ -3,7 +3,7 @@
 // m      [name, how the body moves while doing it, the attack, a breather afterwards]
 // say    what it mutters when you come close
 // limb   [icon, name] a part that comes loose in the second phase and can be shot off
-const P = Math.PI, H = P / 2, Q = P / 4;
+const P = Math.PI, H = P / 2, Q = P / 4, TURN = P * 2 / 7;
 const A = {
   // ---- Regulars of several stages
   teal: { say: 'Eyes on the road, sweetie.', limb: ['basket', 'Basket'], m: [
@@ -186,6 +186,57 @@ const A = {
     ['Collecting the Balance', 'call', f => { f.adds(0, 'necktie', 4); f.fan(.9, { n: 6, skip: 2, arc: 1.2, look: 'note' }); }],
     ['Stamp Arms', 'slam', f => { for (let i = 0; i < 2; i++) f.rows(i * 1.7, { n: 6, gap: 86, a: i * H, look: 'stamp', mark: 'money', every: .12 }); }],
     ['Full Audit', 'slam', f => { f.rows(0, { n: 7, gap: 80, a: 0, every: .15, look: 'stamp', mark: 'money' }); f.lane(2.2, { on: 'you', mid: true, a: H, look: 'ink', wide: 44 }); f.rows(3, { n: 7, gap: 80, a: 0, every: .15, look: 'stamp', mark: 'money' }); f.wave(5.2, { mark: 'coin' }); }, 1.2]] },
+  // ---- Commodus
+  humancondition: { say: 'You\'re blocking the light.', limb: ['ticket', 'Payout Ticket'], m: [
+    ['Dotted Line', 'point', f => { f.lane(0, { look: 'ticket', wide: 24, len: 520, warm: 1.1 }); f.dash(1, { len: 500, wait: .8, trail: 'slick', every: .2 }); }],
+    ['Two Machines at Once', 'rush', f => { f.dash(0, { len: 430, turn: .5, trail: 'slick', every: .15 }); f.roll(1.4, { look: 'soda', n: 3, arc: .9, v: 230 }); f.dash(2, { len: 430, turn: -.5, trail: 'slick', every: .15 }); }],
+    ['Lanyard on a Mission', 'sweep', f => { f.arm(0, { len: 330, sweep: 2.4, look: 'ticket', tip: 'card' }); f.arm(1.9, { len: 330, sweep: 2.4, way: -f.way, look: 'ticket', tip: 'card' }); f.roll(1.5, { look: 'chip', n: 3, arc: 1, bounce: true }); }],
+    ['Just One More Spin', 'spin', f => { f.spiral(0, { arms: 3, time: 3.4, tooth: 5 }); f.wave(1.2, { look: 'ticket', mark: 'ticket', open: .6 }); f.wave(3.6, { look: 'ticket', mark: 'ticket', open: .6 }); f.rest(5.2, 1.6); }]] },
+  seatsaver: { say: 'That one is taken.', limb: ['handbag', 'Handbag'], m: [
+    ['Handbag Down the Aisle', 'throw', f => { f.roll(0, { look: 'handbag', back: 1.7, v: 380, r: 32 }); f.fan(1.6, { n: 4, skip: 1 }); }],
+    ['Cardigan Across Two Seats', 'sweep', f => { f.tide(0, { look: 'lint', open: 82, mark: 'check', v: 170 }); f.cone(1.8, { half: .5, len: 320, look: 'lint' }); }],
+    ['In Order of Arrival', 'call', f => { ['handbag', 'boot', 'soda'].forEach((look, i) => f.roll(i * .95, { look, turn: [-.5, 0, .5][i], back: 1.6, v: 350, r: 30 })); f.adds(.6, 'stoolpigeon', 2); }],
+    ['Party of Four', 'slam', f => { f.orbit(0, { n: 9, free: [0, 4], look: 'handbag', out: 80, time: 4.2 }); f.rain(.8, { n: 6, r: 54, look: 'handbag', every: .3 }); f.lanes(3, [0, H, P, -H], { look: 'lint', wide: 34 }); f.wave(4.3, { look: 'lint', mark: 'check' }); }, 1]] },
+  slottech: { say: 'It was fine when I left it.', limb: ['lock', 'Key Ring'], m: [
+    ['Service Panel', 'point', f => { f.lane(0, { look: 'metal', wide: 42, len: 420, warm: 1 }); f.lane(1.3, { look: 'cable', wide: 18, len: 560 }); }],
+    ['Signal Test', 'sweep', f => { f.arm(0, { len: 500, sweep: 2.8, time: 2.6, look: 'cable', gap: [170, 290], tip: 'bolt' }); f.fan(2.9, { n: 6, skip: 2 }); }],
+    ['Breakers in Sequence', 'slam', f => { for (let i = 0; i < 3; i++) f.rows(i * 1.7, { n: 5, gap: 112, a: i % 2 * H, look: 'cable', mark: 'check' }); }],
+    ['Off and On Again', 'spin', f => { f.dark(0, 2.6); f.rain(.3, { n: 7, r: 52, look: 'bolt', every: .2 }); f.lanes(2.8, [0, 2.1, -2.1], { look: 'cable', wide: 26 }); f.arm(3.8, { len: 420, sweep: 4.6, time: 2.6, look: 'cable', gap: [90, 200], tip: 'bolt' }); f.rest(6.8, 1); }]] },
+  hermes: { say: 'You were not home.', limb: ['cherubwing', 'Left Wing'], m: [
+    ['Express Lane', 'rush', f => { f.dash(0, { len: 560, wait: .7 }); f.tide(1.1, { look: 'ticket', open: 84, mark: 'check', v: 195 }); }],
+    ['Snagged Ribbon', 'sweep', f => { f.arm(0, { len: 400, sweep: 3.4, time: 1.9, look: 'ticket', tip: 'ticket', gap: [100, 200] }); f.dash(2.2, { len: 480, wait: .65 }); f.fan(3.4, { n: 5, arc: 1 }); }],
+    ['Three Stops', 'rush', f => { f.rain(0, { n: 3, r: 58, look: 'stamp', every: .35, far: 150 }); f.dashes(1.3, 3, 1.1, i => ({ len: 460, wait: .62, turn: [.4, -.4, 0][i] })); }],
+    ['Final Delivery Attempt', 'rush', f => { f.dashes(0, 4, 1.15, i => ({ len: 540, wait: .66, turn: i % 2 ? .45 : -.45 })); f.fans(.6, 3, 1.5, i => ({ n: 6, arc: 1.6, skip: 1 + i })); f.wave(5, { look: 'ticket', mark: 'ticket' }); f.rest(6, 1.2); }]] },
+  midas: { say: 'Shake my hand.', limb: ['coin', 'Gold Ring'], m: [
+    ['Golden Handshake', 'slam', f => { f.rain(0, { n: 1, on: 'you', r: 118, look: 'foe:glove', every: .1 }); f.rain(1.1, { n: 4, r: 52, look: 'coin', every: .25, after: 'slick' }); f.cone(2.2, { half: .5, len: 330, look: 'golden' }); }],
+    ['Liquid Assets', 'throw', f => { f.roll(0, { look: 'bigcoin', n: 5, arc: 1.5, v: 215, r: 28 }); f.roll(1.6, { look: 'bigcoin', n: 4, arc: 1.1, v: 215, r: 28 }); }],
+    ['Touches His Own Backside', 'jump', f => { f.guard(0, 1.4); f.rain(.4, { chase: true, n: 3, every: .7, r: 96, look: 'foe:glove' }); f.hop(3, { r: 150 }); f.wave(4.2, { warm: .3, look: 'golden', mark: 'coin' }); }],
+    ['Everything He Touches', 'slam', f => { f.flood(0, { look: 'golden', n: 3, warm: 2.8 }); f.roll(3, { look: 'bigcoin', n: 6, arc: 2.2, v: 230, r: 28 }); f.rain(4.2, { n: 8, r: 54, look: 'coin', every: .16 }); f.rest(6.4, 1.6); }]] },
+  medusa: { say: 'Eyes up here.', limb: ['mirror', 'Hand Mirror'], m: [
+    ['Two of a Kind', 'point', f => { f.lanes(0, [-.42, .42], { look: 'gaze', wide: 26, len: 560 }); f.lanes(1.3, [0, .84, -.84], { look: 'gaze', wide: 26, len: 560 }); }],
+    ['Right-Angle Glance', 'point', f => { f.lane(0, { look: 'gaze', wide: 28, len: 620, warm: 1 }); f.rows(1.2, { n: 3, gap: 150, look: 'gaze', mark: 'mirror', every: .2 }); f.fan(2.7, { n: 6, skip: 2, look: 'snake' }); }],
+    ['Six Awake, One Asleep', 'spin', f => { for (let i = 0; i < 3; i++) f.lanes(i * 1.35, [0, 1, 2, 3, 4, 5, 6].filter(k => k !== (i * 3 + 2) % 7).map(k => (k - 3) * TURN), { look: 'gaze', wide: 25, len: 540, warm: 1.05 }); f.adds(4.2, 'gorgonzola', 1); }],
+    ['Set in Stone', 'sweep', f => { f.beam(0, { time: 3.6, n: 1, spin: .5, wide: 24 }); f.patch(1.4, 'slick', { on: 'you', n: 3, far: 130 }); f.wave(3.4, { look: 'marble', mark: 'mirror' }); f.wave(4.9, { look: 'marble', mark: 'mirror' }); f.rest(6, 1.2); }]] },
+  atlas: { say: 'Could you hold this?', limb: ['seven', 'Middle Reel'], m: [
+    ['Reel Down the Lane', 'throw', f => { f.roll(0, { look: 'seven', r: 48, v: 270, n: 1 }); f.roll(1.5, { look: 'seven', r: 48, v: 270, n: 1 }); f.rain(1, { n: 4, r: 58, look: 'column', every: .3 }); }],
+    ['Split Barrel', 'throw', f => { f.roll(0, { look: 'seven', r: 40, n: 2, arc: 1.1, v: 330, back: 1.9 }); f.wave(1.8, { look: 'reel', mark: 'seven' }); }],
+    ['Mind the Center Seam', 'slam', f => { f.tide(0, { look: 'reel', open: 78, v: 180, mark: 'seven' }); f.hop(1.7, { r: 160 }); f.tide(3.1, { look: 'reel', open: 78, v: 180, turn: H, mark: 'seven' }); }],
+    ['Dropping the World', 'jump', f => { f.hop(0, { r: 180, wait: 1.2 }); f.wave(1.4, { warm: .3, look: 'marble', mark: 'column' }); f.rows(2.3, { n: 6, gap: 104, look: 'reel', mark: 'seven' }); f.hop(4.2, { r: 180, wait: 1.1 }); f.wave(5.5, { warm: .3, look: 'marble', mark: 'column' }); f.rest(6.4, 2); }]] },
+  zeus: { say: 'You are in my light. I made that light.', limb: ['bolt', 'Golden Lever'], m: [
+    ['Lane, Direction, Strike', 'call', f => { f.rows(0, { n: 5, gap: 116, look: 'thunder', mark: 'column' }); f.lane(1.9, { look: 'thunder', wide: 34, len: 620 }); f.rain(2.4, { n: 5, r: 58, look: 'bolt', every: .22 }); }],
+    ['Lever Torn Off', 'sweep', f => { f.arm(0, { len: 470, sweep: 3.6, time: 2.4, look: 'thunder', gap: [150, 262], tip: 'bolt' }); f.lanes(2.7, [-.7, 0, .7], { look: 'thunder', wide: 28 }); f.wave(3.8, { look: 'thunder', mark: 'column' }); }],
+    ['Three Bolts, Two Columns', 'slam', f => { f.flood(0, { look: 'thunder', n: 3, warm: 2.6 }); f.rain(2.8, { chase: true, n: 3, every: .5, r: 74, look: 'bolt' }); f.flood(4.6, { look: 'thunder', n: 2, warm: 2.6 }); }],
+    ['Emergency Flush', 'inhale', f => { f.pull(0, 4.4); f.arm(.2, { sweep: 5.6, time: 4.4, len: 460, look: 'tide2', wide: 30, gap: [210, 310] }); f.arm(.2, { sweep: 5.6, time: 4.4, len: 460, look: 'tide2', wide: 30, turn: P, gap: [210, 310] }); f.wave(5, { open: .68, look: 'thunder', mark: 'column' }); f.lanes(5.8, [0, H, P, -H], { look: 'thunder', wide: 32 }); f.rest(7.2, 1.8); }]] },
+  hades: { say: 'I have you down for eleven cents.', limb: ['ledger', 'Ledger'], m: [
+    ['Follow the Money', 'point', f => { f.rain(0, { chase: true, n: 6, every: .32, r: 48, look: 'ledger', after: 'slick' }); f.lane(2.4, { look: 'ledgerink', wide: 30 }); }],
+    ['Punched Hole', 'sweep', f => { f.tide(0, { look: 'ledgerink', open: 76, mark: 'check', v: 170 }); f.tide(1.7, { look: 'ledgerink', open: 76, turn: P, mark: 'check', v: 170 }); f.adds(.6, 'toga', 2); }],
+    ['Paid in Full', 'slam', f => { f.rain(0, { chase: true, n: 3, every: .75, r: 88, look: 'stamp' }); f.wave(2.8, { look: 'pastdue', mark: 'ticket' }); f.rows(3.6, { n: 5, gap: 108, look: 'pastdue', mark: 'check' }); }],
+    ['Closing the Books', 'inhale', f => { f.pull(0, 2.2); f.flood(.4, { look: 'ledgerink', n: 2 }); for (let i = 0; i < 2; i++) f.tide(3.4 + i * 1.6, { a: i * P, look: 'pastdue', open: 78, mark: 'ticket', v: 180 }); f.rain(6.4, { n: 6, r: 56, look: 'stamp', every: .15 }); f.rest(8, 1.6); }]] },
+  typhon: { say: 'Feed me a coin.', limb: ['fangs', 'Loose Fang'], m: [
+    ['One Head Sleeps', 'inhale', f => { f.suck(0, 2.2); f.cone(.6, { half: .6, len: 420, look: 'payout', turn: .9 }); f.cone(1.8, { half: .6, len: 420, look: 'payout', turn: -.9 }); f.cone(3, { half: .5, len: 440, look: 'payout' }); }],
+    ['Reels Off the Axle', 'throw', f => { f.roll(0, { look: 'seven', n: 3, arc: 1.3, r: 38, v: 260 }); f.arm(1.2, { len: 420, sweep: 4.2, time: 3, look: 'tentacle', gap: [170, 280] }); f.roll(2.6, { look: 'seven', n: 2, arc: .8, r: 38, v: 260 }); }],
+    ['Wave, Lane, Coin', 'slam', f => { f.wave(0, { look: 'tide2', mark: 'wave' }); f.lanes(1.2, [-.5, 0, .5], { look: 'thunder', wide: 32 }); f.roll(2.4, { look: 'bigcoin', n: 5, arc: 1.4, r: 30, v: 230 }); f.rest(4.6, 1.8); }],
+    ['Counter Runs to Zero', 'inhale', f => { f.flood(0, { look: 'payout', n: 3 }); f.tide(2.9, { look: 'reel', open: 80, mark: 'seven', v: 185 }); f.tide(4.4, { look: 'reel', open: 80, turn: H, mark: 'seven', v: 185 }); f.wave(6, { look: 'payout', mark: 'coin' }); f.lanes(7, [0, Q, H, H + Q, P, -Q, -H - Q], { look: 'thunder', wide: 28 }); f.rest(8.6, 2.4); }]] },
 };
 const B = {
   // ---- Gym Locker Room
