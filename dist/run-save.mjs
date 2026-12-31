@@ -15,6 +15,7 @@ export const extras = () => ({
   pins: [], spent: { perms: 0, butts: 0, fits: 0, vanity: 0 }, vanity: [], frame: '', theme: '', // upgrades: pinned, what coins went on, showing off
   favBosses: [], metAt: {}, deals: {},        // bosses you like, when you last met each, how often you took each deal
   facts: [], tries: {}, // 'item:fiber', 'event:rush': what you have come across, for the Guide
+  live: null,                                 // what the latest run has been paid so far, so that one picked up again is never paid twice
   reports: [], builds: [], plan: '',          // detailed runs, planned builds, the plan in use
   news: Object.fromEntries(NEWS.map(k => [k, []])), // what is new behind each tab
 });
@@ -29,12 +30,13 @@ function loadReport(r) {
   return { b: r.b, s: r.s, m: text(r.m, 8), o: text(r.o, 1), killer: text(r.killer, 30), title: text(r.title, 60), ...Object.fromEntries(['n', 'at', 't', 'level', 'kills', 'bosses', 'dealt', 'taken', 'healed', 'coins', 'supers', 'heat', 'dashes', 'food'].map(k => [k, num(r[k])])),
     weapons: rows(r.weapons, WEAPONS, ['l', 'e', 'd', 'k', 'g']), items: rows(r.items, PASSIVES, ['l']), deals: (Array.isArray(r.deals) ? r.deals : []).filter(id => byId(DEALS, id)).slice(0, 60), marks: (Array.isArray(r.marks) ? r.marks : []).filter(obj).slice(0, 90).map(q => ({ t: num(q.t), k: text(q.k, 4), id: text(q.id, 30) })), goals: (Array.isArray(r.goals) ? r.goals : []).map(g => text(g, 40)).slice(0, 60), loot: known(r.loot, OUTFITS, 60), worn: tidy(r.worn) };
 }
+const loadLive = l => obj(l) && text(l.id, 24) ? { id: text(l.id, 24), paid: num(l.paid), kills: num(l.kills), won: l.won === true, over: l.over === true } : null;
 /** The oldest fields: plain numbers, and which butt and stage are picked. */
 export const loadBasics = x => ({ ...Object.fromEntries(['coins', 'best', 'kills', 'runs', 'wins', 'heat'].map(k => [k, num(x[k])])), butt: byId(BUTTS, x.butt) ? x.butt : 'classic', stage: byId(STAGES, x.stage) ? x.stage : 'lab' });
 /** Reads all of the above from a save. */
 export function loadExtras(x, goals = []) {
   const e = extras(); if (!obj(x)) return e; const s = obj(x.spent) ? x.spent : {}, n = obj(x.news) ? x.news : {}, words = (l, most) => [...new Set(Array.isArray(l) ? l : [])].filter(v => typeof v === 'string').map(v => text(v, 40)).slice(0, most);
-  return { favButts: known(x.favButts, BUTTS), ranks: loadRanks(x.ranks), recent: known(x.recent, STAGES, 5), locks: [...new Set(Array.isArray(x.locks) ? x.locks : [])].filter(k => LOOKS.some(([id]) => id === k)), trackSet: byId(everyBoss, x.trackSet) ? x.trackSet : '',
+  return { live: loadLive(x.live), favButts: known(x.favButts, BUTTS), ranks: loadRanks(x.ranks), recent: known(x.recent, STAGES, 5), locks: [...new Set(Array.isArray(x.locks) ? x.locks : [])].filter(k => LOOKS.some(([id]) => id === k)), trackSet: byId(everyBoss, x.trackSet) ? x.trackSet : '',
     tracked: known(x.tracked, goals, TRACKED), pins: known(x.pins, PERMS), spent: { perms: num(s.perms), butts: num(s.butts), fits: num(s.fits), vanity: num(s.vanity) }, vanity: words(x.vanity, 60), frame: text(x.frame, 20), theme: text(x.theme, 20),
     favBosses: known(x.favBosses, everyBoss), metAt: flat(x.metAt, k => byId(everyBoss, k)), deals: flat(x.deals, k => byId(DEALS, k)), reports: (Array.isArray(x.reports) ? x.reports : []).slice(-MAX_REPORTS).map(loadReport).filter(Boolean), facts: words(x.facts, 400), tries: flat(x.tries, k => byId(goals, k)), builds: (Array.isArray(x.builds) ? x.builds : []).map(loadBuild).filter(Boolean).slice(0, MAX_BUILDS), plan: text(x.plan, 24), news: Object.fromEntries(NEWS.map(k => [k, words(n[k], 200)])) };
 }

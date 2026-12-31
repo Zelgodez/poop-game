@@ -3,6 +3,7 @@
 //   MOVES[move](r, m, dt, ix, iy, out)   what a way of moving does besides moving
 //   ARMS[weapon](r, w, st)               fires once; false means there was nothing to shoot at
 //   MOVERS and SUPERS in run-powers.mjs  get their new entries at the bottom
+import { TASKS, task } from './run-tasks.mjs';
 import { STYLES } from './run-data.mjs';
 import { SUPERS, MOVERS, ST, ent, touch, effect, ring, shot, suck, unit } from './run-powers.mjs';
 import { double } from './run-homes.mjs';
@@ -70,7 +71,9 @@ export function shell(r, cause) {
   return true;
 }
 /** Every fourth thing a glitched butt fires happens again a moment later. */
-export function echo(r, w) { if (!r.style.skip || w.echoing) return; r.echoes = (r.echoes || 0) + 1; if (r.echoes % 4) return; r.p.ghostAt = { x: r.p.x, y: r.p.y, at: r.t }; r.plans.push({ at: r.t + .28, src: w.id, fn: () => { r.fire(w, r.stat(w)); } }); }
+export function echo(r, w) { if (!r.style.skip || w.echoing) return; r.echoes = (r.echoes || 0) + 1; if (r.echoes % 4) return; r.p.ghostAt = { x: r.p.x, y: r.p.y, at: r.t }; task(r, .28, 'echo', { w }, { src: w.id }); }
+TASKS.echo = (r, { w }) => { r.fire(w, r.stat(w)); };
+TASKS.gush = (r, { x, y, rad, dmg, w, st }) => { r.splash(x, y, rad, dmg, opts(w, st, { k: 320, kind: 'sludge' })); };
 
 // ---- Weapons -----------------------------------------------------------------
 const aim = (r, e) => atan2(e.y - r.p.y, e.x - r.p.x);
@@ -115,7 +118,7 @@ Object.assign(MOVERS, {
   poles(r, e, dt) { if (e.target && !e.target.dead && e.life > .15) { e.x = e.target.x; e.y = e.target.y; } pull(r, e.x, e.y, e.r * 1.5, 170, dt); if (e.life <= .12 && !e.done) { e.done = true; touch(r, e, e.x, e.y, e.r, e.dmg, opts(e.w, e.st, { k: 40 })); wave(r, e.x, e.y, e.r, 'spark'); } },
   snare(r, e) {
     const f = e.target, q = 1 - max(0, e.life) / e.max; if (!f.dead && !f.boss && q > .25) { f.x += (e.tx - f.x) * .16; f.y += (e.ty - f.y) * .16; f.stun = max(f.stun || 0, .25); } e.x = f.x; e.y = f.y;
-    if (e.life > 0) return; if (!f.dead) r.hurt(f, e.dmg, opts(e.w, e.st)); if (!e.first) return; const life = 1.5 * r.s.dur; r.zones.push({ x: e.tx, y: e.ty, r: e.r, life, max: life, tick: .1, every: .25, dmg: e.dmg * .4, st: e.st, w: e.w, pull: 130, kind: 'vortex', evo: false, seed: 1 }); if (e.w.evo) r.plans.push({ at: r.t + life, src: e.src, fn: () => { r.splash(e.tx, e.ty, e.r * 1.7, e.dmg * 1.3, opts(e.w, e.st, { k: 320, kind: 'sludge' })); } });
+    if (e.life > 0) return; if (!f.dead) r.hurt(f, e.dmg, opts(e.w, e.st)); if (!e.first) return; const life = 1.5 * r.s.dur; r.zones.push({ x: e.tx, y: e.ty, r: e.r, life, max: life, tick: .1, every: .25, dmg: e.dmg * .4, st: e.st, w: e.w, pull: 130, kind: 'vortex', evo: false, seed: 1 }); if (e.w.evo) task(r, life, 'gush', { x: e.tx, y: e.ty, rad: e.r * 1.7, dmg: e.dmg * 1.3, w: e.w, st: e.st }, { src: e.src });
   },
   clamp(r, e) { if (e.target && !e.target.dead && e.life > .22) { e.x = e.target.x; e.y = e.target.y; } if (e.life <= .2 && !e.done) { e.done = true; touch(r, e, e.x, e.y, e.r, e.dmg, opts(e.w, e.st, { k: 90 })); wave(r, e.x, e.y, e.r, 'clap', .22); } },
   phantom(r, e, dt) { const f = r.closest(e.x, e.y, 1, 420)[0]; if (f) heading(e, atan2(f.y - e.y, f.x - e.x), 120, min(1, dt * 2)); touch(r, e, e.x, e.y, e.r, e.dmg, opts(e.w, e.st, { k: 0, fear: e.evo && r.rng() < .3 ? 1.6 : 0 }), .35); },
@@ -144,3 +147,6 @@ Object.assign(SUPERS, {
   diamond: { time: 1.2, step(r, u, s, dt) { suck(r, r.p, 500, 420, dt); r.near(r.p.x, r.p.y, 500, e => { if (!e.boss) e.chill = 1; }); }, end(r, u) { const p = r.p; r.splash(p.x, p.y, 230, u * 5, { k: 700, kind: 'ice' }); for (let i = 0; i < 26; i++) shot(r, p.x, p.y, i / 26 * TAU, 520, 11, u * 1.6, 'shard', { pierce: 6, life: 1.1, st: { ...ST, area: 1, bossK: .4 } }); p.shell = STYLES.facet.shell.hits; p.mend = 0; r.events.push({ e: 'shatter' }); } },
 });
 
+
+/** What some shots do on their way. Listed by name so that a run in progress can be put away: see run-keep.mjs. */
+export const SHOT_WAYS = { filed, skipAhead, crash };

@@ -2,6 +2,7 @@
 // something odd every three minutes, and the monster waiting at 30:00 on every stage.
 // Like run-sim.mjs this has no drawing: run-extras.mjs draws the beams, rings and safe spots,
 // run-cast3.mjs draws the monsters themselves.
+import { task } from './run-tasks.mjs';
 import { cast } from './run-lore.mjs';
 import { BOSSES, LATE_SLOT, monsterAt, ENEMIES, GOBLIN, STAGES, PASSIVES, WEAPONS, byId } from './run-data.mjs';
 import { STEPS, clear, loosen, chat, signature, scar } from './run-fight.mjs';
@@ -192,7 +193,7 @@ export function monsterDown(r, e) {
   r.monster = null; if (r.wide) { r.wide = false; r.viewR /= 1.25; } clear(r, e); for (const o of r.enemies) if (o.holder === e) o.dead = true; for (const z of r.zones) if ((z.fuse || z.kind === 'ember') && z.by === e.def) { z.life = 0; z.void = true; } r.zones = r.zones.filter(z => !z.void); r.foeShots.length = 0; r.tally.monsters++; r.bossKills++; r.legend = e.def;
   r.p.hp = r.s.hp; r.coins += Math.round(300 * r.s.gold); r.ot.next = r.t + 900; r.ot.omen = false; r.ot.at = Math.max(r.ot.at, r.t + 60); r.nextBoss = r.t + 100;
   for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, d = 40 + i % 4 * 30; r.drops.push({ kind: 'coin', value: 5, x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d }); }
-  r.drops.push({ kind: 'gem', value: 900, x: e.x, y: e.y }, { kind: 'jackpot', x: e.x, y: e.y + 70 }); r.events.push({ e: 'monsterdown', def: e.def }); r.plans.push({ at: r.t + 1.8, fn: () => r.queue.push('legend') });
+  r.drops.push({ kind: 'gem', value: 900, x: e.x, y: e.y }, { kind: 'jackpot', x: e.x, y: e.y + 70 }); r.events.push({ e: 'monsterdown', def: e.def }); task(r, 1.8, 'queue', { what: 'legend' });
 }
 
 const ent = (r, kind, x, y, o) => { const e = { kind, x, y, vx: 0, vy: 0, r: 20, life: 3, age: 0, hit: new Map(), seed: r.rng() * 9, ...o }; r.ents.push(e); return e; };

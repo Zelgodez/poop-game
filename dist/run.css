@@ -430,3 +430,9 @@ ic-n{display:inline-block;width:1.35em;height:1.35em;background:center/contain n
 .ca-pages{overflow-x:auto;max-width:100%;scrollbar-width:none}.rs-scroll{overflow-x:hidden}
 .asleep,.asleep:after{animation-play-state:paused!important}
 .st-panel .gd-page{scrollbar-gutter:stable;padding-right:4px}.st-panel .gd-page .st-view{margin-right:-4px}.gd-item.dark{opacity:.75}
+
+/* A run that was put away, and the count before it goes on. */
+#run .kp{display:flex;align-items:center;gap:12px;margin:8px 0;padding:8px 10px 8px 14px;border:2px solid #ffd84f;border-radius:14px;background:#1d3554}#run .kp p{flex:1;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin:0;min-width:0}#run .kp small{flex-basis:100%;color:#ffd84f;font-weight:800}#run .kp button{flex:none;min-height:44px;padding:0 18px;white-space:nowrap}
+#run .kp-what{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}#rsStow{color:#ffb3a1;font-weight:700}
+#rsCount{position:absolute;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;padding-bottom:190px;pointer-events:none;color:#fff}#rsCount[hidden]{display:none}#rsCount b{font-size:104px;line-height:1;font-weight:900;color:#ffd84f;-webkit-text-stroke:10px #14202f;paint-order:stroke fill;animation:rs-pop .3s cubic-bezier(.2,1.7,.5,1) both}#rsCount span{font-size:20px;font-weight:800;-webkit-text-stroke:5px #14202f;paint-order:stroke fill}
+@media(max-height:559px){#run .kp{margin:4px 0;padding:3px 4px 3px 10px}#run .kp small{display:none}#run .kp button{min-height:38px}#rsCount{padding-bottom:170px}#rsCount b{font-size:72px}}

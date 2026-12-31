@@ -123,6 +123,7 @@ export const SCORES = {
   scan({ tone }) { tone(0, 1245, 1245, .12, .15, 'square'); seq([1047, 1319, 1568], .07, (at, f) => tone(.2 + at, f, f, .2, .1, 'sine')); },
   bell({ tone }) { for (let i = 0; i < 3; i++) for (const [k, l] of [[1, .24], [2.01, .12], [2.4, .1], [3.02, .07], [.5, .16]]) tone(i * .7, 196 * k, 195 * k, 1.5, l, 'sine'); },
   // Everything else.
+  count({ tone }) { tone(0, 784, 784, .1, .12); },
   ready({ tone }) { seq([659, 880, 1319], .09, (at, f) => { tone(at, f, f, .28, .15); tone(at, f * 2, f * 2, .18, .05, 'sine'); }); },
   open({ tone, noise }) { seq([392, 523, 659, 784, 1047], .11, (at, f) => { tone(at, f, f, .4, .13, 'sawtooth'); tone(at, f * 1.5, f * 1.5, .4, .07); }); noise(.45, .8, 5000, 9000, .25); },
   secret({ tone, noise }) { // Three knocks, a creak, then the secret theme.

@@ -1,6 +1,7 @@
 // The big stuff: super abilities, stage objects, side jobs, secret bosses, rivalries and boss rush.
 // Like run-sim.mjs this has no drawing. Everything that moves by itself is an entry in run.ents;
 // run-extras.mjs draws each kind.
+import { TASKS, task, carryOut } from './run-tasks.mjs';
 import { newLedger } from './run-ledger.mjs';
 import { arrive } from './run-boss.mjs';
 import { BOSS_SLOTS, LATE_SLOT, BOSSES, BOOSTS, SUPER_LEVEL, byId } from './run-data.mjs';
@@ -102,25 +103,39 @@ function stepEnts(r, dt) {
 }
 
 // ---- Stage objects ------------------------------------------------------------
-const volley = (r, x, y, n, times, gap, fn) => { for (let i = 0; i < times; i++) r.plans.push({ at: r.t + i * gap, fn: () => fn(i, n) }); };
+/** The same thing several times in a row: see VOLLEYS. */
+const volley = (r, what, x, y, u, times, gap) => { for (let i = 0; i < times; i++) task(r, i * gap, 'volley', { what, x, y, u, i }); };
+const VOLLEYS = {
+  cannon(r, { x, y, u, i }) { for (let j = 0; j < 12; j++) shot(r, x, y, (j + i * .5) / 12 * TAU, 430, 14, u * 1.3, 'dodgeball', { pierce: 3, life: 1.5 }); },
+  organ(r, { x, y, u, i }) { ring(r, x, y, 190 + i * 80, u * (1 + i * .5), { fear: 2.6, look: 'ghost', k: 120 }); },
+  gumball(r, { x, y, u, i }) { for (let j = 0; j < 13; j++) shot(r, x, y, (j + i * .5) / 13 * TAU + r.rng() * .2, 330 + r.rng() * 160, 11, u * 1.5, 'gum' + Math.floor(r.rng() * 5), { pierce: 4, life: 1.6 }); },
+  flush(r, { x, y, u, i }) { ring(r, x, y, 210 + i * 70, u * (1.6 + i * .4), { k: 520, look: 'ice' }); },
+  roulette(r, { x, y, u, i }) { for (let j = 0; j < 3; j++) shot(r, x, y, j / 3 * TAU + i * .37, 420, 9, u * .6, 'pearl', { pierce: 2, life: 1.1 }); },
+  bell(r, { x, y, u, i }) { ring(r, x, y, 200 + i * 60, u * 1.7, { burn: u * .35, look: 'fire', k: 160 }); },
+};
+TASKS.volley = (r, d) => VOLLEYS[d.what](r, d);
+TASKS.flare = (r, { x, y, u }) => ring(r, x, y, 280, u * 1.6, { burn: u * .3, look: 'fire' });
+TASKS.diver = (r, { u }) => { const f = r.closest(r.p.x, r.p.y, 12, 420), e = f.length ? f[Math.floor(r.rng() * f.length)] : r.p; ent(r, 'diver', e.x, e.y, { life: .8, max: .8, r: 150, dmg: u * 5 }); };
+TASKS.lights = (r, { u }) => ring(r, r.p.x, r.p.y, 420, u * 5, { look: 'ice', stun: .8, k: 260, v: 800 });
+TASKS.retort = (r, { e, text }) => { if (!e.dead) e.say = { text, left: 3 }; };
 export const USE = {
   vat(r, x, y, u) { cloud(r, x, y, 135, 6, u * .75, 'acid', { chill: .4 }); r.splash(x, y, 135, u * 2, { k: 200, kind: 'sludge' }); },
   shredder(r, x, y, u) { ent(r, 'shredder', x, y, { life: 4.2, dmg: u * .55 }); },
-  cannon(r, x, y, u) { volley(r, x, y, 12, 5, .28, (i, n) => { for (let j = 0; j < n; j++) shot(r, x, y, (j + i * .5) / n * TAU, 430, 14, u * 1.3, 'dodgeball', { pierce: 3, life: 1.5 }); }); },
+  cannon(r, x, y, u) { volley(r, 'cannon', x, y, u, 5, .28); },
   porta(r, x, y, u) { const a = Math.atan2(r.p.fy, r.p.fx), tx = x + Math.cos(a) * 90, ty = y + Math.sin(a) * 90; r.splash(tx, ty, 135, u * 4, { k: 260, kind: 'sludge' }); cloud(r, tx, ty, 120, 6, u * .35, 'muck', { chill: 1 }); },
-  fryer(r, x, y, u) { ring(r, x, y, 230, u * 2.2, { burn: u * .3, look: 'fire', k: 120 }); r.plans.push({ at: r.t + .5, fn: () => ring(r, x, y, 280, u * 1.6, { burn: u * .3, look: 'fire' }) }); for (let i = 0; i < 7; i++) cloud(r, x + Math.cos(i / 7 * TAU) * 120, y + Math.sin(i / 7 * TAU) * 120, 42, 5, u * .35, 'fire', { burn: .3 }); },
+  fryer(r, x, y, u) { ring(r, x, y, 230, u * 2.2, { burn: u * .3, look: 'fire', k: 120 }); task(r, .5, 'flare', { x, y, u }); for (let i = 0; i < 7; i++) cloud(r, x + Math.cos(i / 7 * TAU) * 120, y + Math.sin(i / 7 * TAU) * 120, 42, 5, u * .35, 'fire', { burn: .3 }); },
   valve(r, x, y, u) { const a = Math.atan2(r.p.fy, r.p.fx); ent(r, 'sludgewall', x - Math.cos(a) * 60, y - Math.sin(a) * 60, { a, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, life: 1.9, dmg: u * 5.1 }); },
   beachball(r, x, y, u) { ent(r, 'ball', x, y, { r: 44, vx: r.p.fx * 640, vy: r.p.fy * 640, life: 22, kick: .5, dmg: u * 6.5 }); },
   snowball(r, x, y, u) { ent(r, 'snow', x, y, { r: 26, vx: r.p.fx * 310, vy: r.p.fy * 310, life: 2.3, dmg: u * 5.5 }); },
-  organ(r, x, y, u) { volley(r, x, y, 1, 3, .6, i => ring(r, x, y, 190 + i * 80, u * (1 + i * .5), { fear: 2.6, look: 'ghost', k: 120 })); },
-  gumball(r, x, y, u) { volley(r, x, y, 13, 2, .22, (i, n) => { for (let j = 0; j < n; j++) shot(r, x, y, (j + i * .5) / n * TAU + r.rng() * .2, 330 + r.rng() * 160, 11, u * 1.5, 'gum' + Math.floor(r.rng() * 5), { pierce: 4, life: 1.6 }); }); r.drops.push({ kind: 'food', x: x + 46, y: y + 30 }); for (let i = 0; i < 4; i++) r.drops.push({ kind: 'coin', value: 1, x: x - 40 + i * 22, y: y + 46 }); },
+  organ(r, x, y, u) { volley(r, 'organ', x, y, u, 3, .6); },
+  gumball(r, x, y, u) { volley(r, 'gumball', x, y, u, 2, .22); r.drops.push({ kind: 'food', x: x + 46, y: y + 30 }); for (let i = 0; i < 4; i++) r.drops.push({ kind: 'coin', value: 1, x: x - 40 + i * 22, y: y + 46 }); },
   airlock(r, x, y, u) { r.tally.airlock++; ent(r, 'airlock', x, y, { life: 2.6, dmg: u }); },
-  throneflush(r, x, y, u) { volley(r, x, y, 3, 1, .35, i => ring(r, x, y, 210 + i * 70, u * (1.6 + i * .4), { k: 520, look: 'ice' })); r.waves.push({ x, y, r: 280, life: .6, max: .6, kind: 'suds' }); r.foeShots = r.foeShots.filter(q => Math.hypot(q.x - x, q.y - y) > 320); },
-  roulette(r, x, y, u) { ent(r, 'roulette', x, y, { life: 4.6, dmg: u * .3 }); volley(r, x, y, 3, 20, .2, (i, n) => { for (let j = 0; j < n; j++) shot(r, x, y, j / n * TAU + i * .37, 420, 9, u * .6, 'pearl', { pierce: 2, life: 1.1 }); }); },
-  board(r, x, y, u) { for (let i = 0; i < 3; i++) r.plans.push({ at: r.t + .15 + i * .95, fn: () => { const f = r.closest(r.p.x, r.p.y, 12, 420), e = f.length ? f[Math.floor(r.rng() * f.length)] : r.p; ent(r, 'diver', e.x, e.y, { life: .8, max: .8, r: 150, dmg: u * 5 }); } }); },
+  throneflush(r, x, y, u) { volley(r, 'flush', x, y, u, 1, .35); r.waves.push({ x, y, r: 280, life: .6, max: .6, kind: 'suds' }); r.foeShots = r.foeShots.filter(q => Math.hypot(q.x - x, q.y - y) > 320); },
+  roulette(r, x, y, u) { ent(r, 'roulette', x, y, { life: 4.6, dmg: u * .3 }); volley(r, 'roulette', x, y, u, 20, .2); },
+  board(r, x, y, u) { for (let i = 0; i < 3; i++) task(r, .15 + i * .95, 'diver', { u }); },
   carts(r, x, y, u) { ent(r, 'carts', x, y, { a: Math.atan2(y - r.p.y, x - r.p.x), d: Math.hypot(x - r.p.x, y - r.p.y), life: 5, dmg: u * 3.6 }); },
-  power(r, x, y, u) { r.near(r.p.x, r.p.y, 560, f => effect(f, { stun: 1.6 })); ent(r, 'off', x, y, { life: 1.5, max: 1.5 }); r.plans.push({ at: r.t + 1.3, fn: () => ring(r, r.p.x, r.p.y, 420, u * 5, { look: 'ice', stun: .8, k: 260, v: 800 }) }); },
-  bell(r, x, y, u) { volley(r, x, y, 1, 3, .7, i => ring(r, x, y, 200 + i * 60, u * 1.7, { burn: u * .35, look: 'fire', k: 160 })); },
+  power(r, x, y, u) { r.near(r.p.x, r.p.y, 560, f => effect(f, { stun: 1.6 })); ent(r, 'off', x, y, { life: 1.5, max: 1.5 }); task(r, 1.3, 'lights', { u }); },
+  bell(r, x, y, u) { volley(r, 'bell', x, y, u, 3, .7); },
 };
 function stepProps(r, dt) {
   const p = r.p, def = PROPS[r.stage.id];
@@ -178,7 +193,7 @@ export function secretReward(r, e) {
 }
 export function rivals(r) {
   const [a, b, one, two] = RIVALS[r.stage.id], slot = BOSS_SLOTS[2], half = { ...slot, late: 2, hp: slot.hp * .62, xp: slot.xp * .6 }, at = r.rng() * TAU, pair = [a, b].map((id, i) => { const e = r.spawn(byId(BOSSES, id), ...r.rim(at + i * Math.PI), { boss: half }); arrive(r, e, at + i * Math.PI); e.rival = true; return e; });
-  pair[0].foe = pair[1]; pair[1].foe = pair[0]; pair[0].say = { text: one, left: 3.2 }; r.plans.push({ at: r.t + 3.4, fn: () => { if (!pair[1].dead) pair[1].say = { text: two, left: 3 }; } });
+  pair[0].foe = pair[1]; pair[1].foe = pair[0]; pair[0].say = { text: one, left: 3.2 }; task(r, 3.4, 'retort', { e: pair[1], text: two });
   r.feud = { pair, at: r.t + 5 }; r.events.push({ e: 'rivals', a: pair[0].def, b: pair[1].def, one, two });
 }
 const JABS = ['Out of my way!', 'I had them first!', 'Watch it!', 'You again?', 'Amateur.', 'Move!', 'That was YOUR fault!', 'Do not touch me.'];
@@ -200,7 +215,7 @@ export function stepRush(r) {
 }
 
 export function stepPowers(r, dt, inp) {
-  if (r.plans.length) { const due = r.plans.filter(q => q.at <= r.t); if (due.length) { r.plans = r.plans.filter(q => q.at > r.t); for (const q of due) as(r, q.src, q.fn); } }
+  if (r.plans.length) { const due = r.plans.filter(q => q.at <= r.t); if (due.length) { r.plans = r.plans.filter(q => q.at > r.t); for (const q of due) as(r, q.src, () => carryOut(r, q)); } }
   stepSuper(r, dt, inp); stepEnts(r, dt); stepProps(r, dt); r.tally.still = r.p.calm;
   if (!r.rush) { stepJob(r, dt); if (!r.monster && !r.ot?.omen) stepSecret(r); stepFeud(r); }
 }

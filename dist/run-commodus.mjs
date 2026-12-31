@@ -1,6 +1,7 @@
 // Commodus: the stage that is one big slot machine. The Oracle of Odds spins by itself every twenty seconds, and what
 // it lands on happens to the room. Also here: favors, the floor's own hazards, Vinny "The Horn", the past-due tickets
 // that call up Hades, and the man asleep behind the machines. No drawing: that is run-temple.mjs.
+import { TASKS, task, dice } from './run-tasks.mjs';
 import { HAZARDS, place } from './run-fight.mjs';
 import { USE, as, ent, ring, touch, objectUnit } from './run-powers.mjs';
 const TAU = Math.PI * 2, { cos, sin, min, max, hypot, floor, abs, atan2 } = Math;
@@ -12,10 +13,11 @@ export const FACES = { coin: 'Coins', bolt: 'Lightning', wave: 'Tide', shield: '
 export const EVERY_SPIN = 20, SPIN = 1.25, STOPS = [.5, .85, 1.2], PRICE = 20, MAX_BUYS = 3, HOLD = .6, MAX_WARD = 3;
 /** What three faces are worth. */
 export function outcome(a, b, c) { const kind = a === b || a === c ? a : b === c ? b : null; return kind ? { kind, n: a === b && b === c ? 3 : 2 } : { kind: null, n: 1 }; }
-const own = seed => () => ((seed = Math.imul(seed, 1664525) + 1013904223 | 0) >>> 0) / 4294967296; // the reels never touch the dice of the fight
+const own = seed => dice('reels', seed); // the reels never touch the dice of the fight
 const face = O => STRIP[floor(O.rng() * STRIP.length)];
 const draw = (O, how) => { if (how?.triple) return [how.triple, how.triple, how.triple]; if (!how?.pair) return [face(O), face(O), face(O)]; const a = face(O); let c = face(O); while (c === a) c = face(O); return [[a, a, c], [a, c, a], [c, a, a]][floor(O.rng() * 3)]; };
 
+TASKS.sack = (r, { x, y }) => { r.near(x, y, 95, e => { if (!e.boss) e.stun = max(e.stun || 0, 1.3); }); for (const s of [-1, 1]) r.drops.push({ kind: 'coin', value: 1, x: x + s * 16, y }); };
 export const oracle = r => r.oracle ??= { rng: own(floor(r.rng() * 1e9)), x: 0, y: -250, next: 9, spin: null, queue: [], wheels: 0, favors: 0, pips: 0, bought: 0, hold: 0, held: false, last: null, jack: false, bonus: 0, note: null, hz: { at: 62, n: 0, last: '' }, bed: { x: 215, y: -70 }, vinny: { at: 45 + r.rng() * 45, quiet: 0, visits: 0, here: null, helped: 0 }, hunt: null, ledger: false };
 const say = (r, text, id) => { r.events.push({ e: 'banner', text }); if (id) sound(r, id); }, sound = (r, id) => r.events.push({ e: 'rule', id });
 const boss = r => r.enemies.find(e => e.boss && !e.mini && !e.dead), busy = r => r.meal || r.enemies.some(e => e.boss && !e.mini && !e.dead && (e.shield > r.t || e.entry > r.t));
@@ -102,7 +104,7 @@ const DO = {
   change(r) { const side = r.rng() < .5 ? -1 : 1, k = r.beaten.length > 3 ? 3 : 2, a0 = side < 0 ? 0 : Math.PI; for (let i = 0; i < k; i++) hazard(r, 'roller', HOUSE.change, { x: r.p.x + side * 430, y: r.p.y + (i - (k - 1) / 2) * 190 + (r.rng() - .5) * 50, a: a0 + (r.rng() - .5) * .25, v: 290, r: 33, warm: 1.2 + i * .25, live: 3, look: 'bigcoin', box: 0 }); },
   /** Three belts side by side. Two of them carry you along, one does not move. */
   belts(r) { const still = floor(r.rng() * 3), way = r.rng() < .5 ? -1 : 1; hazard(r, 'belt', HOUSE.payline, { x: r.p.x, y: r.p.y, dirs: [0, 1, 2].map(i => i === still ? 0 : i % 2 ? -way : way), len: 420, tall: 116, warm: 1.5, live: 4, r: 420 }); },
-  sacks(r) { for (let i = 0; i < 3; i++) { const a = r.rng() * TAU, d = i ? 70 + r.rng() * 130 : 20, x = r.p.x + r.p.vx * .5 + cos(a) * d, y = r.p.y + r.p.vy * .5 + sin(a) * d, wait = 1.6 + i * .6; r.warn(x, y, 70, wait, 14, { foes: true, erupt: 'sack' }); r.plans.push({ at: r.t + wait, src: 'slots', fn: () => { r.near(x, y, 95, e => { if (!e.boss) e.stun = max(e.stun || 0, 1.3); }); for (const s of [-1, 1]) r.drops.push({ kind: 'coin', value: 1, x: x + s * 16, y }); } }); } },
+  sacks(r) { for (let i = 0; i < 3; i++) { const a = r.rng() * TAU, d = i ? 70 + r.rng() * 130 : 20, x = r.p.x + r.p.vx * .5 + cos(a) * d, y = r.p.y + r.p.vy * .5 + sin(a) * d, wait = 1.6 + i * .6; r.warn(x, y, 70, wait, 14, { foes: true, erupt: 'sack' }); task(r, wait, 'sack', { x, y }, { src: 'slots' }); } },
   /** Water through a trench in the floor. It moves whoever stands in it and hurts nobody. */
   flush(r) { const a = floor(r.rng() * 4) * Math.PI / 2 + .2; hazard(r, 'surge', HOUSE.payline, { x: r.p.x, y: r.p.y, a, len: 620, wide: 78, warm: 1.4, live: 2, r: 620 }); },
 };

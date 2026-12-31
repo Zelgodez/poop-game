@@ -1,5 +1,6 @@
 // The nine hidden butts: how they are found, how they get about, and their supers. Vinny himself stays what he was: a man
 // nobody can hurt. The Made Man is only a tribute. Like run-sim.mjs this has no drawing; run-cast7.mjs draws it.
+import { TASKS, task } from './run-tasks.mjs';
 import { BUTTS, STAGES, WEAPONS, byId } from './run-data.mjs';
 import { MOVES, ARMS } from './run-more.mjs';
 import { SUPERS, MOVERS, ST, ent, touch, effect, ring, shot, suck, unit, cloud, USE, as, objectUnit } from './run-powers.mjs';
@@ -91,10 +92,11 @@ export function slain(r, e, src) {
 // ---- The weapon -------------------------------------------------------------------
 ARMS.drinks = (r, w, st) => { const p = r.p, foes = r.closest(p.x, p.y, st.n * 2, 380); if (!foes.length) return false; for (let i = 0; i < st.n; i++) { const f = foes[i % foes.length], wine = (r.poured = (r.poured || 0) + 1) % 2 === 1; ent(r, 'toast', p.x, p.y, { src: w.id, w, st, x0: p.x, y0: p.y, tx: f.x + (r.rng() - .5) * 40, ty: f.y + (r.rng() - .5) * 40, wine, wait: i * .1, life: .5, max: .5, r: 50 * st.area, dmg: st.dmg, evo: w.evo }); } };
 const puddle = (r, e, look, dmg, extra, life) => r.zones.push({ src: e.src, x: e.x, y: e.y, r: e.r, life, max: life, tick: .2, every: .4, dmg, st: { ...e.st, extra: { ...e.st?.extra, ...extra } }, w: e.w, kind: 'trail', look, seed: r.rng() * 9 });
+TASKS.blaze = (r, { at, life }) => { puddle(r, at, 'blaze', at.dmg * .5, { burn: .6 }, life * .8); wave(r, at.x, at.y, at.r, 'fire'); };
 Object.assign(MOVERS, {
   toast(r, e) {
     const q = 1 - max(0, e.life) / e.max; e.x = e.x0 + (e.tx - e.x0) * q; e.y = e.y0 + (e.ty - e.y0) * q; e.high = sin(q * Math.PI) * 60; if (e.life > 0 || e.done) return; e.done = true; const life = (e.evo ? 4.2 : 3) * r.s.dur; touch(r, e, e.x, e.y, e.r, e.dmg, { w: e.w, st: e.st, k: 60 }); r.events.push({ e: 'clink' });
-    if (e.wine) puddle(r, e, 'wine', e.dmg * .22, { chill: 1 }, life); else { puddle(r, e, 'whiskey', e.dmg * .12, {}, e.evo ? .5 : .9); const at = { ...e }; r.plans.push({ at: r.t + (e.evo ? .45 : .8), src: e.src, fn: () => { puddle(r, at, 'blaze', at.dmg * .5, { burn: .6 }, life * .8); wave(r, at.x, at.y, at.r, 'fire'); } }); }
+    if (e.wine) puddle(r, e, 'wine', e.dmg * .22, { chill: 1 }, life); else { puddle(r, e, 'whiskey', e.dmg * .12, {}, e.evo ? .5 : .9); const at = { ...e }; task(r, e.evo ? .45 : .8, 'blaze', { at, life }, { src: e.src }); }
   },
   ally(r, e, dt) {
     const f = r.closest(e.x, e.y, 1, 460)[0], p = r.p, tx = f ? f.x : p.x - p.fx * 70, ty = f ? f.y : p.y - 50, d = hypot(tx - e.x, ty - e.y) || 1, v = f || d > 40 ? 190 : 0; if (hypot(p.x - e.x, p.y - e.y) > 620) { e.x = p.x + 60; e.y = p.y; } e.x += (tx - e.x) / d * min(d, v * dt); e.y += (ty - e.y) / d * min(d, v * dt); e.face = tx < e.x ? -1 : 1;

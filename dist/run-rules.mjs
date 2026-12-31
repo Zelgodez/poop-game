@@ -4,6 +4,7 @@
 //   lag      the connection drops: everybody freezes, then jumps to where they should have been
 //   slots    Commodus: the Oracle's reels, the floor's hazards and Vinny (run-commodus.mjs)
 //   pooponds  dead enemies at the store leave Pooponds, each good for one offer
+import { TASKS, task } from './run-tasks.mjs';
 import { BOOSTS, ENEMIES, byId } from './run-data.mjs';
 import { stepCommodus } from './run-commodus.mjs';
 const TAU = Math.PI * 2;
@@ -39,22 +40,25 @@ export const POOPONDS = [
 const deal = r => r.rng() < 1 / 12 ? POOPONDS.at(-1) : POOPONDS[Math.floor(r.rng() * (POOPONDS.length - 1))];
 export function redeem(r, d) { r.tally.pooponds++; if (d.now) { r.src = 'boost'; d.now(r); r.src = null; } else r.addEffect(d, false); say(r, `${d.name}: ${d.text}`, d.id === 'old' ? 'sevenout' : 'scan'); }
 
+TASKS.settle = (r, { a, b }) => { r.table.last = { a, b, out: settle(r, a, b), at: r.t }; };
+TASKS.backIn = r => { const list = r.foes.filter(f => f.from <= r.t / 60), n = Math.round(9 + r.t / 50); for (let i = 0; i < n; i++) r.spawn(list[i % list.length].def, ...r.rim(i / n * TAU)); say(r, 'Everybody back in!', 'whistle'); };
+TASKS.online = r => { for (const e of r.enemies) { const dx = r.p.x - e.x, dy = r.p.y - e.y, d = Math.hypot(dx, dy); if (e.boss || e.dead || d < 210) continue; const go = Math.min(140, d - 180); e.x += dx / d * go; e.y += dy / d * go; } say(r, 'Back online. They are catching up', 'online'); };
 const RULES = {
   dice(r) {
     const T = r.table ??= { at: 16, point: 0 }; T.rolling = r.t < T.shown; if (r.t < T.at) return; T.at = r.t + 19; T.shown = r.t + 1.3;
     const a = 1 + Math.floor(r.rng() * 6), b = 1 + Math.floor(r.rng() * 6), side = r.rng() < .5 ? -1 : 1;
     r.ents.push({ kind: 'dice', a, b, x: r.p.x + side * 130, y: r.p.y - 110, vx: 0, vy: 0, side, r: 30, age: 0, life: 3.6, hit: new Map(), seed: r.rng() * 9 });
-    r.events.push({ e: 'rule', id: 'rattle' }); r.plans.push({ at: r.t + 1.3, fn: () => { T.last = { a, b, out: settle(r, a, b), at: r.t }; } });
+    r.events.push({ e: 'rule', id: 'rattle' }); task(r, 1.3, 'settle', { a, b });
   },
   swim(r) {
     if (r.t < (r.swimAt ??= 52)) return; r.swimAt = r.t + 78; say(r, 'Adult swim! Everybody out', 'whistle');
     for (const e of r.enemies) if (!e.boss) e.fear = Math.max(e.fear || 0, 6);
-    r.plans.push({ at: r.t + 7, fn: () => { const list = r.foes.filter(f => f.from <= r.t / 60), n = Math.round(9 + r.t / 50); for (let i = 0; i < n; i++) r.spawn(list[i % list.length].def, ...r.rim(i / n * TAU)); say(r, 'Everybody back in!', 'whistle'); } });
+    task(r, 7, 'backIn');
   },
   lag(r) {
     if (r.t < (r.lagAt ??= 34)) return; r.lagAt = r.t + 56; r.lagging = r.t + 3.4; r.tally.lag++; say(r, 'Connection lost', 'offline'); r.home?.lag?.(r);
     for (const e of r.enemies) if (!e.boss) e.stun = Math.max(e.stun || 0, 3.4);
-    r.plans.push({ at: r.t + 3.4, fn: () => { for (const e of r.enemies) { const dx = r.p.x - e.x, dy = r.p.y - e.y, d = Math.hypot(dx, dy); if (e.boss || e.dead || d < 210) continue; const go = Math.min(140, d - 180); e.x += dx / d * go; e.y += dy / d * go; } say(r, 'Back online. They are catching up', 'online'); } });
+    task(r, 3.4, 'online');
   },
   pooponds() {},
   slots: stepCommodus,

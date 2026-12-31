@@ -1,5 +1,7 @@
 // Butt Survivors screens and input. Rules live in run-sim.mjs, drawing in run-view.mjs.
-import { KEYS, loadSave, storeSave, platform, can, ask } from './platform.mjs';
+import { dice } from './run-tasks.mjs';
+import { KEYS, loadSave, storeSave, loadRuns, storeRun, platform, can, ask } from './platform.mjs';
+import { pack, unpack, sound as whole } from './run-keep.mjs';
 import { opts, setOpt, resetOpts, onOpts, ACTIONS, HANDS, actionOf, bind, keyFor, keyName } from './options.mjs';
 import { TYPES, typeOf, BUTTS, ROSTER, WEAPONS, PASSIVES, DEALS, STYLES, AI_TEXT, BOOSTS, AILMENTS, ENEMIES, BOSSES, STAGES, COMBOS, EVENTS, PERMS, GOBLIN, SUPER_LEVEL, OPEN_STAGES, UNLOCK_TIME, MAX_HEAT, SLOTS, NEEDS, earned, describe, shrugs, heatMods, lengthOf, monsterAt, slotsOf, byId } from './run-data.mjs';
 import { Run, xpNeeded } from './run-sim.mjs';
@@ -59,7 +61,7 @@ if (!loadSave(KEY)?.opened) save.opened = STAGES.filter((s, i) => i < OPEN_STAGE
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const num = n => n.toLocaleString('en-US');
 const price = p => Math.round(p.cost * (1 + (save.perms[p.id] || 0) * .8));
-export const runRecord = () => save.runs ? `Best run ${clock(save.best)} · ${save.wins} ${save.wins === 1 ? 'win' : 'wins'} · ${save.coins} coins` : 'No survival runs yet.';
+export const runRecord = () => { const h = kept?.head || (!looked && waiting().find(x => x.head)?.head); return h ? `Run saved at ${clock(h.t)}. Carry on where you left off` : save.runs ? `Best run ${clock(save.best)} · ${save.wins} ${save.wins === 1 ? 'win' : 'wins'} · ${save.coins} coins` : 'No survival runs yet.'; };
 
 let music = null, superQueued = false, mode = '', loot = [], hordeUntil = 0, crowd = 0;
 let root, view, run, sound, onExit, open = false, screen = '', tab = 'butts', last = 0, hud = 0, readyAt = 0, bannerUntil = 0, dashQueued = false, padWas = [], banked = false;
@@ -78,7 +80,7 @@ const where = () => ({ list: $('.rs-scroll')?.scrollTop || 0, side: $('.st-in')?
 const places_ = {}; let trail = []; // where you were on each tab, and the way back from a link
 /** Goes to a tab, to the place you left it. What was new on the last one has now been seen. */
 const seen = t => { if (save.news[t]) save.news[t] = []; }, under = t => t === 'plan' ? 'book' : t; // the planner lives under the Guide
-function turn(to, keepTrail = false) { places_[tab] = where(); if (to !== tab) { seen(tab); persist(); } if (!keepTrail) trail = []; const same = to === tab; tab = to; SCREENS[tab]?.visit(); lobby(); settleAt(same ? null : places_[to]); }
+function turn(to, keepTrail = false) { farewell = ''; places_[tab] = where(); if (to !== tab) { seen(tab); persist(); } if (!keepTrail) trail = []; const same = to === tab; tab = to; SCREENS[tab]?.visit(); lobby(); settleAt(same ? null : places_[to]); }
 /** Follows a link such as 'weapon:lob' or 'stage:hell' to its page, and remembers the way back. */
 function follow(to) {
   const [kind, id] = to.split(':'), back = { tab, at: where(), open: SCREENS[tab]?.at?.()?.id || '' }, go = (t, open) => { if (trail.length > 8) trail.shift(); trail.push(back); seen(tab); tab = t; SCREENS[t]?.visit(); open?.(); lobby(); settleAt(null); $('#rsPanel').querySelector('.hit')?.scrollIntoView({ block: 'center' }); };
@@ -90,7 +92,7 @@ const everyBoss = [...BOSSES, ...SECRETS, ...MONSTERS];
 // ---- Daily run ---------------------------------------------------------------
 // The date picks the butt, the stage, the twist and every random number, so it is the same for everybody.
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-const seeded = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const seeded = a => dice('day', a);
 function daily(day = today()) { let n = 7; for (const c of day) n = Math.imul(n, 31) + c.charCodeAt(0) | 0; const r = seeded(n), of = list => list[Math.floor(r() * list.length)]; return { day, seed: n, butt: of(ROSTER), stage: of(STAGES.filter(s => !s.slots)), twist: of(TWISTS) }; }
 const score = r => Math.floor(r.t) * 5 + r.kills + r.bossKills * 300;
 
@@ -163,7 +165,7 @@ function steer(dx, dy) {
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }); } else if (dy) scrollBy(dy * 90);
 }
 const scrollBy = y => { const box = $('.rs-scroll') || $('#rsBody'); box.scrollTop += y; };
-function back() { if (cheer.open) { cheer.skip(); return; } if (screen === 'share') { uncard(); return; } if (screen === 'settings') leave(); else if (screen === 'lobby' && SCREENS[tab]?.close()) return; else if (screen === 'lobby' && trail.length) goBack(); else if (screen === 'buy') shop(); else if (screen === 'pause') hide(); }
+function back() { if (cheer.open) { cheer.skip(); return; } if (screen === 'share') { uncard(); return; } if (screen === 'settings') leave(); else if (screen === 'lobby' && SCREENS[tab]?.close()) return; else if (screen === 'lobby' && trail.length) goBack(); else if (screen === 'buy') shop(); else if (screen === 'pause') hide(); else if (screen === 'count') pause(); else if (screen === 'drop') lobby(); }
 function turnTab(d) { if (screen !== 'lobby') return; const i = TABS.findIndex(t => t[0] === tab); turn(TABS[(i + d + TABS.length) % TABS.length][0]); }
 
 const unlocker = b => b.need ? `<button class="go" disabled>${pic('lock')} ${NEEDS[b.need].text}: ${NEEDS[b.need].have(save)} / ${NEEDS[b.need].of}</button>` : `<button class="go" data-act="unlock" ${save.coins < b.cost ? 'disabled' : ''}>Unlock ${b.name} · ${pic('coin')} ${b.cost}</button>`;
@@ -179,7 +181,7 @@ function lobby() {
   const b = byId(BUTTS, save.butt) || BUTTS[0];
   const page_ = SCREENS[tab]; let body = page_ ? page_.html() : '';
   const from_ = trail.at(-1);
-  show('lobby', `<div class="rs-top">${from_ ? `<button data-act="goBack" class="bk"><svg class="st-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${TABS.find(t => t[0] === under(from_.tab))[1]}</button>` : ''}<h2>Butt Survivors</h2><span class="rs-coins">${pic('coin')} ${num(save.coins)}</span><button data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></button><button data-act="exit">Simulator</button></div>${frame_.tabs(under(tab))}${page_ ? body : `<div class="rs-scroll">${body}</div>`}${frame_.foot(under(tab))}`, true); $('#rsPanel').classList.toggle('stages', !!page_); $('#rsPanel').dataset.tab = tab; $('#rsPanel').classList.toggle('split', !!$('.st-panel') && ['butts', 'stages'].includes(tab)); $('.rs-tabs [aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); page_?.after(); frame_.paint(); doze();
+  show('lobby', `<div class="rs-top">${from_ ? `<button data-act="goBack" class="bk"><svg class="st-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${TABS.find(t => t[0] === under(from_.tab))[1]}</button>` : ''}<h2>Butt Survivors</h2><span class="rs-coins">${pic('coin')} ${num(save.coins)}</span><button data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></button><button data-act="exit">Simulator</button></div>${frame_.tabs(under(tab))}${['butts', 'stages'].includes(tab) ? keptHtml() : ''}${page_ ? body : `<div class="rs-scroll">${body}</div>`}${frame_.foot(under(tab))}`, true); $('#rsPanel').classList.toggle('stages', !!page_); $('#rsPanel').dataset.tab = tab; $('#rsPanel').classList.toggle('split', !!$('.st-panel') && ['butts', 'stages'].includes(tab)); $('.rs-tabs [aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); page_?.after(); frame_.paint(); doze();
 }
 // Nothing is ever bought by a single tap: every price gets its own yes or no.
 let offered = null;
@@ -215,7 +217,7 @@ function pauseMore() {
   const goals = run.dojo || run.test ? [] : save.tracked.map(id => byId(GOALS, id)).filter(Boolean), then = goals.length ? { ...save, stats: withRun(statsWas, run), kills: save.kills + run.kills - counted } : save;
   return `${ails ? `<h4>On you right now</h4><ul class="rs-book ps">${ails}</ul>` : ''}${goals.length ? `<h4>Tracked goals</h4><ul class="rs-book ps">${goals.map(g => { const [a, b, u] = run.earned?.has(g.id) ? [1, 1] : live(g, run, then), say = n => u === 'time' ? clock(n) : num(Math.floor(n)); return `<li><i>${pic(a >= b ? 'check' : g.icon || 'pin')}</i><div><b>${g.name}</b><p>${g.text}</p>${b > 1 ? `<div class="rs-share"><u style="width:${a / b * 100}%"></u></div><small>${say(a)} of ${say(b)}</small>` : a >= b ? '<small>Done</small>' : ''}</div></li>`; }).join('')}</ul>` : ''}`;
 }
-function pause() { if (!run || run.over) return; if (screen) { if (/burst|picked/.test(screen)) pauseNext = true; return; } show('pause', `<h2>Paused</h2><p>${clock(run.t)} · level ${run.level} · ${run.kills} kills</p><p>${pic(run.butt.sup.icon)} <b>${run.butt.sup.name}</b>${run.level < SUPER_LEVEL ? `, from level ${SUPER_LEVEL}` : ''}. ${run.butt.sup.text}</p>${pauseMore()}${loadout()}<div class="rs-row"><button class="go" data-act="resume">Resume</button><button data-act="settings">Settings</button>${toggle('sfx', 'Sounds')}${toggle('music', 'Music')}<button data-act="quit">${run.dojo ? 'Leave practice' : 'End run'}</button></div>`); }
+function pause() { if (!run || run.over) return; if (screen === 'count') { $('#rsCount').hidden = true; screen = ''; soon = true; } if (screen) { if (/burst|picked/.test(screen)) pauseNext = true; return; } show('pause', `<h2>Paused</h2><p>${clock(run.t)} · level ${run.level} · ${run.kills} kills</p><p>${pic(run.butt.sup.icon)} <b>${run.butt.sup.name}</b>${run.level < SUPER_LEVEL ? `, from level ${SUPER_LEVEL}` : ''}. ${run.butt.sup.text}</p>${pauseMore()}${loadout()}<div class="rs-row"><button class="go" data-act="resume">Resume</button><button data-act="settings">Settings</button>${toggle('sfx', 'Sounds')}${toggle('music', 'Music')}${run.dojo || run.test ? '' : '<button data-act="stow">Save and leave</button>'}<button data-act="quit">${run.dojo ? 'Leave practice' : 'End run'}</button></div><p id="rsStow" role="alert" hidden></p>`); putAway(); }
 // Levelling up: a quick ring bursts out of your butt before the cards slide in.
 // Picking one makes it flash while the rest drop away. Both are skipped with reduced motion.
 let burstEnd = 0, closeAt = 0, closedAt = -1e9;
@@ -239,15 +241,15 @@ function pendingScreen() {
 let bestWas = 0, statsWas = newStats(), fxShown = null, paid = 0, counted = 0, fresh = [];
 function bank() {
   if (run.test) return 0; // a skipped-ahead test run counts for nothing
-  const n = run.payout(), id = run.stage.id; save.coins += n - paid; paid = n; save.kills += run.kills - counted; counted = run.kills; save.best = Math.max(save.best, Math.floor(run.t));
+  const n = run.payout(), id = run.stage.id; save.coins = Math.max(0, save.coins + n - paid); paid = n; save.kills += run.kills - counted; counted = run.kills; save.best = Math.max(save.best, Math.floor(run.t));
   if (!banked) { banked = true; save.runs++; }
-  if (run.mode === 'daily') { const day = run.day; if (save.daily.day !== day) save.daily = { day, best: 0 }; save.daily.best = Math.max(save.daily.best, score(run)); }
+  if (run.mode === 'daily') { const day = run.day; if (save.daily.day !== day && save.daily.day !== today()) save.daily = { day, best: 0 }; if (save.daily.day === day) save.daily.best = Math.max(save.daily.best, score(run)); }
   if (run.mode === 'rush') save.rush = Math.max(save.rush, run.won ? RUSH_LENGTH : run.rush?.done || 0);
   if (!run.mode && run.won && save.cleared[id] === undefined) save.cleared[id] = run.heat; if (run.won && !run.counted) { run.counted = true; save.wins++; }
   if (!run.mode) save.reached[id] = Math.max(save.reached[id] || 0, Math.floor(run.t)); if (run.marathon) save.endless[id] = Math.max(save.endless[id] || 0, Math.floor(run.t)); master(save, run, Date.now());
   save.stats = withRun(statsWas, run);
   for (const g of GOALS) if (!save.goals.includes(g.id) && (run.earned?.has(g.id) || reached(g, run, save))) { save.goals.push(g.id); save.coins += g.pay; fresh.push(g); }
-  met.push(...discover(save, run)); if (met.length) tell(save, 'butts', met.map(b => b.id)); aftermath(save, run, { title: titleFor(run), goals: fresh, loot, worn: wearing() }); persist(); return n;
+  met.push(...discover(save, run)); if (met.length) tell(save, 'butts', met.map(b => b.id)); aftermath(save, run, { title: titleFor(run), goals: fresh, loot, worn: wearing() }); save.live = { id: idOf(run), paid, kills: counted, won: !!run.counted, over: !!run.ended }; persist(); return n;
 }
 /** Everything the run earned, in one box: coins, outfits, stages and goals. */
 function rewards(n, opened) {
@@ -263,9 +265,9 @@ function progressHtml() {
   return rows.length ? `<ul class="rs-prog">${rows.map(([i, n, m]) => `<li>${pic(i)}<span>${n}</span><b>${m}</b></li>`).join('')}</ul>` : '';
 }
 let results = () => {};
-function finish() { if (run.over && !run.test && run.killer && collection(run.killer.id).length) { const T = trophy(save, run.killer.id); T.deaths++; T.run = 0; }
+function finish() { run.ended = true; soon = false; if (run.over && !run.test && run.killer && collection(run.killer.id).length) { const T = trophy(save, run.killer.id); T.deaths++; T.run = 0; }
   const beat = run.won && !run.over, foe = run.over && run.killer?.quote && run.enemies.find(e => e.boss && !e.dead && e.def.id === run.killer.id); music.jingle(beat ? 'win' : 'over'); // winning at 15:00 and dying later is still dying
-  const shut = STAGES.filter((s, i) => !stageOpen(i)), n = bank(), opened = shut.filter(s => stageOpen(STAGES.indexOf(s))), told_ = tell(save, 'stages', opened.map(x => x.id)), rush = run.mode === 'rush', day = run.mode === 'daily', mark = rush ? run.won ? RUSH_LENGTH : run.rush.done : day ? score(run) : Math.floor(run.t), was = bestWas, told = v => rush || day ? num(v) : clock(v);
+  const shut = STAGES.filter((s, i) => !stageOpen(i)), n = bank(), gone = run.test || dropKept(), opened = shut.filter(s => stageOpen(STAGES.indexOf(s))), told_ = tell(save, 'stages', opened.map(x => x.id)), rush = run.mode === 'rush', day = run.mode === 'daily', mark = rush ? run.won ? RUSH_LENGTH : run.rush.done : day ? score(run) : Math.floor(run.t), was = bestWas, told = v => rush || day ? num(v) : clock(v);
   const versus = run.test ? 'Test run' : mark > was ? was ? `<b>New best!</b> Was ${told(was)}` : rush || day ? '' : 'First run here' : `Best ${rush ? '' : day ? 'today ' : 'here '}${told(was)}`;
   const best = run.weapons.length && !run.test ? progressHtml() : '';
   results = () => { show('over', `<h2>${beat ? 'Victory' : run.over ? 'Wiped out' : 'Enough for today'}</h2><p class="rs-verdict">${ending(run)}</p><div class="rs-score"><span class="rs-big">${rush ? `${mark} / ${RUSH_LENGTH}` : clock(run.t)}</span><span>${day ? `${num(mark)} points. ` : ''}${versus}</span></div><p class="rs-facts-line">${pic(run.stage.icon)} ${run.stage.name} · level ${run.level} · ${num(run.kills)} kills${foe ? `<br>${run.killer.name} had ${Math.max(1, Math.round(foe.hp / foe.max * 100))}% health left` : ''}${run.over && run.won && !run.test && !rush ? `<br>${pic('medal')} You had already beaten the stage, so the win counts` : ''}</p><p class="rs-known">You are now known as <b>${titleFor(run)}</b></p>${rewards(n, opened)}${best}${loadout()}<div class="rs-row"><button class="go" data-act="start">Run again</button><button data-act="lobby">${opened.length ? 'Pick a stage' : 'Butts and stages'}</button>${run.test ? '' : '<button data-act="report">Full report</button><button data-act="shareRun">Share</button>'}</div>`); 
@@ -303,13 +305,61 @@ function leaveDojo() { const was = dojoWas; run = null; mode = ''; root.classLis
 
 /** The same butt on the same stage again, as in an earlier run. */
 function runBack(r) { const b = byId(BUTTS, r.b), i = STAGES.findIndex(x => x.id === r.s); if (owned(b)) save.butt = b.id; if (stageOpen(i)) save.stage = r.s; persist(); start(r.m === 'daily' ? '' : r.m); }
+/** Everything on the screen, set up for the run that is about to be played. */
+function setOff() {
+  root.classList.toggle('slots', run.stage.rule === 'slots'); toastAt = goalsAt = 0; toasts = []; view.skin = dyed(run.butt, tintOf(save, run.butt)); view.fit = wearing(); view.open = 0; superQueued = dashQueued = false; hordeUntil = 0; run.viewR = sight(); run.ease = run.soft ? 0 : opts.hurt / 100; view.reset(); view.zoom = run.wide ? .8 : 1; view.pan = run.meal ? 130 : 0; hide(); $('#rsHud').hidden = false; intros = []; spoil = null; pauseNext = soon = false; keptAt = performance.now(); for (const id of ['#rsBurst', '#rsIntro', '#rsCount', '#rsBanner']) $(id).hidden = true; bannerLock = 0;
+}
+const sight = () => view.size() * (run?.wide ? 1.25 : 1); // the camera steps back for a monster
+
+// ---- Putting a run away ----------------------------------------------------------
+// One run can wait. It is written down whenever the game is paused or leaves the screen, and every half minute, so a
+// phone that closes the game or a computer that loses power costs little. It lives apart from the main save, which only
+// remembers what the run has been paid. A run that is over is gone for good. See run-keep.mjs and docs/SAVED_RUN.md.
+let kept = null, looked = false, found_ = null, keptAt = 0, soon = false, countEnd = 0, countAt = 0, farewell = '', wanted = '';
+const idOf = r => 'r' + r.began, waiting = () => { found_ ??= loadRuns(); return save.live?.over && found_[0]?.id === save.live.id ? [] : found_; };
+/** Writes the run down. True if it will still be there after the game is closed. */
+function putAway() {
+  if (!open || !run || run.over || run.ended || run.test || run.dojo) return false; keptAt = performance.now();
+  try { kept = { id: idOf(run), head: { butt: run.butt.id, stage: run.stage.id, mode, day: run.day || '', t: run.t, level: run.level, coins: run.payout() }, it: pack({ run, loot, fresh, met, statsWas, bestWas }) }; return storeRun(kept); } catch (e) { console.warn('This run cannot be put away:', e.message); return false; }
+}
+function dropKept() { kept = null; storeRun(null); return true; }
+/** Brings a kept run back to life, with what it has been paid according to the main save, which is always right. */
+function wake(k) {
+  const it = unpack(k.it), was = save.live?.id === k.id ? save.live : null; run = it.run; mode = k.head.mode; ({ loot, fresh, met, statsWas, bestWas } = it); fresh = fresh.filter(g => save.goals.includes(g.id)); paid = was?.paid || 0; counted = was?.kills || 0; banked = !!was; if (was?.won) run.counted = true;
+}
+/** Looks once for a run from last time, and makes sure it can still be played. */
+function findKept() {
+  if (looked) return; let bad = null; for (const k of waiting()) { try { if (!byId(BUTTS, k.head.butt) || !byId(STAGES, k.head.stage)) throw new Error('unknown'); whole(k.it); kept = k; break; } catch { bad ??= k; } } looked = true; found_ = null;
+  if (!kept && bad) { payOut(bad); farewell = 'Your saved run does not work with this version of the game, so it has ended. You keep everything it earned.'; }
+  else if (kept?.head.mode === 'daily' && kept.head.day !== today()) { endKept(); farewell = 'Your saved daily run was from another day, so it has ended. You keep everything it earned.'; }
+}
+/** For a run that cannot be opened any more: what it had earned when it was written down. */
+function payOut(k) { const was = save.live?.id === k.id ? save.live : null, n = Number(k.head?.coins); if (Number.isFinite(n)) save.coins += Math.max(0, Math.min(1e6, n - (was?.paid || 0))); save.live = { id: String(k.id), paid: was?.paid || 0, kills: 0, won: false, over: true }; persist(); dropKept(); }
+/** Ends the run that was waiting and pays what it earned. */
+function endKept() { const k = kept; try { wake(k); run.ended = true; bank(); } catch { payOut(k); } run = null; dropKept(); }
+function carryOn() {
+  const k = kept; if (!k) return; try { wake(k); } catch { payOut(k); run = null; farewell = 'That run could not be opened, so it has ended. You keep everything it earned.'; lobby(); return; }
+  farewell = ''; trail = []; fakeWin(''); setOff(); drawHud(); soon = true; if (run.pending) pendingScreen();
+}
+/** Three seconds to see where you are. Nothing moves until they are over. */
+function countdown(now) { soon = false; screen = 'count'; countEnd = now + 3000; countAt = 0; $('#rsCount').hidden = false; }
+function countOn(now) {
+  const n = Math.ceil((countEnd - now) / 1000), el = $('#rsCount'); if (n < 1) { el.hidden = true; run.p.hurt = Math.max(run.p.hurt, 1); hide(); fx('ready', .7); return; }
+  if (n !== countAt) { countAt = n; el.innerHTML = `<b>${n}</b><span>Get ready</span>`; fx('count', .7, 0); }
+}
+function stow() { if (run.t > 20) bank(); if (putAway()) { run = null; trail = []; tab = 'butts'; SCREENS[tab].visit(); lobby(); $('.kp .go')?.focus({ preventScroll: true }); } else { const n = $('#rsStow'); n.hidden = false; n.textContent = 'This run could not be saved here. The storage may be full or turned off.'; } }
+const about = h => `${pic(byId(BUTTS, h.butt).icon)} <b>${byId(BUTTS, h.butt).name}</b> <span>${byId(STAGES, h.stage).name}${h.mode ? `, ${{ daily: 'daily run', rush: 'boss rush', endless: 'endless' }[h.mode]}` : ''}</span> <span>${clock(h.t)}, level ${h.level}</span>`;
+const keptHtml = () => farewell ? `<div class="kp" role="status"><p>${farewell}</p><button data-act="farewell">OK</button></div>` : kept ? `<div class="kp" role="region" aria-label="Saved run"><p><small>Saved run</small>${about(kept.head)}</p><button class="go" data-act="carryOn">Continue run</button></div>` : '';
+function askEnd(kind) { wanted = kind; show('drop', `<h2>You have a saved run</h2><p class="kp-what">${about(kept.head)}</p><p>Only one run can be saved. Starting a new one ends it for good. You keep everything it earned.</p><div class="rs-row"><button class="go" data-act="carryOn">Continue saved run</button><button data-act="anew">End it and start new</button><button data-act="notNow">Back</button></div>`); }
+
 /** kind: '' normal, 'daily', 'rush', 'endless' (a normal run that never stops to celebrate) or 'test' (nothing is saved). */
-function start(kind = '') {
+function start(kind = '', sure = false) {
+  if (kept && kind !== 'test' && !sure) return askEnd(kind); if (kept && kind !== 'test') endKept(); farewell = '';
   fakeWin(''); save.recent = [save.stage, ...save.recent.filter(x => x !== save.stage)].slice(0, 5);
   mode = kind; const marathon = kind === 'endless', test = kind === 'test'; if (marathon || test) kind = ''; const perms = { ...save.perms, trophies: save.secrets.length };
   if (kind === 'daily') { const d = daily(); run = new Run({ small: Math.min(root.clientWidth, root.clientHeight) < 560, butt: d.butt.id, stage: d.stage.id, twist: d.twist, rng: seeded(d.seed), mode: kind }); run.day = d.day; }
   else run = new Run({ butt: save.butt, stage: save.stage, heat: save.heat, perms, mode: kind, wild: !kind && save.cleared[save.stage] !== undefined, small: Math.min(root.clientWidth, root.clientHeight) < 560 });
-  root.classList.toggle('slots', run.stage.rule === 'slots'); run.began = Date.now(); run.number = save.runs + 1; setOut(save, run); toastAt = goalsAt = 0; toasts = []; view.skin = dyed(run.butt, tintOf(save, run.butt)); run.marathon = marathon; run.test = test; run.soft = test && places.ui.soft; view.fit = wearing(); view.open = 0; loot = []; superQueued = false; hordeUntil = 0; banked = false; statsWas = save.stats; bestWas = kind === 'rush' ? save.rush : kind === 'daily' ? save.daily.day === run.day ? save.daily.best : 0   : marathon ? save.endless[run.stage.id] || 0 : save.reached[run.stage.id] || 0; paid = counted = 0; fresh = []; met = []; run.viewR = view.size(); run.ease = run.soft ? 0 : opts.hurt / 100; view.reset(); hide(); $('#rsHud').hidden = false; intros = []; pauseNext = false; $('#rsBurst').hidden = true; bannerLock = 0; $('#rsIntro').hidden = true; banner(kind === 'daily' ? `${pic(run.stage.icon)} Daily run: ${run.twist.name}. ${describe(run.twist.mods).map(m => m.text).join(', ')}` : kind === 'rush' ? `${pic('skull')} Boss rush` : test ? `${pic('todo')} Test run: nothing is saved` : `${pic(run.stage.icon)} ${run.stage.name}${marathon ? ', endless' : ''}${run.home ? `<br>${pic('door')} Home Turf. ${run.home.why}` : run.weak ? `<br>${pic('hazard')} Careful. ${run.weak.why}` : ''}`, kind || run.home || run.weak ? 4200 : 2200); whoosh(run.stage); drawHud();
+  run.began = Date.now(); run.number = save.runs + 1; setOut(save, run); run.marathon = marathon; run.test = test; run.soft = test && places.ui.soft; loot = []; banked = false; statsWas = save.stats; bestWas = kind === 'rush' ? save.rush : kind === 'daily' ? save.daily.day === run.day ? save.daily.best : 0 : marathon ? save.endless[run.stage.id] || 0 : save.reached[run.stage.id] || 0; paid = counted = 0; fresh = []; met = []; setOff(); banner(kind === 'daily' ? `${pic(run.stage.icon)} Daily run: ${run.twist.name}. ${describe(run.twist.mods).map(m => m.text).join(', ')}` : kind === 'rush' ? `${pic('skull')} Boss rush` : test ? `${pic('todo')} Test run: nothing is saved` : `${pic(run.stage.icon)} ${run.stage.name}${marathon ? ', endless' : ''}${run.home ? `<br>${pic('door')} Home Turf. ${run.home.why}` : run.weak ? `<br>${pic('hazard')} Careful. ${run.weak.why}` : ''}`, kind || run.home || run.weak ? 4200 : 2200); whoosh(run.stage); drawHud();
 }
 function banner(text, ms = 2200, kind = '') { if (run?.meal) return; const b = $('#rsBanner'); if (performance.now() < bannerLock && !kind) return; bannerLock = kind ? performance.now() + ms : 0; b.className = kind; b.innerHTML = text; b.hidden = false; bannerUntil = performance.now() + ms; }
 
@@ -357,7 +407,7 @@ function click(e) {
   if (screen === 'lobby' && SCREENS[tab]?.click(d, el)) return;
   if (d.heat) { save.heat = Math.max(0, Math.min(MAX_HEAT, save.heat + +d.heat)); persist(); places.refresh(); (root.querySelector(`[data-heat="${d.heat}"]:not(:disabled)`) || root.querySelector('[data-heat]:not(:disabled)'))?.focus({ preventScroll: true }); return; }
   if (d.perm) { offer('perm', d.perm); return; }
-  const act = { start: () => start(screen === 'over' ? run.marathon ? 'endless' : run.test ? 'test' : mode : places.kind()), exit, settings() { from = screen; settings(); }, leave, reset() { resetOpts(); settings(); }, fullscreen, close() { persist(); ask('quit'); }, lobby() { if (d.view) { tab = d.view; } run = null; $('#rsHud').hidden = true; fakeWin(''); SCREENS[tab]?.visit(); trail = []; lobby(); }, pause, resume: hide, quit: () => run.dojo ? leaveDojo() : finish(),
+  const act = { carryOn, stow, anew: () => start(wanted, true), notNow: () => lobby(), farewell() { farewell = ''; lobby(); }, start: () => start(screen === 'over' ? run.marathon ? 'endless' : run.test ? 'test' : mode : places.kind()), exit, settings() { from = screen; settings(); }, leave, reset() { resetOpts(); settings(); }, fullscreen, close() { keepRun(); persist(); ask('quit'); }, lobby() { if (d.view) { tab = d.view; } run = null; $('#rsHud').hidden = true; fakeWin(''); SCREENS[tab]?.visit(); trail = []; lobby(); }, pause, resume: hide, quit: () => run.dojo ? leaveDojo() : finish(),
     allStages() { save.allStages = !save.allStages; if (!stageOpen(STAGES.findIndex(x => x.id === save.stage))) save.stage = 'lab'; persist(); again(() => {}); },
     report() { const k = `${run.number}:${run.began}`; run = null; $('#rsHud').hidden = true; fakeWin(''); trail = []; tab = 'stats'; career.visit(); career.open(k); lobby(); }, shareRun() { const q = save.reports.find(x => x.n === run.number && x.at === run.began); if (q) share('run', q); }, cardClose() { uncard(); }, cardSave() { keepCard('save'); }, cardCopy() { keepCard('copy'); }, cardSend() { keepCard('send'); },
     unlock() { offer('butt', d.buy || save.butt); }, goBack, foldBar() { frame_.fold(tab); }, buy, keep() { shop(); },
@@ -410,14 +460,14 @@ function input() {
 let held = '', heldAt = 0, favorHeld = false, favorQueued = false;
 function gamepad() {
   const pad = navigator.getGamepads?.()?.find(Boolean); if (!pad) return; const hit = i => pad.buttons[i]?.pressed && !padWas[i], now = performance.now(), [ax = 0, ay = 0, , ry = 0] = pad.axes;
-  if (pad.buttons.some(b => b.pressed) || Math.hypot(ax, ay) > .5) { padUsed = true; root.classList.add('nav'); if (screen && screen !== 'intro' && !$('#rsBody').contains(document.activeElement)) home()?.focus({ preventScroll: true }); }
+  if (pad.buttons.some(b => b.pressed) || Math.hypot(ax, ay) > .5) { padUsed = true; root.classList.add('nav'); if (screen && !['intro', 'count'].includes(screen) && !$('#rsBody').contains(document.activeElement)) home()?.focus({ preventScroll: true }); }
   if (hit(0)) { sound?.unlock(); if (screen === 'intro') skipIntro(); else if (!screen) dashQueued = true; else if (document.activeElement?.matches?.('#rsBody *')) document.activeElement.click(); }
   if (!screen) { if (hit(2) || hit(1)) superQueued = true; } else if (hit(1)) back();
   if (hit(4)) turnTab(-1); if (hit(5)) turnTab(1);
   if (hit(9)) { if (screen === 'pause') hide(); else if (screen === 'settings') leave(); else pause(); }
   // Hold a direction to keep going.
   const on = i => pad.buttons[i]?.pressed, way = on(12) || ay < -.6 ? 'up' : on(13) || ay > .6 ? 'down' : on(14) || ax < -.6 ? 'left' : on(15) || ax > .6 ? 'right' : '';
-  if (way !== held) { held = way; heldAt = now + 260; if (way && screen) steer(...WAYS[way]); } else if (way && screen && now > heldAt + 110) { heldAt = now; steer(...WAYS[way]); }
+  if (way !== held) { held = way; heldAt = now + 260; if (way && screen && screen !== 'count') steer(...WAYS[way]); } else if (way && screen && screen !== 'count' && now > heldAt + 110) { heldAt = now; steer(...WAYS[way]); }
   if (screen && Math.abs(ry) > .25) scrollBy(ry * 14);
   padWas = pad.buttons.map(b => b.pressed);
 }
@@ -482,10 +532,12 @@ let drewAt = 0, pace = 16; // menus: when they were last drawn, and the usual ti
 function frame(now) {
   if (!open) return; requestAnimationFrame(frame); cheer.frame(now); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby' && now - drewAt > 14) { const gap = Math.min(100, now - drewAt); pace += (gap - pace) * .06; drewAt = now; SCREENS[tab]?.frame(now, Math.min(.05, gap / 1000)); } conduct(); if (!run) return;
   if (pauseNext && !screen) { pauseNext = false; pause(); }
+  if (soon && !screen) countdown(now); if (screen === 'count') countOn(now);
   if (!screen) {
     const move = input(); if (run.spar?.auto && run.spar.way) { move.x = run.spar.way.x; move.y = run.spar.way.y; } let left = dt * opts.speed / 100; while (left > 1e-4 && !run.pending && !run.over) { const step = Math.min(1 / 60, left); if (run.dojo) keep(run, step); run.update(step, move); if (run.dojo) keep(run, 0); move.dash = move.super = false; left -= step; }
     events(); hud += dt; if (hud > .1) { hud = 0; drawHud(); }
-    if (run.over) { drawHud(); play('impact'); finish(); } else if (run.pending) { drawHud(); banishing = false; if (run.pending.type === 'level' && !calm.matches && now - closedAt > 300) burst(now); else pendingScreen(); }
+    if (run.over) { drawHud(); play('impact'); finish(); } else if (run.pending) { drawHud(); banishing = false; if (run.pending.type === 'level' && !calm.matches && now - closedAt > 300) burst(now); else pendingScreen(); if (now - keptAt > 12000) putAway(); }
+    else if (now - keptAt > 30000) putAway();
   }
   if (screen === 'burst' && now > burstEnd) pendingScreen();
   if (screen === 'picked' && now > closeAt) { closedAt = now; hide(); }
@@ -500,12 +552,12 @@ function frame(now) {
 // ---- Setup -----------------------------------------------------------------
 function build() {
   root = document.createElement('section'); root.id = 'run'; root.setAttribute('aria-label', 'Butt Survivors');
-  root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsJob" hidden></div><div id="rsGoals" hidden></div><div id="rsToast" role="status" hidden></div><div id="rsBoss" hidden></div><div id="rsWhoosh" aria-hidden="true" hidden></div><button id="rsFavor" class="shut" hidden></button><button id="rsSuper" aria-label="Super ability"></button><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsFake" hidden aria-hidden="true"></div><div id="rsDojo" role="toolbar" aria-label="Practice" hidden></div><div id="rsBurst" hidden></div><div id="rsIntro" role="alert" hidden></div><div id="rsPanel" role="dialog" aria-modal="true" tabindex="-1" hidden><div id="rsBody"></div></div>`;
+  root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsJob" hidden></div><div id="rsGoals" hidden></div><div id="rsToast" role="status" hidden></div><div id="rsBoss" hidden></div><div id="rsWhoosh" aria-hidden="true" hidden></div><button id="rsFavor" class="shut" hidden></button><button id="rsSuper" aria-label="Super ability"></button><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsFake" hidden aria-hidden="true"></div><div id="rsDojo" role="toolbar" aria-label="Practice" hidden></div><div id="rsBurst" hidden></div><div id="rsCount" role="status" hidden></div><div id="rsIntro" role="alert" hidden></div><div id="rsPanel" role="dialog" aria-modal="true" tabindex="-1" hidden><div id="rsBody"></div></div>`;
   document.body.append(root); env.dressUp(); view = new RunView($('#rsCanvas')); root.addEventListener('click', click); cheer.build(root);
-  new ResizeObserver(() => { if (!open) return; const r = view.size(); if (run) run.viewR = r; }).observe(root);
+  new ResizeObserver(() => { if (!open) return; view.size(); if (run) run.viewR = sight(); }).observe(root);
   $('#rsIntro').addEventListener('pointerdown', skipIntro);
   const cv = $('#rsCanvas'), pad = $('#rsStick');
-  cv.addEventListener('pointerdown', e => { if (screen || stick.id !== null) return; stick.id = e.pointerId; cv.setPointerCapture(e.pointerId); const r = root.getBoundingClientRect(); stick.ox = e.clientX; stick.oy = e.clientY; pad.hidden = false; pad.style.left = e.clientX - r.left + 'px'; pad.style.top = e.clientY - r.top + 'px'; pad.firstChild.style.transform = ''; e.preventDefault(); });
+  cv.addEventListener('pointerdown', e => { if ((screen && screen !== 'count') || stick.id !== null) return; stick.id = e.pointerId; cv.setPointerCapture(e.pointerId); const r = root.getBoundingClientRect(); stick.ox = e.clientX; stick.oy = e.clientY; pad.hidden = false; pad.style.left = e.clientX - r.left + 'px'; pad.style.top = e.clientY - r.top + 'px'; pad.firstChild.style.transform = ''; e.preventDefault(); });
   cv.addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; const dx = e.clientX - stick.ox, dy = e.clientY - stick.oy, l = Math.hypot(dx, dy), k = Math.min(1, l / 46); stick.x = l > 6 ? dx / l * k : 0; stick.y = l > 6 ? dy / l * k : 0; pad.firstChild.style.transform = `translate(${stick.x * 46}px,${stick.y * 46}px)`; });
   const end = e => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; pad.hidden = true; };
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(t, end);
@@ -518,6 +570,7 @@ function build() {
     if (binding) { e.preventDefault(); if (e.code !== 'Escape') setOpt('keys', bind(binding, e.code)); binding = ''; settings(); return; }
     padUsed = false; const act = actionOf(e.code); down.add(e.code); // still held when a menu closes? Then keep walking.
     if (screen === 'intro') { if (['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) skipIntro(); } else if (WAYS[act]) keys.add(act); return; }
+    if (screen === 'count') { e.preventDefault(); if (WAYS[act]) keys.add(act); else if (!e.repeat && (act === 'pause' || e.code === 'Escape')) pause(); return; }
     if (!screen) { if (WAYS[act]) keys.add(act); else if (act && !e.repeat) { if (act === 'dash') dashQueued = true; if (act === 'super') superQueued = true; if (act === 'favor') { keys.add('favor'); favorQueued = true; } if (act === 'pause') pause(); } if (act || e.code === 'Space') e.preventDefault(); return; }
     // Whatever was being mashed in the fight must not press a button that just appeared.
     if (e.repeat && ['Space', 'Enter'].includes(e.code)) { e.preventDefault(); return; }
@@ -537,5 +590,5 @@ function build() {
 }
 function exit() { music?.stop(); open = false; run = null; root.hidden = true; const under = document.querySelector('main'); if (under) under.inert = false; onExit?.(); }
 // A phone may close the game at any time after it leaves the screen, without another word.
-function keepRun() { if (open && run && !run.over && run.t > 20 && screen !== 'over') bank(); }
-export function openRun(from) { sound = from.sound; onExit = from.onExit; if (!root) build(); music ??= new Music(sound); music.on = opts.music; comfort(opts); const under = document.querySelector('main'); if (under) under.inert = true; open = true; root.hidden = false; run = null; $('#rsHud').hidden = true; $('#rsBanner').hidden = true; view.size(); tab = 'butts'; trail = []; SCREENS[tab].visit(); places.visit(); lobby(); last = 0; requestAnimationFrame(frame); }
+function keepRun() { if (!open || !run || run.over || run.ended) return; if (run.t > 20) bank(); putAway(); }
+export function openRun(from) { sound = from.sound; onExit = from.onExit; if (!root) build(); music ??= new Music(sound); music.on = opts.music; comfort(opts); const under = document.querySelector('main'); if (under) under.inert = true; open = true; root.hidden = false; run = null; $('#rsHud').hidden = true; $('#rsBanner').hidden = true; view.size(); findKept(); tab = 'butts'; trail = []; SCREENS[tab].visit(); places.visit(); lobby(); last = 0; requestAnimationFrame(frame); }

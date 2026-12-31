@@ -4,6 +4,7 @@
 //
 // Fields on a boss: phase 1-4, late 0-4 (how late it came), entry (until when it is arriving), wild (a modifier),
 // guard, sucking, swarming, purse, grown. Small copies and decoys have none of this.
+import { TASKS, task } from './run-tasks.mjs';
 import { ENEMIES, BOSS_SLOTS, byId } from './run-data.mjs';
 import { fileOf } from './run-dossier.mjs';
 import { STEPS, ceiling, clear, signature, loosen, chat, scar } from './run-fight.mjs';
@@ -33,7 +34,10 @@ export const MINIONS = {
 };
 
 const any = (r, list) => list[Math.floor(r.rng() * list.length)];
-const later = (r, e, wait, fn) => r.plans.push({ at: r.t + wait, who: e, fn: () => { if (!e.dead && !r.over) fn(); } });
+const later = (r, e, wait, what, how) => task(r, wait, 'boss', { e, what, how }, { who: e });
+TASKS.boss = (r, { e, what, how }) => { if (!e.dead && !r.over) what === 'land' ? land(r, e, how) : CHANGES[what](r, e, how); };
+/** The cloud becomes a boss again. */
+function land(r, e, how) { e.ghosted = false; e.swarm = 0; r.waves.push({ x: e.x, y: e.y, r: 120, life: .35, max: .35, kind: 'blink' }); for (let i = 0; i < 8; i++) r.foeShot(e, i / 8 * TAU, 140, 9); for (let i = 0; i < 1 + few(e); i++) r.spawn(byId(ENEMIES, how), e.x + Math.cos(i * 2) * 60, e.y + Math.sin(i * 2) * 60, { child: true }); }
 const away = (r, e) => Math.hypot(r.p.x - e.x, r.p.y - e.y) || 1;
 const at = (r, e) => Math.atan2(r.p.y - e.y, r.p.x - e.x);
 const say = (e, text, left = 2.2) => { e.say = { text, left }; };
@@ -76,7 +80,7 @@ const TRICKS = {
   puddle: { every: [1.5, 3.4], go(r, e, how) { const late = how === 'stink'; puddle(r, e.x, e.y + e.r * .5, late ? 40 + e.phase * 6 : 34, late ? 16 : 7, { stink: late }); } },
   clean: { every: [7, 9], tick(r, e) { for (const z of r.zones) if (!z.fuse && z.kind !== 'skunk' && z.life > .25 && Math.hypot(z.x - e.x, z.y - e.y) < e.r + z.r * .6) { z.life = .25; e.wiped = r.t; } }, go(r, e) { const z = r.zones.find(z => !z.fuse && Math.hypot(z.x - e.x, z.y - e.y) < 500); if (z) { say(e, 'Who left this here?', 1.6); e.errand = { x: z.x, y: z.y, until: r.t + 1.6 }; } } },
   corrupt: { every: [6, 8], go(r, e) { for (let i = 0; i < few(e); i++) { const a = r.rng() * TAU, d = i ? 120 + r.rng() * 120 : 60; r.zones.push({ x: r.p.x + Math.cos(a) * d, y: r.p.y + Math.sin(a) * d, r: 72, life: 7, max: 7, kind: 'glitch', warm: r.t + 1, seed: r.rng() * 9 }); } } },
-  swarm: { every: [9, 11], go(r, e, how) { e.swarm = r.t + 2.5; e.swarmOf = how; e.ghosted = true; e.mode = ''; e.clock = 3.4; cue(r, e, 'trick'); later(r, e, 2.5, () => { e.ghosted = false; e.swarm = 0; r.waves.push({ x: e.x, y: e.y, r: 120, life: .35, max: .35, kind: 'blink' }); for (let i = 0; i < 8; i++) r.foeShot(e, i / 8 * TAU, 140, 9); for (let i = 0; i < 1 + few(e); i++) r.spawn(byId(ENEMIES, how), e.x + Math.cos(i * 2) * 60, e.y + Math.sin(i * 2) * 60, { child: true }); }); } },
+  swarm: { every: [9, 11], go(r, e, how) { e.swarm = r.t + 2.5; e.swarmOf = how; e.ghosted = true; e.mode = ''; e.clock = 3.4; cue(r, e, 'trick'); later(r, e, 2.5, 'land', how); } },
   suck: { every: [8, 10], tick(r, e, dt) { if (!(e.sucking > r.t)) return; draw(r, e, dt); }, go(r, e) { e.sucking = r.t + 2.4 + e.phase * .5; cue(r, e, 'trick'); } },
   rally: { every: [8, 10], go(r, e) { let n = 0; r.near(e.x, e.y, 340, o => { if (!o.boss) { o.hype = r.t + 3.5; n++; } }); if (n) { r.waves.push({ x: e.x, y: e.y, r: 340, life: .5, max: .5, kind: 'thunder' }); cue(r, e, 'trick'); } } },
   copies: { every: [8, 10], go(r, e) { copies(r, e, 1 + few(e)); } },
@@ -130,7 +134,7 @@ function change(r, e, f) {
   const name = phaseName(e.def, e.phase, e.alt); say(e, name + '!', 2.4); quiet(r, e); for (let i = 0; i < 2 + e.late; i++) scar(r, e, e.x + (r.rng() - .5) * e.r * 3, e.y + (r.rng() - .3) * e.r * 2, e.r * .8);
   const d = away(r, e); if (d < e.r + 170 && !r.style.solid) { r.p.vx += (r.p.x - e.x) / d * 480; r.p.vy += (r.p.y - e.y) / d * 480; } r.near(e.x, e.y, e.r + 150, o => { if (!o.boss) { o.kx += (o.x - e.x) * 4; o.ky += (o.y - e.y) * 4; } });
   r.waves.push({ x: e.x, y: e.y, r: e.r + 190, life: .55, max: .55, kind: 'boom' }); r.events.push({ e: 'phase', def: e.def, phase: e.phase, name, alt: e.alt && e.phase === 2, x: e.x, y: e.y });
-  if (e.phase === 4) cue(r, e, 'finale'); if (e.phase === 2) { loosen(r, e); const [kind, how] = f.act2.split(':'); later(r, e, .9, () => CHANGES[kind](r, e, how)); r.drops.push({ kind: 'food', x: r.p.x + (r.p.x < e.x ? -70 : 70), y: r.p.y + 40 }); } spill(r, e, .5);
+  if (e.phase === 4) cue(r, e, 'finale'); if (e.phase === 2) { loosen(r, e); const [kind, how] = f.act2.split(':'); later(r, e, .9, kind, how); r.drops.push({ kind: 'food', x: r.p.x + (r.p.x < e.x ? -70 : 70), y: r.p.y + 40 }); } spill(r, e, .5);
 }
 /** Takes its attacks off the floor and out of the air, so nothing from before lands during a change or after it is gone. */
 export function quiet(r, e) { clear(r, e); r.foeShots = r.foeShots.filter(b => b.by !== e.def); for (const z of r.zones) if (z.fuse && z.by === e.def) z.life = 0, z.void = true; r.zones = r.zones.filter(z => !z.void); }

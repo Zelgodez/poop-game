@@ -18,7 +18,11 @@ const { _electron } = require('playwright'), assert = require('assert/strict'), 
   await p.click('[data-act=leave]'); await p.click('[data-act=start]'); await p.waitForTimeout(500);
   // Skip whatever pops up until the run is long enough to count, then pause.
   for (let i = 0; i < 120 && !(await p.$('.pause [data-act=quit]')); i++) { const open = await p.$('#rsPanel:not([hidden])'); if (open) await p.keyboard.press('Digit1'); else await p.keyboard.press(i > 60 ? 'KeyP' : 'Enter'); await p.waitForTimeout(300); }
-  await p.click('[data-act=quit]'); await p.waitForTimeout(500); const runs = JSON.parse(files.load('butt-survivors-v1')).runs; assert.equal(runs, 1);
+  // The window goes away in the middle of a run, and the run is still there, even if only the save files are left.
+  await app.close(); assert(JSON.parse(files.load('butt-run-v1')).id); for (const d of ['Local Storage', 'Session Storage']) fs.rmSync(path.join(data, d), { recursive: true, force: true });
+  ({ app, p } = await open()); await p.click('.kp [data-act=carryOn]'); for (let i = 0; i < 40 && await p.$('#rsPanel:not([hidden])'); i++) { await p.keyboard.press('Digit1'); await p.waitForTimeout(300); } assert.match(await p.textContent('#rsCount'), /Get ready/);
+  await p.waitForSelector('#rsCount', { state: 'hidden' }); for (let i = 0; i < 40 && !(await p.$('.pause [data-act=quit]')); i++) { await p.keyboard.press(await p.$('#rsPanel:not([hidden])') ? 'Digit1' : i % 2 ? 'KeyP' : 'Enter'); await p.waitForTimeout(300); }
+  await p.click('[data-act=quit]'); await p.waitForTimeout(500); assert(!JSON.parse(files.load('butt-run-v1')).id, 'a run that ended is not kept'); const runs = JSON.parse(files.load('butt-survivors-v1')).runs; assert.equal(runs, 1);
   await p.click('[data-act=lobby]'); await p.click('[data-act=settings]'); const gone = app.waitForEvent('close'); p.click('[data-act=close]').catch(() => {}); await gone;
   // Lose everything the browser part kept: the save files alone must bring it back.
   for (const d of ['Local Storage', 'Session Storage']) fs.rmSync(path.join(data, d), { recursive: true, force: true });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 let n = 0; const tick = () => new Promise(r => setTimeout(r, 5));
 /** Load the module afresh, as if the game had just been opened. */
 async function boot({ browser = new Map(), host, full = false } = {}) {
-  globalThis.localStorage = { getItem: k => browser.get(k) ?? null, setItem(k, v) { if (full) throw new Error('full'); browser.set(k, v); } };
+  globalThis.localStorage = { getItem: k => browser.get(k) ?? null, setItem(k, v) { if (full) throw new Error('full'); browser.set(k, v); }, removeItem(k) { browser.delete(k); } };
   globalThis.ButtHost = host; const m = await import(`../dist/platform.mjs?boot=${n++}`); return { ...m, browser, key: m.KEYS[0] };
 }
 const store = (files = new Map()) => ({ files, kind: 'ios', load: async k => files.get(k) ?? null, save: async (k, t) => { files.set(k, t); } });
@@ -33,4 +33,12 @@ const store = (files = new Map()) => ({ files, kind: 'ios', load: async k => fil
   g = await boot({ host: store(files), browser: g.browser }); assert.deepEqual(g.loadSave(g.key), { coins: 500 }); }
 // A store function that fails never reaches the game.
 { const g = await boot({ host: { kind: 'steam', achieve() { throw new Error('offline'); } } }); assert.equal(g.can('achieve'), true); assert.equal(await g.ask('achieve', 'x'), undefined); }
+// The run that was put away: the newest copy first, then the one before it, and nothing at all once it is over.
+{ const host = store(), RUN = 'butt-run-v1'; let g = await boot({ host }); assert.deepEqual(g.loadRuns(), []); assert.equal(g.storeRun({ id: 'a', t: 1 }), true); g.storeRun({ id: 'a', t: 2 }); await tick();
+  const ts = l => l.map(x => x.t); g = await boot({ browser: g.browser, host }); assert.deepEqual(ts(g.loadRuns()), [2, 1]); const old = new Map(g.browser), oldFiles = new Map(host.files);
+  g.browser.set(RUN, '{"id":"a","t":'); host.files.clear(); g = await boot({ browser: g.browser, host }); assert.deepEqual(ts(g.loadRuns()), [1], 'half a file'); g.storeRun({ id: 'a', t: 3 }); await tick(); g = await boot({ browser: g.browser, host }); assert.deepEqual(ts(g.loadRuns()), [3, 1], 'a broken copy never replaces a good one');
+  g = await boot({ host: store(oldFiles) }); assert.deepEqual(ts(g.loadRuns()), [2], 'the phone cleared its browser storage');
+  g = await boot({ browser: old, host: store(oldFiles) }); g.loadRuns(); g.storeRun(null); await tick(); assert.deepEqual(g.loadRuns(), []); g = await boot({ browser: old, host: store(oldFiles) }); assert.deepEqual(g.loadRuns(), [], 'over is over');
+  g = await boot({ browser: new Map([[RUN, '{"id":"a","t":2,"_n":2}']]), host: store(new Map([[RUN, '{"_n":3}']])) }); assert.deepEqual(g.loadRuns(), [], 'even if only the store heard of it'); assert.equal(g.storeRun({ id: 'b', t: 9 }), true); assert.equal(g.loadRuns()[0].t, 9);
+  g = await boot({ full: true }); assert.equal(g.storeRun({ id: 'a' }), false, 'says so when it was not kept'); }
 console.log('Platform and save checks passed.');
