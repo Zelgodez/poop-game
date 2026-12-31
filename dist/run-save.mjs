@@ -29,6 +29,8 @@ function loadReport(r) {
   return { b: r.b, s: r.s, m: text(r.m, 8), o: text(r.o, 1), killer: text(r.killer, 30), title: text(r.title, 60), ...Object.fromEntries(['n', 'at', 't', 'level', 'kills', 'bosses', 'dealt', 'taken', 'healed', 'coins', 'supers', 'heat', 'dashes', 'food'].map(k => [k, num(r[k])])),
     weapons: rows(r.weapons, WEAPONS, ['l', 'e', 'd', 'k', 'g']), items: rows(r.items, PASSIVES, ['l']), deals: (Array.isArray(r.deals) ? r.deals : []).filter(id => byId(DEALS, id)).slice(0, 60), marks: (Array.isArray(r.marks) ? r.marks : []).filter(obj).slice(0, 90).map(q => ({ t: num(q.t), k: text(q.k, 4), id: text(q.id, 30) })), goals: (Array.isArray(r.goals) ? r.goals : []).map(g => text(g, 40)).slice(0, 60), loot: known(r.loot, OUTFITS, 60), worn: tidy(r.worn) };
 }
+/** The oldest fields: plain numbers, and which butt and stage are picked. */
+export const loadBasics = x => ({ ...Object.fromEntries(['coins', 'best', 'kills', 'runs', 'wins', 'heat'].map(k => [k, num(x[k])])), butt: byId(BUTTS, x.butt) ? x.butt : 'classic', stage: byId(STAGES, x.stage) ? x.stage : 'lab' });
 /** Reads all of the above from a save. */
 export function loadExtras(x, goals = []) {
   const e = extras(); if (!obj(x)) return e; const s = obj(x.spent) ? x.spent : {}, n = obj(x.news) ? x.news : {}, words = (l, most) => [...new Set(Array.isArray(l) ? l : [])].filter(v => typeof v === 'string').map(v => text(v, 40)).slice(0, most);

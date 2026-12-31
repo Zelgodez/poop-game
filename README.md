@@ -14,15 +14,15 @@ Serve `dist/` with an HTTP static server. No build step, package install, accoun
 ## Butt Survivors
 The main game mode is a roguelike horde survival run, opened from the sandbox with "Play Butt Survivors". The sandbox is saved and frozen while you play. It replaces the twelve trials and the duel in the menu; their code is still in `pilot.js`.
 
-- 33 butts, 32 weapons that each evolve, 32 items, 50 deals with a benefit and a drawback, 22 timed buffs, 18 timed debuffs, 14 weapon combos, 10 bathroom events, 105 enemies, 4 elite types, 80 bosses, 17 secret bosses, 17 monsters at 30:00, 11 endless upgrades, 8 overtime events, 17 stages, 144 goals, 6 difficulty settings (stink levels) and 16 permanent upgrades.
+- 42 butts, 33 weapons that each evolve, 33 items, 50 deals with a benefit and a drawback, 22 timed buffs, 18 timed debuffs, 14 weapon combos, 10 bathroom events, 105 enemies, 4 elite types, 80 bosses, 17 secret bosses, 17 monsters at 30:00, 11 endless upgrades, 8 overtime events, 17 stages, 191 goals, 6 difficulty settings (stink levels) and 28 permanent upgrades.
 - Every butt moves its own way (`STYLES` in `run-data.mjs`, rules in `Run.travel`, animation in `pose()`).
 - New enemies and bosses get a splash screen the moment they first appear in a run; it can be skipped, or turned off from the pause screen.
 - Every butt has a super that opens at level 6 and charges with time and kills (E, the button, or B or X on a gamepad). Each stage has its own object to run into, its own secret boss, and its own music with calm, crowd, boss, secret and low-health layers that cross over on the bar.
-- Boss rivalries at 9:00 on nine stages, six side jobs, a daily run (same butt, stage and twist for everyone that day), a ten-boss rush, 637 things to wear together (one from each of nine groups plus extras; `run-looks.mjs` holds what clashes and how things make room, `run-fitting.mjs` draws the big preview, its twirl and the dice), and endings that depend on what got you.
+- Boss rivalries at 9:00 on nine stages, six side jobs, a daily run (same butt, stage and twist for everyone that day), a ten-boss rush, 727 things to wear together (one from each of nine groups plus extras; `run-looks.mjs` holds what clashes and how things make room, `run-fitting.mjs` draws the big preview, its twirl and the dice), and endings that depend on what got you.
 - **Commodus** is the second casino stage and keeps its own hours: eight bosses, a win at 29:00 and a monster at 40:00. A slot machine spins for the whole room every 20 seconds, and says what it did in a card under the reels: two or three alike pay out, and a miss sets off a payline, a band across the room to step out of. Two sevens, or three misses in a row, give a free roulette wheel; more can be bought with the coins of the run (F, the wheel button, or Y on a gamepad). Vinny "The Horn" drops by, plays a machine of his own, and sometimes hands you a gift. Rules in `run-commodus.mjs`, scenery in `run-temple.mjs`, enemies in `run-cast5.mjs`, bosses in `run-bodies7.mjs`. The daily run never picks it, because of its length.
 - `run-powers.mjs` holds supers, objects, jobs, rivals and the rush; `run-lore.mjs` the words and lists; `run-extras.mjs` their drawings; `run-music.mjs` the tunes; `run-sounds.mjs` the effects.
-- Bosses grow with the clock (2x a normal enemy at 3:00, close to 4x at 15:00, smaller on phones), make an entrance, change at half health, make a last stand at 15% and have their own death. On cleared stages some arrive as rare variants. `run-boss.mjs` holds the rules, `run-rig.mjs` and `run-faces.mjs` move and draw them, and `run-dossier.mjs` says who does what: jokes, sounds, tricks, challenges and drops.
-- Every boss owns five things to wear (secret bosses and monsters three) and a glow for the complete set. `run-drops.mjs` holds the odds and the bounty, `run-gear.mjs` the shapes, and `run-crapendium.mjs` the pages about each boss.
+- Bosses grow with the clock (2x a normal enemy at 3:00, close to 4x at 15:00, smaller on phones), make an entrance, go through four phases (at 70%, 40% and 15%) and have their own death. On cleared stages some arrive as rare variants. `run-boss.mjs` holds the rules, `run-rig.mjs` and `run-faces.mjs` move and draw them, and `run-dossier.mjs` says who does what: jokes, sounds, tricks, challenges and drops.
+- Every boss owns five things to wear (secret bosses and monsters three) and a glow for the complete set. `run-drops.mjs` holds the odds and the bounty, `run-gear.mjs` the shapes, and the Crapendium shows it all: `run-crappages.mjs` (words), `run-crapscreen.mjs` (picture and buttons) and `run-bossfile.mjs` (what it knows, including how to dodge each attack, read from the attack itself).
 - Bosses beaten in a run return as small, weaker versions, one at a time, about 45 seconds after the last one fell. Their health grows from 28% of the original to half between 15:00 and 30:00.
 - Every butt has a Home Turf: one to four stages where it gets an advantage of its own, and every stage is home to at least two. A butt can also be Resistant or Vulnerable to a hazard. The Stages and Butts tabs show all three, `run-homes.mjs` holds the rules, and none of it is needed to win. Diamond Derriere cannot be bought: it takes Gold on ten stages, Commodus among them.
 - Each stage has its own enemies, five bosses (3:00, 6:00, 9:00, 12:00 and 15:00, nobody twice on a stage) and hazards (steam, mud, grease, geysers, wind, ice, darkness, lava, water, spilled milk, falling dice). Floors work on enemies too: they slide on ice, milk and grease, wade in mud, syrup and water, and burn in lava. Some butts shrug things off (`proof` in `run-data.mjs`). After 15:00 the bosses that return are the stage's own. Three are open; surviving 5:00 opens the next, or the ones that name it in `after`.
@@ -32,7 +32,8 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 - Making a new stage: `docs/NEW_STAGE.md` has a brief to fill in, every part that is needed and where it goes. Every boss is listed in `docs/BOSSES.md`.
 - The Stages tab is `run-stages.mjs`: five modes (standard, daily run, boss rush, endless without a finish line, and sandbox), filters, favorites, a random pick, and everything about the chosen stage in a panel on the right, or in a sheet that slides up on small screens. `run-scenes.mjs` paints each stage as a small living picture with its enemies, rare visitors and your own butt in what it is wearing. `run-ambience.mjs` is the sound of each. `run-mastery.mjs` holds the words, difficulties and hazards, the five medals (bronze and silver for lasting a third and two thirds of the way, gold for the final boss, diamond for the monster, and the Porcelain Crown for every mastery objective), and what is saved about them.
 - For testing, the sandbox mode has "Unlock all stages", "Take no damage", and a jump to just before the monster with a finished build. Its runs save nothing.
-- The Stats tab is in `run-stats.mjs`. Every hit carries a source (a weapon's id or one of `SOURCES`), and each finished run is added to a record per butt in the save. Goals are in `run-goals.mjs`; lifetime ones read that same record.
+- The menus follow `docs/MENU_BRIEF.md`; `docs/MENU_PROGRESS.md` says which file holds what. Every tab is a small module (`run-butts`, `run-wardrobe`, `run-stages`, `run-program` for upgrades, `run-trophies` for goals, `run-career` for statistics, `run-crapscreen`, `run-manual` for the guide, `run-plan` for the build planner), and `run-shell.mjs` holds the tabs, the badges and the bar with your next run. `run-practice.mjs` is the practice room and the small live previews. Nothing in there is saved.
+- Statistics are kept in `run-stats.mjs`. Every hit carries a source (a weapon's id or one of `SOURCES`), and each finished run is added to a record per butt in the save. Goals are in `run-goals.mjs`; lifetime ones read that same record.
 - `run-data.mjs` holds all content, `run-sim.mjs` the rules (no DOM), `run-view.mjs` the drawing, `run.mjs` the screens and input.
 - Coins, unlocks and records are stored in the browser under `butt-survivors-v1`, through `platform.mjs`.
 
@@ -59,7 +60,7 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 ## Checks
 `node tests/physics.test.mjs`
 `node tests/game.test.mjs`
-`node tests/run.test.mjs` (whole runs; add `1/4` to `4/4` to split it)
+`node tests/run.test.mjs` (whole runs; in seven parts, `1/7` to `7/7`)
 `node tests/content.test.mjs`
 `node tests/returns.test.mjs` (add `1/2`, `2/2` to split it)
 `node tests/bosses.test.mjs` (every boss through all four phases; add `0/2`, `1/2` to split it)
@@ -74,6 +75,11 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 `docs/BOSSES.md` lists every boss, its attacks and what was checked.
 
 `node tests/stats.test.mjs`
+`node tests/guide.test.mjs`
+`node tests/menus.test.mjs`
+`node tests/crapendium.test.mjs`
+`node tests/homes.test.mjs`
+`node tests/secrets.test.mjs`
 `node tests/platform.test.mjs`
 `node tests/options.test.mjs`
 

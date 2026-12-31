@@ -40,12 +40,12 @@ import { spar, again as sparAgain } from './run-demo.mjs';
 import { manualScreen } from './run-manual.mjs';
 import { programScreen, GOODS, suiteOpen } from './run-program.mjs';
 import { settle, tintOf, RANKS } from './run-classes.mjs';
-import { extras, loadExtras, loadLooks, tell } from './run-save.mjs';
+import { extras, loadExtras, loadLooks, tell, loadBasics } from './run-save.mjs';
 
 const KEY = KEYS[0];
 let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0, butt: 'classic', stage: 'lab', heat: 0, reached: {}, cleared: {}, goals: [], allStages: false, worn: [], looks: [], looksSeen: false, outfits: [], secrets: [], monsters: [], rush: 0, daily: { day: '', best: 0 }, trophies: {}, bounty: '', seen: {}, stats: newStats(), met: [], favs: [], opened: [], mastery: {}, endless: {}, lastWin: null, clues: [], found: [], ...extras() };
 const listOf = v => Array.isArray(v) ? v : [];
-{ const x = loadSave(KEY); if (x) save = { ...save, ...x, ...loadExtras(x, GOALS), perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: listOf(x.butts), outfits: listOf(x.outfits), worn: tidy(x.worn || [x.wear, x.hat]), looks: loadLooks(x.looks), secrets: listOf(x.secrets), monsters: listOf(x.monsters), daily: { ...save.daily, ...x.daily }, trophies: loadTrophies(x.trophies), bounty: loadBounty(x.bounty), seen: loadSeen(x.seen), stats: loadStats(x.stats), met: listOf(x.met).filter(id => typeof id === 'string'), favs: loadPlaces(x.favs), opened: loadPlaces(x.opened), mastery: loadMastery(x.mastery), endless: loadTimes(x.endless), lastWin: loadLast(x.lastWin), clues: loadClues(x.clues), found: loadFound(x.found) }; delete save.hat; delete save.wear; }
+{ const x = loadSave(KEY); if (x) save = { ...save, ...x, ...loadBasics(x), ...loadExtras(x, GOALS), perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: listOf(x.butts), outfits: listOf(x.outfits), worn: tidy(x.worn || [x.wear, x.hat]), looks: loadLooks(x.looks), secrets: listOf(x.secrets), monsters: listOf(x.monsters), daily: { ...save.daily, ...x.daily }, trophies: loadTrophies(x.trophies), bounty: loadBounty(x.bounty), seen: loadSeen(x.seen), stats: loadStats(x.stats), met: listOf(x.met).filter(id => typeof id === 'string'), favs: loadPlaces(x.favs), opened: loadPlaces(x.opened), mastery: loadMastery(x.mastery), endless: loadTimes(x.endless), lastWin: loadLast(x.lastWin), clues: loadClues(x.clues), found: loadFound(x.found) }; delete save.hat; delete save.wear; }
 const persist = () => storeSave(KEY, save);
 discover(save); settle(save);
 const owned = b => b.secret ? save.allStages || save.found.includes(b.id) : b.need ? save.allStages || earned(b, save) : !b.cost || save.butts.includes(b.id);
@@ -151,7 +151,7 @@ function buzz(ms, strong = .5) { if (!opts.buzz) return; try { if (padUsed) navi
 
 // ---- Getting around menus without a pointer ------------------------------------
 const spots = () => [...($('.st-sheet') || $('#rsBody')).querySelectorAll('button:not(:disabled),summary,select,input')].filter(el => el.getClientRects().length);
-const home = () => $('.st-sheet .go') || $('#rsBody [data-pick]') || $('#rsBody .st-card.on button') || $('#rsBody .go') || spots()[0];
+const home = () => $('.st-sheet .go') || $('#rsBody [data-pick]') || $('#rsBody .st-card.on button') || (screen === 'lobby' && [...($('.rs-scroll')?.querySelectorAll('button:not(:disabled)') || [])].find(el => el.getClientRects().length && el.dataset.act !== 'upReset')) || $('#rsBody .go') || spots()[0];
 /** Move the focus to the nearest thing in that direction; sliders and lists change instead when pushed sideways. */
 function steer(dx, dy) {
   root.classList.add('nav'); const all = spots(), now = all.includes(document.activeElement) ? document.activeElement : null; if (!now) { home()?.focus(); return; }

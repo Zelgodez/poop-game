@@ -16,6 +16,7 @@ const MODE = { standard: 'Standard', daily: 'Daily Run', rush: 'Boss Rush', endl
 
 export function shell(env) {
   const last = { Play: 'butts', Progress: 'shop', Collection: 'crap' }, ui = { folded: null }, { $, pic } = env, save = () => env.save();
+  const short = tab => SMALL.includes(tab) || (env.root().clientHeight < 480 && env.root().clientWidth > env.root().clientHeight);
   const narrow = () => env.root().clientWidth / env.zoom() < 700, badge = ids => { const n = ids.reduce((a, id) => a + (save().news[id]?.length || 0), 0); return n ? `<i class="nb" aria-label="${n} new">${n > 9 ? '9+' : n}</i>` : ''; };
   const group = tab => GROUPS.find(g => g[2].includes(tab)), button = (id, n, on) => `<button data-tab="${id}" aria-pressed="${on}">${n}<span class="nx" data-news="${id}">${badge([id])}</span></button>`;
   const tabs = tab => { const list = narrow() ? group(tab)[2] : TABS.map(t => t[0]); return list.length < 2 ? '' : `<nav class="rs-tabs" aria-label="Sections">${list.map(id => button(id, TABS.find(t => t[0] === id)[1], id === tab)).join('')}</nav>`; };
@@ -32,13 +33,13 @@ export function shell(env) {
   }
   const START = { standard: 'START RUN', daily: 'START DAILY RUN', rush: 'START BOSS RUSH', endless: 'START ENDLESS', sandbox: 'START TEST RUN' };
   function bar(tab) {
-    const n = next(), { b, x, m, ok } = n, list = notes(n), small = ui.folded ?? SMALL.includes(tab), num = save().worn.length;
+    const n = next(), { b, x, m, ok } = n, list = notes(n), small = ui.folded ?? short(tab), num = save().worn.length;
     return `<button class="rb-butt" data-tab="butts" aria-label="Butt: ${b.name}. Change it"><span class="fr fr-${save().frame || 'none'}"><canvas id="rbButt" width="112" height="112"></canvas></span><span><small>Butt</small><b>${b.name}</b></span></button><button class="rb-fit" data-tab="looks" aria-label="Outfit: ${num} ${num === 1 ? 'item' : 'items'}. Change it">${pic('hanger')}<span><small>Outfit</small><b>${num || 'None'}</b></span></button><button class="rb-stage" data-tab="stages" aria-label="Stage: ${x.name}. Change it"><canvas id="rbStage"></canvas><span><small>Stage</small><b>${x.name}</b></span></button><button class="rb-mode" data-tab="stages" aria-label="Mode: ${MODE[m]}. Change it"><span><small>Mode</small><b>${MODE[m]}</b></span></button>
       ${list.length ? `<div class="rb-notes">${list.join('')}</div>` : ''}<button class="go" data-act="start" ${ok ? '' : 'disabled'}>${ok ? START[m] : 'LOCKED'}</button><button class="rb-fold" data-act="foldBar" aria-label="${small ? 'Show the whole bar' : 'Make the bar smaller'}" aria-expanded="${!small}"><svg class="st-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>`;
   }
-  const foot = tab => `<div class="rb ${ui.folded ?? SMALL.includes(tab) ? 'small' : ''}" role="region" aria-label="Your next run">${bar(tab)}</div>${dock(tab)}`;
+  const foot = tab => `<div class="rb ${ui.folded ?? short(tab) ? 'small' : ''}" role="region" aria-label="Your next run">${bar(tab)}</div>${dock(tab)}`;
   function paint(t = performance.now() / 1000) { const n = next(), el = $('#rbButt'), s = $('#rbStage'); if (el) outfitPortrait(el, dyed(n.b, tintOf(save(), n.b)), save().worn); if (s) { fit(s, 1.5); scene(s, n.x, t); } }
   /** Redraws the bar where it stands. */
-  function refresh(tab) { const el = $('.rb'); if (!el) return; el.classList.toggle('small', ui.folded ?? SMALL.includes(tab)); el.innerHTML = bar(tab); paint(); }
-  return { ui, tabs, dock, foot, paint, refresh, badges, narrow, fold(tab) { ui.folded = !(ui.folded ?? SMALL.includes(tab)); refresh(tab); $('.rb-fold')?.focus({ preventScroll: true }); } };
+  function refresh(tab) { const el = $('.rb'); if (!el) return; el.classList.toggle('small', ui.folded ?? short(tab)); el.innerHTML = bar(tab); paint(); }
+  return { ui, tabs, dock, foot, paint, refresh, badges, narrow, fold(tab) { ui.folded = !(ui.folded ?? short(tab)); refresh(tab); $('.rb-fold')?.focus({ preventScroll: true }); } };
 }
