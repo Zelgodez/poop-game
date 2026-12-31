@@ -14,6 +14,7 @@ export const extras = () => ({
   tracked: [],                                // up to three goals to keep an eye on
   pins: [], spent: { perms: 0, butts: 0, fits: 0, vanity: 0 }, vanity: [], frame: '', theme: '', // upgrades: pinned, what coins went on, showing off
   favBosses: [], metAt: {}, deals: {},        // bosses you like, when you last met each, how often you took each deal
+  met: [], // 'item:fiber', 'event:rush': what you have come across, for the Guide
   reports: [], builds: [], plan: '',          // detailed runs, planned builds, the plan in use
   news: Object.fromEntries(NEWS.map(k => [k, []])), // what is new behind each tab
 });
@@ -33,7 +34,7 @@ export function loadExtras(x, goals = []) {
   const e = extras(); if (!obj(x)) return e; const s = obj(x.spent) ? x.spent : {}, n = obj(x.news) ? x.news : {}, words = (l, most) => [...new Set(Array.isArray(l) ? l : [])].filter(v => typeof v === 'string').map(v => text(v, 40)).slice(0, most);
   return { favButts: known(x.favButts, BUTTS), ranks: loadRanks(x.ranks), recent: known(x.recent, STAGES, 5), locks: [...new Set(Array.isArray(x.locks) ? x.locks : [])].filter(k => LOOKS.some(([id]) => id === k)), trackSet: byId(everyBoss, x.trackSet) ? x.trackSet : '',
     tracked: known(x.tracked, goals, TRACKED), pins: known(x.pins, PERMS), spent: { perms: num(s.perms), butts: num(s.butts), fits: num(s.fits), vanity: num(s.vanity) }, vanity: words(x.vanity, 60), frame: text(x.frame, 20), theme: text(x.theme, 20),
-    favBosses: known(x.favBosses, everyBoss), metAt: flat(x.metAt, k => byId(everyBoss, k)), deals: flat(x.deals, k => byId(DEALS, k)), reports: (Array.isArray(x.reports) ? x.reports : []).slice(-MAX_REPORTS).map(loadReport).filter(Boolean), builds: (Array.isArray(x.builds) ? x.builds : []).map(loadBuild).filter(Boolean).slice(0, MAX_BUILDS), plan: text(x.plan, 24), news: Object.fromEntries(NEWS.map(k => [k, words(n[k], 200)])) };
+    favBosses: known(x.favBosses, everyBoss), metAt: flat(x.metAt, k => byId(everyBoss, k)), deals: flat(x.deals, k => byId(DEALS, k)), reports: (Array.isArray(x.reports) ? x.reports : []).slice(-MAX_REPORTS).map(loadReport).filter(Boolean), met: words(x.met, 400), builds: (Array.isArray(x.builds) ? x.builds : []).map(loadBuild).filter(Boolean).slice(0, MAX_BUILDS), plan: text(x.plan, 24), news: Object.fromEntries(NEWS.map(k => [k, words(n[k], 200)])) };
 }
 /** Something new to look at behind a tab. */
 export function tell(save, tab, ids) { for (const id of [].concat(ids)) if (!save.news[tab].includes(id)) save.news[tab].push(id); if (save.news[tab].length > 200) save.news[tab].splice(0, save.news[tab].length - 200); }

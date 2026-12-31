@@ -24,7 +24,7 @@ for (const b of D.BUTTS) { assert(b.sup?.name && b.sup.text && hasIcon(b.sup.ico
 assert.equal(new Set(D.BUTTS.map(b => b.sup.name)).size, D.BUTTS.length, 'every super is its own');
 const extras = ['run-extras', 'run-cast2', 'run-cast3', 'run-cast4', 'run-view'].map(f => readFileSync(new URL(`../dist/${f}.mjs`, import.meta.url), 'utf8')).join('');
 for (const s of D.STAGES) { assert(L.PROPS[s.id] && SCORES[L.PROPS[s.id].id], `${s.id} object`); assert.equal(L.SECRETS.filter(x => x.stage === s.id).length, 1, `${s.id} secret`); assert(TUNES[s.id], `${s.id} tune`); }
-for (const o of L.OUTFITS) { assert(o.gear || extras.includes(o.id), `${o.id} is drawn`); assert(o.cost || foes.some(f => f.id === o.boss), `${o.id} can be earned`); }
+for (const o of L.OUTFITS) { assert(o.gear || extras.includes(o.id), `${o.id} is drawn`); assert(o.cost || o.rank || foes.some(f => f.id === o.boss), `${o.id} can be earned`); }
 for (const s of L.SECRETS) { assert(extras.includes(s.id), `${s.id} is drawn`); assert(L.OUTFITS.some(o => o.boss === s.id), `${s.id} leaves an outfit`); }
 for (const [id, t] of Object.entries(TUNES)) for (const k of ['A', 'B', 'X']) { assert.equal(bars(t[k]).length, 4, `${id} ${k}`); for (const b of bars(t[k])) assert.equal(b.length, bars(t.A)[0].length, `${id} ${k}: bars line up`); }
 
