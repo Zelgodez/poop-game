@@ -31,14 +31,14 @@ export function keep(r, dt) {
 export const charge = r => { r.charge = 1; r.sup = r.sup || null; };
 
 // ---- The little live preview -------------------------------------------------------------
-const LONG = { dash: 6, attack: 9, evo: 9, super: 7, gems: 8, arsenal: 9, evolve: 7, boss: 7, feel: 7 };
+const LONG = { dash: 6, attack: 9, evo: 9, super: 7, gems: 8, arsenal: 9, evolve: 7, boss: 7, feel: 7, foe: 13 };
 /** What a butt can do, played by itself on a small canvas: 'dash', 'attack', 'evo' or 'super'. */
 export class Show {
   constructor(canvas, butt, act, o = {}) { Object.assign(this, { canvas, butt, act, o, clock: 0 }); this.view = new RunView(canvas); Object.assign(this.view, { calm: !!o.calm, shakeOn: false, flashOn: !!o.flashes, fit: o.fit || [] }); this.start(); }
   start() {
     const { act, o } = this, still = act === 'dash' || act === 'super' || act === 'gems';
     if (act === 'boss') { this.clock = 0; const { r, e } = lair(o.boss, 1, this.butt); this.run = r; this.foe = e; arm(r, byId(BUTTS, this.butt).weapon, 8); this.view.reset(); this.view.fallen = []; this.fired = false; return; } this.clock = 0; this.next = .7; this.fired = false; this.dir = 0;
-    this.run = room({ butt: this.butt, stage: o.stage, weapon: still ? '' : o.weapon || byId(BUTTS, this.butt).weapon, level: act === 'evo' ? 'evo' : o.level || 1, movers: act === 'super' ? 14 : ['attack', 'evo', 'arsenal', 'evolve'].includes(act) ? 6 : act === 'feel' ? 5 : 0, few: 6, bare: true }); this.view.reset(); this.view.fallen = [];
+    this.run = room({ butt: this.butt, stage: o.stage, weapon: still ? '' : o.weapon || byId(BUTTS, this.butt).weapon, level: act === 'evo' ? 'evo' : o.level || 1, movers: act === 'foe' ? 5 : act === 'super' ? 14 : ['attack', 'evo', 'arsenal', 'evolve'].includes(act) ? 6 : act === 'feel' ? 5 : 0, few: 6, dummies: act !== 'foe', bare: true }); if (act === 'foe') { this.run.foes = [{ def: o.foe }]; this.run.weapons = []; this.run.recalc(); } this.view.reset(); this.view.fallen = [];
     if (act === 'arsenal') for (const id of ['snake', 'ducks']) this.run.addWeapon(id); if (act === 'evolve') { this.run.weapons[0].level = 8; this.run.recalc(); }
     if (act === 'gems') { this.run.spots.length = 0; for (let i = 0; i < 26; i++) { const a = i / 26 * TAU * 2; this.run.drops.push({ kind: 'gem', value: [1, 1, 5, 20][i % 4], x: cos(a) * (90 + i * 6), y: sin(a) * (70 + i * 5) }); } }
     if (act === 'super') for (const [i, q] of this.run.spots.entries()) { q.x *= 1.15; q.y *= 1.15; q.at = i * .05; }
@@ -46,9 +46,10 @@ export class Show {
   /** Where to go: a lazy circle for attacks, back and forth for dashes. */
   steer(t) { const a = this.act; if (a === 'dash') { const d = this.dir % 2 ? -1 : 1; return { x: d, y: .28 * sin(this.dir * 2) }; } if (a === 'super') return this.run.sup || t < .9 ? { x: cos(t * .9), y: sin(t * .9) * .6 } : { x: 0, y: 0 }; const still = byId(BUTTS, this.butt).move === 'march' && t % 6 > 2; return still ? { x: 0, y: 0 } : { x: cos(t * 1.1), y: sin(t * 1.1) }; }
   frame(dt, speed = 1) {
-    dt = min(.05, dt) * speed; const v = this.view, box = v.size(); v.k = min(v.w / 620, v.h / 420) * (this.o.zoom || 1); v.pan = 0; this.run.viewR = max(300, hypot(v.w, v.h) / 2 / v.k); if (!box) return; let left = dt;
+    dt = min(.1, dt) * speed; const v = this.view, box = v.size(); v.k = min(v.w / 620, v.h / 420) * (this.o.zoom || 1); v.pan = 0; this.run.viewR = max(300, hypot(v.w, v.h) / 2 / v.k); if (!box) return; let left = dt;
     while (left > 1e-4) {
       const r = this.run, step = min(1 / 60, left); this.clock += step; if (this.act === 'boss') { hush(r, this.foe); if (!this.fired && this.clock > .8) { this.fired = true; perform(r, this.foe, signature(this.foe)); } } else if (this.act === 'gems') { const d = r.drops; keep(r, step); r.drops = d; } else keep(r, step);
+      if (this.act === 'foe' && !this.fired && this.clock > 6) { this.fired = true; arm(r, byId(BUTTS, this.butt).weapon, 8); } // first what it does, then what you do to it
       if (this.act === 'evolve' && !this.fired && this.clock > 2.6) { this.fired = true; r.weapons[0].evo = true; r.recalc(); r.waves.push({ x: r.p.x, y: r.p.y, r: 170, life: .6, max: .6, kind: 'thunder' }); }
       if (this.act === 'feel' && !r.effects.length) r.addEffect({ ...this.o.def, time: 9 }, !!this.o.bad); if (this.act === 'super' && !this.fired && this.clock > .9) { this.fired = true; r.charge = 1; r.p.fx = 1; r.p.fy = 0; useSuper(r); }
       const go = this.steer(this.clock); if (this.act === 'dash' && this.clock > this.next) { this.next = this.clock + 1.15; this.dir++; go.dash = true; r.p.dashCd = 0; } r.update(step, go); left -= step;

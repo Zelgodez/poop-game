@@ -13,9 +13,13 @@ export const link = (to, html, cls = '') => `<button class="ln ${cls}" data-link
 export const bar = (have, of, cls = '') => `<span class="mt ${cls}" role="img" aria-label="${int(Math.min(have, of))} of ${int(of)}"><i style="width:${of ? Math.min(100, have / of * 100) : 0}%"></i></span>`;
 export const empty = (pic, icon, title, text) => `<div class="mt-none">${pic(icon)}<b>${title}</b><p>${text}</p></div>`;
 /** Sizes a canvas to the box it is shown in. */
-export const fit = (el, most = 1.75) => { const r = el.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, most), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d)); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; return true; } return false; };
+export const fit = (el, most = 1.75, r = el.getBoundingClientRect()) => { const d = Math.min(devicePixelRatio || 1, most), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d)); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; return true; } return false; };
 export const wide = env => { const r = env.root(), k = env.zoom(); return r.clientWidth / k >= 900 && r.clientHeight / k >= 540; };
 export const seen = (el, box) => { const b = box.getBoundingClientRect(), r = el.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom && r.width > 0; };
+/** The canvases of a list that are in sight, each with its box: [[el, rect]]. They are all measured before anything is painted,
+    because a size read after painting makes the browser lay out the whole page again. The card around a canvas is measured first:
+    cards out of sight are skipped by the browser (content-visibility), and reading something inside one would wake it up. */
+export function inSight(els, box) { const b = box.getBoundingClientRect(); return els.filter(el => { const r = el.parentElement.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom && r.width > 0; }).map(el => [el, el.getBoundingClientRect()]); }
 /** Pull a sheet down to put it away. */
 export function swipe(el, inner, close) {
   let y0 = null, dy = 0, t0 = 0; el.addEventListener('touchstart', e => { y0 = inner.scrollTop <= 0 || e.target.closest('.st-grab') ? e.touches[0].clientY : null; dy = 0; t0 = e.timeStamp; }, { passive: true });

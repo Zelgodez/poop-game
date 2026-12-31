@@ -113,7 +113,7 @@ let tallied = null, of = null; const by = s => { if (of !== s.stats) { of = s.st
 const met = (s, kind) => (s.facts || []).filter(k => k.startsWith(kind + ':')).map(k => k.slice(kind.length + 1));
 /** Finds entries by name first, then by what they do. */
 export function search(words, save, most = 40) {
-  const q = words.trim().toLowerCase(); if (!q) return []; const out = []; for (const s of SECTIONS) for (const e of s.list(save)) { const n = e.name.toLowerCase(), at = n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : `${e.text} ${e.more || ''}`.toLowerCase().includes(q) ? 3 : 9; if (at < 9) out.push({ at, s, e }); }
+  const q = words.trim().toLowerCase(); if (!q) return []; const out = []; for (const s of SECTIONS) { const known = s.id === 'foe' && save ? s.found(save) : null; for (const e of s.list(save)) { if (known && !known.includes(e.id)) continue; const n = e.name.toLowerCase(), at = n === q ? 0 : n.startsWith(q) ? 1 : n.includes(q) ? 2 : `${e.text} ${e.more || ''}`.toLowerCase().includes(q) ? 3 : 9; if (at < 9) out.push({ at, s, e }); } }
   return out.sort((a, b) => a.at - b.at).slice(0, most);
 }
 export function stageFacts(x) { return { prop: PROPS[x.id], home: turf(x), weak: weaklings(x), last: last(x), bosses: x.bosses.map(id => byId(BOSSES, id)) }; }

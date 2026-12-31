@@ -10,6 +10,7 @@ import { places, met, reachable } from './run-bossfile.mjs';
 import { homeOf, weakOf } from './run-homes.mjs';
 import { GOALS, pageOf } from './run-goals.mjs';
 import { EVERY } from './run-crapendium.mjs';
+import { inSight } from './run-parts.mjs';
 
 const TICK = '<svg class="st-tick" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.5l3.5 3.5L17 8.5"/></svg>';
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C4 15 2 11 3 7.500 4 4 9 3 12 7c3-4 8-3 9 .5 1 3.500-1 7.500-9 13z"/></svg>';
@@ -75,17 +76,17 @@ export function stageScreen(env) {
   }
 
   // ---- Painting ----------------------------------------------------------------------
-  const fit = (el, most = 1.75) => { const r = el.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, most), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d)); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } };
-  const art = (el, t) => { const x = byId(STAGES, el.dataset.art); fit(el, 1.5); scene(el, x, t, { small: true, calm: env.calm(), locked: !open(x) }); };
+  const fit = (el, most = 1.75, r = el.getBoundingClientRect()) => { const d = Math.min(devicePixelRatio || 1, most), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d)); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } };
+  const art = (el, t, r) => { const x = byId(STAGES, el.dataset.art); fit(el, 1.5, r); scene(el, x, t, { small: true, calm: env.calm(), locked: !open(x) }); };
   const big = (el, t, small) => { const x = nowAt(), d = env.daily(), s = save(); fit(el); scene(el, x, t, { small, calm: env.calm(), locked: !open(x) && ui.mode !== 'daily', butt: ui.mode === 'daily' ? d.butt : byId(BUTTS, s.butt) || BUTTS[0], fit: s.worn, known: id => discovered(s, x, id) }); };
   const faces = () => env.root().querySelectorAll('[data-boss]').forEach(el => foePortrait(el.querySelector('canvas'), byId(EVERY, el.dataset.boss), el.classList.contains('dark')));
   function after() {
-    const t = performance.now() / 1000, r = env.root(); cards = [...r.querySelectorAll('[data-art]')]; for (const el of cards) el.fresh = true; faces(); act = null; const v = $('#stView'); if (v) big(v, t); if (null) big(null, t, true); for (const el of cards) if (seen(el)) { art(el, t); el.fresh = false; }
+    const t = performance.now() / 1000, r = env.root(); cards = [...r.querySelectorAll('[data-art]')]; for (const el of cards) el.fresh = true; faces(); act = null; const v = $('#stView'); if (v) big(v, t); if (null) big(null, t, true); for (const [el, r] of inSight(cards, $('.st-wrap .rs-scroll'))) { art(el, t, r); el.fresh = false; }
     $('.st-goals')?.addEventListener('toggle', e => { ui.more = e.target.open; }); const s = save(); if (s.lastWin && !s.lastWin.seen) { s.lastWin.seen = true; env.persist(); }
     if ($('.st-ribbon') && !cutAt) { cutAt = performance.now(); env.fx('ribbon'); }
     if ($('.st-sheet')) { for (const q of ['.rs-top', '.rs-tabs', '.st-modes', '.st-wrap']) $(q).inert = true; swipe($('.st-sheet')); }
   }
-  const seen = el => { const b = $('.st-wrap .rs-scroll').getBoundingClientRect(), r = el.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom; };
+  let rest = 0; const seen = el => { const b = $('.st-wrap .rs-scroll').getBoundingClientRect(), r = el.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom; };
   /** Every frame: the picture you are looking at, and one or two of the cards, taking turns. */
   function frame(now) {
     const t = now / 1000, v = $('#stView'); if (wideNow !== wide()) { ui.sheet = false; env.redraw(); return; }
@@ -94,7 +95,7 @@ export function stageScreen(env) {
     if (act) { const u = t - act.at; if (u > 1.5 || env.calm()) { foePortrait(act.el, act.def, act.dark); act = null; } else if (!act.dark) bossPreview(act.el, act.def, t, { act: u < .9 ? 'hurt' : 'taunt' }); }
     if (env.calm()) { for (const el of cards) if (el.fresh && seen(el)) { el.fresh = false; art(el, t); } return; }
     odd = !odd; if (v && odd) big(v, t); else if (!v && odd && null) big(null, t, true); if (ui.sheet && !wideNow) return;
-    const hot = cards.find(el => el.closest('.st-card').matches(':hover,:focus-within')), up = cards.filter(seen); if (hot && !odd) art(hot, t); for (let i = 0; i < (up.length > 6 ? 2 : 1); i++) { const el = up[turn++ % (up.length || 1)]; if (el && el !== hot) { art(el, t); el.fresh = false; } }
+    const hot = cards.find(el => el.closest('.st-card').matches(':hover,:focus-within')), up = cards.filter(seen); if (hot && !odd) art(hot, t); if (env.slow() && ++rest % 3) return; for (let i = 0; i < (up.length > 6 ? 2 : 1); i++) { const el = up[turn++ % (up.length || 1)]; if (el && el !== hot) { art(el, t); el.fresh = false; } }
   }
 
   // ---- Touching things ---------------------------------------------------------------

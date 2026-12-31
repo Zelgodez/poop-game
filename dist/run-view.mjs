@@ -255,7 +255,7 @@ let sheet; const known = new Set();
 /** The same drawing as an inline HTML element. Each one becomes a CSS rule once, so the HUD can redraw freely. */
 export function pic(name) {
   const cls = 'i-' + name.replace(/[:+]/g, '_');
-  if (!known.has(cls)) { known.add(cls); if (!sheet) { sheet = document.createElement('style'); document.head.append(sheet); } sheet.append(`.${cls}{background-image:url(${picture(name, 112).toDataURL()})}`); }
+  if (!known.has(cls)) { known.add(cls); if (!sheet) { sheet = document.createElement('style'); document.head.append(sheet); } sheet.sheet.insertRule(`.${cls}{background-image:url(${picture(name, 112).toDataURL()})}`, sheet.sheet.cssRules.length); } // a rule at a time: adding text would make the browser read every icon again
   return `<ic-n class="${cls}"></ic-n>`;
 }
 const lump = (c, r, seed, fill, dark = '#2f1c14') => { const pts = Array.from({ length: 11 }, (_, i) => { const a = i / 11 * TAU, k = .92 + .14 * Math.sin(seed * 7 + i * 2.7); return [Math.cos(a) * r * k, Math.sin(a) * r * k]; }), p = smooth(pts); c.strokeStyle = dark; c.lineWidth = r * .28; c.stroke(p); c.fillStyle = fill; c.fill(p); oval(c, -r * .3, -r * .35, r * .3, r * .18, '#ffffff55'); };
@@ -289,7 +289,7 @@ const ERUPT = { sack: 'sack', steam: 'steam', sludge: 'hazard', meteor: 'meteor'
 export class RunView {
   constructor(canvas) { this.canvas = canvas; this.c = canvas.getContext('2d', { alpha: false }); this.bits = []; this.texts = []; this.stains = []; this.path = []; this.steps = 0; this.shake = this.pan = 0; this.squash = 0; this.open = 0; this.fallen = []; this.fit = null; this.shakeOn = this.flashOn = true; this.quiet = 0;
     this.kit = { ...KIT, picture, object, gas, butt: id => byId(BUTTS, id), still: buttSprite, walker, foe: foeSprite, vinny: TEMPLE.vinny }; }
-  size() { const r = this.canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.75); this.w = r.width; this.h = r.height; this.canvas.width = Math.round(r.width * d); this.canvas.height = Math.round(r.height * d); this.d = d; this.k = Math.max(.6, Math.sqrt(r.width * r.height / 500000)); return Math.hypot(r.width, r.height) / 2 / this.k; }
+  size() { const r = this.canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 1.75); this.w = r.width; this.h = r.height; const W = Math.round(r.width * d), H = Math.round(r.height * d); if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; } this.d = d; this.k = Math.max(.6, Math.sqrt(r.width * r.height / 500000)); return Math.hypot(r.width, r.height) / 2 / this.k; }
   floorTile(stage) {
     return sprite('floor' + stage.id, 256, c => {
       c.translate(-128, -128); const [a, b] = stage.floor, kind = stage.pattern || 'tile'; c.fillStyle = a; c.fillRect(0, 0, 256, 256); c.strokeStyle = stage.line; c.lineWidth = 2;

@@ -15,7 +15,7 @@ const still = id => { if (!rooms.has(id)) { const c = document.createElement('ca
 
 export function crapScreen(env) {
   const ui = { view: 'stage', filter: 'all', sort: 'name', find: '', swap: false, id: '', tab: 'over', phase: 1, act: '', item: '', play: true, loop: true, rate: 1, zoom: 1, room: true, bare: false, full: false }, { $, pic } = env;
-  let demo = null, at = 0, down = 0, queue = [], cards = [], turn = 0, keep = 0, typing = 0, roomAt = 0;
+  let demo = null, at = 0, down = 0, queue = [], cards = [], turn = 0, keep = 0, typing = 0, roomAt = 0, rest = 0;
   const save = () => env.save(), def = () => byId(EVERY, ui.id), butt = () => byId(BUTTS, save().butt) || BUTTS[0], open = s => env.stageOpen(STAGES.indexOf(s));
   const cry = kind => { const d = def(); if (kind && d) env.voice(d, kind); };
   const html = () => `<div class="rs-scroll" id="cpBox">${ui.id ? pageHtml(save(), def(), pic, ui, opts.sfx) : shelfHtml(save(), pic, ui, open)}</div>`;
@@ -28,13 +28,13 @@ export function crapScreen(env) {
     $('#cpFind')?.addEventListener('input', e => { ui.find = e.target.value.trim(); clearTimeout(typing); typing = setTimeout(relist, 120); }); $('#cpSort')?.addEventListener('change', e => { ui.sort = e.target.value; relist(); });
     env.root().querySelector('.cp-tabs')?.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!k) return; e.preventDefault(); e.stopPropagation(); const l = [...e.currentTarget.children], i = l.indexOf(document.activeElement); l[(i + k + l.length) % l.length].click(); });
   }
-  function relist() { const l = $('#cpList'); if (!l) return; l.innerHTML = listFor(save(), pic, ui); collect(); }
+  function relist() { const l = $('#cpList'); if (!l) return; l.innerHTML = listFor(save(), pic, ui); collect(); env.doze(); }
   /** Paints a card or two at a time, the ones in sight first. */
   function drip() { if (!queue.length) return; let i = queue.findIndex(near); if (i < 0) return; paint(queue.splice(i, 1)[0]); }
   const size = (el, most = 1.75) => { const r = el.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, most), w = Math.max(2, Math.round(r.width * k)), h = Math.max(2, Math.round(r.height * k)); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } };
   function frame(now, dt) {
     const t = now / 1000, calm = env.calm(); for (let i = 0; i < 3; i++) drip();
-    if (!ui.id || !$('#cpArt')) { if (calm || queue.some(near)) return; // the one under the pointer moves, and the ones in sight take turns
+    if (!ui.id || !$('#cpArt')) { if (calm || queue.some(near) || (env.slow() && ++rest % 3)) return; // the one under the pointer moves, and the ones in sight take turns
       const live = cards.filter(el => el.dataset.back && near(el) && met(save(), byId(EVERY, el.dataset.face))), hot = live.find(el => el.closest('.cp-card').matches(':hover,:focus-within')); if (hot) bossPreview(hot, byId(EVERY, hot.dataset.face), t, { act: 'walk' }); for (let i = 0; i < Math.min(2, live.length); i++) { const el = live[turn++ % live.length]; if (el !== hot) bossPreview(el, byId(EVERY, el.dataset.face), t, {}); } return; }
     const d = def(), el = $('#cpArt'), step = ui.play ? dt * ui.rate : 0, room = $('#cpRoom'); at += step;
     if (ui.room && room && (roomAt < 0 || (!calm && ui.act !== 'attack' && now - roomAt > 66))) { roomAt = now; size(room, 1.25); scene(room, places(d)[0].stage, ui.play && !calm ? t : 3.1, { calm: calm || !ui.play, locked: false, quiet: true }); }

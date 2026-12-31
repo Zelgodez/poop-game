@@ -20,4 +20,5 @@ for (const s of F.SECTIONS) { const l = s.list(save); assert(l.length, s.id); fo
 const rule = id => F.RULES.find(r => r.id === id).text; assert(/70%, 40% and 15%/.test(rule('phases'))); assert(/Regular bosses own 5/.test(rule('drops')), rule('drops')); assert.equal(collection('janitor').length, 5);
 assert.equal(F.search('poop lob')[0].e.id, 'lob'); assert(F.search('poison').length > 4); assert.equal(F.search('  ').length, 0); assert.equal(F.search('zzzz').length, 0); assert(!F.search('pit crew', save).some(o => o.s.id === 'super'), 'hidden butts stay hidden');
 for (const s of STAGES) assert(F.stageFacts(s).home.length >= 2);
+{ const none = { ...save, stats: { butts: {} } }, foes = q => F.search(q, none).filter(o => o.s.id === 'foe').length; assert(F.search('bathroom fly').some(o => o.s.id === 'foe')); assert.equal(foes('bathroom fly'), 0, 'enemies nobody has beaten stay out of the search'); }
 console.log(`Guide checks passed: ${ids.size} entries in ${F.SECTIONS.length} chapters, ${WEAPONS.length} weapons measured.`);

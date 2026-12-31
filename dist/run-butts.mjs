@@ -8,7 +8,7 @@ import { stage, portraitCard } from './run-show.mjs';
 import { Show } from './run-practice.mjs';
 import { dyed } from './run-view.mjs';
 import { EVERY } from './run-crapendium.mjs';
-import { TICK, HEART, fit, wide, seen, layout, hold, link, bar, clock, int } from './run-parts.mjs';
+import { TICK, HEART, fit, wide, seen, inSight, layout, hold, link, bar, clock, int } from './run-parts.mjs';
 
 const ACTS = [['idle', 'Idle', 'coldface'], ['move', 'Move', 'shoe'], ['dash', 'Dash', 'gas'], ['attack', 'Attack', 'swords'], ['evo', 'Evolution', 'dna'], ['super', 'Super', 'star'], ['defeat', 'Defeat', 'skull'], ['victory', 'Victory', 'trophy']], POSES = ['idle', 'move', 'defeat', 'victory'];
 const TINTS = ['Original', 'Second color', 'Prestige', 'Obsidian', 'Cotton candy'];
@@ -60,20 +60,20 @@ export function buttScreen(env) {
   }
 
   // ---- Painting -------------------------------------------------------------------------
-  const art = (el, t, live) => { const b = byId(BUTTS, el.dataset.art), dark = hidden(b); fit(el, 1.5); portraitCard(el, dark ? b : skin(b), t, { mystery: dark, dark: !dark && !env.owned(b) && now() !== b && !live, calm: env.calm() }); };
+  const art = (el, t, live, r) => { const b = byId(BUTTS, el.dataset.art), dark = hidden(b); fit(el, 1.5, r); portraitCard(el, dark ? b : skin(b), t, { mystery: dark, dark: !dark && !env.owned(b) && now() !== b && !live, calm: env.calm() }); };
   function big(t, dt) {
     const el = $('#btView'); if (!el) return; const b = now(); if (hidden(b)) { fit(el); portraitCard(el, b, t, { mystery: true, calm: env.calm() }); return; }
     if (POSES.includes(ui.act)) { show = null; fit(el); stage(el, skin(b), env.calm() ? t : t - since, worn(), ui.act, { calm: env.calm(), size: isWide ? .84 : .8 }); return; }
     const key = `${b.id}|${ui.act}|${worn().join()}|${tintOf(save(), b)}`; if (show?.key !== key || show.canvas !== el) { show = new Show(el, b.id, ui.act, { fit: worn(), calm: env.calm(), flashes: env.flashes() }); show.key = key; show.view.skin = skin(b); } show.frame(dt || 0);
   }
   const dyes = () => env.root().querySelectorAll('[data-dyed]').forEach(el => portraitCard(el, dyed(now(), +el.dataset.dyed), 1, { calm: true }));
-  function after() { const t = performance.now() / 1000; show = null; cards = [...env.root().querySelectorAll('[data-art]')]; const box = $('.st-wrap .rs-scroll'); for (const el of cards) { el.fresh = true; if (seen(el, box)) { art(el, t); el.fresh = false; } } big(t, .016); dyes(); if ($('.st-sheet')) hold(env, () => sheet(false)); $('[data-kind]')?.addEventListener('change', e => { ui.kind = e.target.value; env.redraw(); $('[data-kind]').focus({ preventScroll: true }); }); }
+  function after() { const t = performance.now() / 1000; show = null; cards = [...env.root().querySelectorAll('[data-art]')]; const box = $('.st-wrap .rs-scroll'); for (const el of cards) el.fresh = true; for (const [el, r] of inSight(cards, box)) { art(el, t, false, r); el.fresh = false; } big(t, .016); dyes(); if ($('.st-sheet')) hold(env, () => sheet(false)); $('[data-kind]')?.addEventListener('change', e => { ui.kind = e.target.value; env.redraw(); $('[data-kind]').focus({ preventScroll: true }); }); }
   let odd = false;
   function frame(at, dt) {
     const t = at / 1000; if (isWide !== wide(env)) { ui.sheet = false; env.redraw(); return; }
     if (hop.length && at > hop[0].at) { const { b, last } = hop.shift(); mark(b); if (last) pick(b, true); else env.fx('reel1', .5); }
     const box = $('.st-wrap .rs-scroll'); odd = !odd; if (env.calm()) { for (const el of cards) if (el.fresh && seen(el, box)) { el.fresh = false; art(el, t); } if (!POSES.includes(ui.act)) big(t, dt); return; }
-    if (odd || !POSES.includes(ui.act)) big(t, dt); if (ui.sheet && !isWide) return; if (odd) return; const hot = cards.find(el => el.closest('.st-card').matches(':hover,:focus-within')), on = cards.find(el => el.dataset.art === now().id), up = cards.filter(el => seen(el, box)); if (hot) art(hot, t, true); if (on && on !== hot && up.includes(on)) art(on, t, true);
+    if (odd || !POSES.includes(ui.act)) big(t, dt); if (ui.sheet && !isWide) return; if (odd) return; const hot = cards.find(el => el.closest('.st-card').matches(':hover,:focus-within')), on = cards.find(el => el.dataset.art === now().id), up = inSight(cards, box).map(q => q[0]); if (hot) art(hot, t, true); if (on && on !== hot && up.includes(on)) art(on, t, true);
     for (const el of up) if (el.fresh) { art(el, 2.6); el.fresh = false; } const el = up[turn++ % (up.length || 1)]; if (el && el !== hot && el !== on) art(el, 2.6);
   }
 
