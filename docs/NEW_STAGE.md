@@ -346,7 +346,7 @@ Drops that change play, like Pooponds at the grocery store, are a house rule. Se
 
 **A house rule** is a function in `RULES` in `run-rules.mjs`, switched on with `rule: 'name'`. It also needs a sound in `SCORES` in `run-sounds.mjs`, a test in `tests/extras.test.mjs`, and a counter in `newTally` in `run-powers.mjs` if a goal, a title or the secret boss depends on it. The four we have: real craps rolls, the pool whistle, the lost connection, and Pooponds. A good one happens every 20 to 80 seconds, says what is going on in a few words, and gives the player something to gain.
 
-Consider which butts should shrug a new hazard off (`proof` in `BUTTS`). They get an "At home" badge on the stage card.
+Give the stage at least two Home Turf butts in `HOMES` (`run-homes.mjs`): something only that butt can do there, with a `why` of one short line. `tests/homes.test.mjs` fails with fewer than two. Then consider who should be Resistant (`proof` in `BUTTS`, half damage or none) and who Vulnerable (`WEAK` in `run-homes.mjs`). The stage panel and the Butts tab list all three by themselves.
 
 ## Step 7: the stage object
 

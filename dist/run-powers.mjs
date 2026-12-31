@@ -12,18 +12,18 @@ export const newTally = () => ({ by: {}, hurtBy: {}, dealt: 0, crits: 0, big: 0,
 /** Enemy toughness at this point of the run. Supers and objects keep pace with it. */
 const tough = r => { const m = r.t / 60; return 1 + m * .2 + m * m * .045; };
 export const objectUnit = r => 15 * (.6 + r.might * .4) * tough(r);
-const unit = r => 18 * r.might * tough(r);
-const ST = { extra: {}, w: null };
+export const unit = r => 18 * r.might * tough(r);
+export const ST = { extra: {}, w: null };
 export const ent = (r, kind, x, y, o = {}) => { const e = { src: r.src, kind, x, y, vx: 0, vy: 0, r: 20, life: 3, age: 0, hit: new Map(), seed: r.rng() * 9, ...o }; r.ents.push(e); return e; };
 /** Hurt everything near a point, each enemy at most once per `gap` seconds for this entry. */
 export function touch(r, e, x, y, rad, dmg, opt = {}, gap = Infinity) {
   r.near(x, y, rad, f => { if ((e.hit.get(f.id) ?? -1) > r.t) return; e.hit.set(f.id, r.t + gap); effect(f, opt); r.hurt(f, dmg * (f.boss ? e.bossK || 1 : 1), { x, y, st: ST, ...opt }); });
 }
-function effect(f, o) { if (o.burn) { f.burn = 3; f.burnDmg = Math.max(f.burnDmg || 0, o.burn); } if (o.chill) f.chill = Math.max(f.chill || 0, f.boss ? 1 : o.chill); if (o.stun) f.stun = Math.max(f.stun || 0, f.boss ? Math.min(.8, o.stun * .3) : o.stun); if (o.fear && !f.boss) f.fear = Math.max(f.fear || 0, o.fear); }
+export function effect(f, o) { if (o.burn) { f.burn = 3; f.burnDmg = Math.max(f.burnDmg || 0, o.burn); } if (o.chill) f.chill = Math.max(f.chill || 0, f.boss ? 1 : o.chill); if (o.stun) f.stun = Math.max(f.stun || 0, f.boss ? Math.min(.8, o.stun * .3) : o.stun); if (o.fear && !f.boss) f.fear = Math.max(f.fear || 0, o.fear); }
 export const ring = (r, x, y, max, dmg, o = {}) => ent(r, 'ring', x, y, { r: 10, max, dmg, v: o.v || 520, life: 3, look: o.look || 'boom', opt: o });
-const shot = (r, x, y, a, v, rad, dmg, kind, o = {}) => r.shots.push({ src: r.src, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rad, dmg, pierce: 3, life: 1.6, kind, st: { ...ST, area: 1 }, hit: new Map(), age: 0, rot: r.rng() * 6, ...o });
-const cloud = (r, x, y, rad, life, dmg, look, extra = {}, more = {}) => r.zones.push({ src: r.src, x, y, r: rad, life, max: life, tick: 0, every: .4, dmg, st: { extra }, w: null, kind: 'trail', look, seed: r.rng() * 9, ...more });
-const later = (r, x, y, rad, dmg, wait, kind) => r.blasts.push({ src: r.src, x, y, r: rad, dmg, at: r.t + wait, from: r.t, w: null, st: ST, kind });
+export const shot = (r, x, y, a, v, rad, dmg, kind, o = {}) => r.shots.push({ src: r.src, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: rad, dmg, pierce: 3, life: 1.6, kind, st: { ...ST, area: 1 }, hit: new Map(), age: 0, rot: r.rng() * 6, ...o });
+export const cloud = (r, x, y, rad, life, dmg, look, extra = {}, more = {}) => r.zones.push({ src: r.src, x, y, r: rad, life, max: life, tick: 0, every: .4, dmg, st: { extra }, w: null, kind: 'trail', look, seed: r.rng() * 9, ...more });
+export const later = (r, x, y, rad, dmg, wait, kind) => r.blasts.push({ src: r.src, x, y, r: rad, dmg, at: r.t + wait, from: r.t, w: null, st: ST, kind });
 
 /** Runs fn with everything it does, now or later, put down to one source in the statistics. */
 export function as(r, src, fn) { const was = r.src, n = r.plans.length; r.src = src; fn(); for (const q of r.plans.slice(n)) q.src ??= src; r.src = was; }
@@ -53,7 +53,7 @@ export const SUPERS = {
   disco: { time: 5, every: .5, tick(r, u, s) { r.near(r.p.x, r.p.y, 480, f => { effect(f, { stun: .7 }); f.dance = r.t + .7; r.hurt(f, u * .85); }); r.waves.push({ x: r.p.x, y: r.p.y, r: 480, life: .45, max: .45, kind: s.n % 2 ? 'soda' : 'cans' }); } },
   fatass: { time: 1.25, step(r, u, s, dt, inp) { const p = r.p, q = Math.min(1, s.t / s.time); p.high = Math.sin(q ** .8 * Math.PI) * 330; p.dash = .1; p.vx = inp.x * 380; p.vy = inp.y * 380; }, end(r, u) { const p = r.p; p.high = 0; p.vx = p.vy = 0; p.dash = 0; r.near(p.x, p.y, 330, f => effect(f, { stun: 1.6 })); r.splash(p.x, p.y, 330, u * 8.5, { k: 900, kind: 'clap' }); ring(r, p.x, p.y, 520, u * 1.5, { k: 300 }); r.events.push({ e: 'flop' }); } },
 };
-function suck(r, h, range, v, dt) { r.near(h.x, h.y, range, f => { if (f.boss) return; const d = Math.hypot(h.x - f.x, h.y - f.y); if (d > 10) { const k = Math.min(d, v * (1.5 - d / range) * dt) / d; f.x += (h.x - f.x) * k; f.y += (h.y - f.y) * k; } }); }
+export function suck(r, h, range, v, dt) { r.near(h.x, h.y, range, f => { if (f.boss) return; const d = Math.hypot(h.x - f.x, h.y - f.y); if (d > 10) { const k = Math.min(d, v * (1.5 - d / range) * dt) / d; f.x += (h.x - f.x) * k; f.y += (h.y - f.y) * k; } }); }
 export const superReady = r => r.level >= SUPER_LEVEL && r.charge >= 1 && !r.sup;
 export function useSuper(r) {
   if (!superReady(r) || r.over || r.pending) return false;
@@ -70,13 +70,15 @@ function stepSuper(r, dt, inp) {
 }
 
 // ---- Things that move by themselves -------------------------------------------
+/** Kinds from other files: kind -> (r, e, dt). See run-more.mjs. */
+export const MOVERS = {};
 /** Where cart i of the train is: they follow each other round the player. */
 export const cartAt = (p, e, i) => [p.x + Math.cos(e.a - i * .3) * e.d, p.y + Math.sin(e.a - i * .3) * e.d];
 function stepEnts(r, dt) {
   const p = r.p;
   for (const e of r.ents) {
     r.src = e.src; e.age += dt; e.life -= dt; if (e.wait > 0) { e.wait -= dt; continue; }
-    if (HAZARDS.has(e.kind)) { stepHazard(r, e); continue; } if (e.kind === 'mark') continue;
+    if (HAZARDS.has(e.kind)) { stepHazard(r, e); continue; } if (e.kind === 'mark') continue; if (MOVERS[e.kind]) { MOVERS[e.kind](r, e, dt); e.x += e.vx * dt; e.y += e.vy * dt; continue; }
     if (e.kind === 'beam' || e.kind === 'shock' || e.kind === 'flood') { stepBig(r, e, dt); continue; }
     if (e.kind === 'log') { const back = e.age > 1.15; if (back && !e.back) { e.back = true; e.hit.clear(); } const k = back ? -1 : 1; e.vx += (e.dx * 560 * k - e.vx) * Math.min(1, dt * 7); e.vy += (e.dy * 560 * k - e.vy) * Math.min(1, dt * 7); touch(r, e, e.x, e.y, 62, e.dmg, { k: 520 }); for (const s of [-1, 1]) touch(r, e, e.x - e.dy * 72 * s, e.y + e.dx * 72 * s, 50, e.dmg, { k: 520 }); }
     if (['undead', 'bee'].includes(e.kind)) { const f = r.closest(e.x, e.y, 1, 420)[0], tx = f ? f.x : p.x + Math.cos(e.seed + r.t) * 80, ty = f ? f.y : p.y + Math.sin(e.seed + r.t) * 80, d = Math.hypot(tx - e.x, ty - e.y) || 1, k = Math.min(1, dt * (e.fly ? 5 : 9)); e.vx += ((tx - e.x) / d * e.v - e.vx) * k; e.vy += ((ty - e.y) / d * e.v - e.vy) * k; if (f && d < f.r + e.r && !e.fly) { e.vx *= .2; e.vy *= .2; } touch(r, e, e.x, e.y, e.r, e.dmg, { k: 40 }, e.gap); }
@@ -124,7 +126,7 @@ function stepProps(r, dt) {
   if ((r.propClock -= dt) <= 0) { r.propClock = 38 + r.rng() * 12; if (r.props.length < 3) { const [x, y] = r.rim(undefined, 230 + r.rng() * 150); r.props.push({ x, y, def, age: 0, seed: r.rng() * 9 }); } }
   for (const o of r.props) {
     o.age += dt; const d = Math.hypot(p.x - o.x, p.y - o.y); if (d > 1500) o.gone = true;
-    if (o.age > .5 && d < r.radius + 32) { o.gone = true; r.tally.props++; r.events.push({ e: 'prop', id: def.id, def, x: o.x, y: o.y }); const stay = { porta: 6, cannon: 1.7, organ: 2.2, bell: 2.4, vat: .5, fryer: 1.6, valve: 2, gumball: .9, board: 3, power: 1.5 }[def.id]; if (stay) ent(r, 'wreck', o.x, o.y, { id: def.id, life: stay, max: stay, a: Math.sign(p.fx) || 1 }); as(r, 'object', () => USE[def.id](r, o.x, o.y, objectUnit(r))); }
+    if (o.age > .5 && d < r.radius + 32) { o.gone = true; r.tally.props++; r.events.push({ e: 'prop', id: def.id, def, x: o.x, y: o.y }); const stay = { porta: 6, cannon: 1.7, organ: 2.2, bell: 2.4, vat: .5, fryer: 1.6, valve: 2, gumball: .9, board: 3, power: 1.5 }[def.id]; if (stay) ent(r, 'wreck', o.x, o.y, { id: def.id, life: stay, max: stay, a: Math.sign(p.fx) || 1 }); as(r, 'object', () => USE[def.id](r, o.x, o.y, objectUnit(r))); r.home?.prop?.(r, o); }
   }
   r.props = r.props.filter(o => !o.gone);
 }

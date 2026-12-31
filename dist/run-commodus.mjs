@@ -48,7 +48,7 @@ const MANY = { coin: 'coins', bolt: 'lightning bolts', wave: 'waves', shield: 's
 /** A free wheel is kept until its button is pressed. */
 const treat = r => { oracle(r).favors++; r.events.push({ e: 'freewheel' }); };
 const PAY = {
-  coin(r, t, n) { coins(r, n > 2 ? 24 : 8); sweep(r, n > 2 ? 2000 : 340); return n > 2 ? '+24 coins, and everything on the floor' : '+8 coins'; },
+  coin(r, t, n) { const k = Math.round((n > 2 ? 24 : 8) * (r.home?.coins || 1)); coins(r, k); sweep(r, n > 2 ? 2000 : 340); return n > 2 ? `+${k} coins, and everything on the floor` : `+${k} coins`; },
   bolt(r, t, n) { strikes(r, t, n > 2 ? 7 : 3); if (n > 2) { r.foeShots.length = 0; r.splash(r.p.x, r.p.y, 330, objectUnit(r) * 3, { k: 420, kind: 'thunder' }); r.events.push({ e: 'clap' }); } return n > 2 ? 'Lightning hits everything near you' : 'Lightning hits your enemies'; },
   wave(r, t, n) { ring(r, t.x, t.y, n > 2 ? 520 : 240, objectUnit(r) * (n > 2 ? 4 : 2.4), { k: n > 2 ? 560 : 380, look: 'ice' }); r.waves.push({ x: t.x, y: t.y, r: n > 2 ? 520 : 240, life: .5, max: .5, kind: 'suds' }); wash(r, n > 2); return n > 2 ? 'A huge wave clears the floor' : 'A wave knocks your enemies back'; },
   shield(r, t, n) { guard(r, n > 2 ? 3 : 1); return n > 2 ? 'Your next 3 hits are blocked' : 'Your next hit is blocked'; },
@@ -65,7 +65,7 @@ export function settle(r, faces, t, how = {}) {
   else if (++O.pips >= 3) { O.pips = 0; treat(r); text = 'A free wheel. Drop it when you like'; why = 'Three misses in a row pay out'; sound(r, 'favor'); }
   else { const left = 3 - O.pips, fire = !busy(r) && !r.monster; text = fire ? 'No match. Dodge the payline!' : 'No match'; why = `${left} more ${left === 1 ? 'miss' : 'misses'} and you get a free wheel`; sound(r, 'ping'); if (fire) { DO.payline(r, O.hz); O.hz.n++; sound(r, 'payline'); } }
   for (const e of r.enemies) if (e.def.id === 'seatguard') e.plates = 0; // the bell knocks the plates off
-  O.last = { faces, out, at: r.t, text, why, x: t.x, y: t.y, by: how.by }; r.events.push({ e: 'reels', faces, out, text, x: t.x, y: t.y });
+  O.last = { faces, out, at: r.t, text, why, x: t.x, y: t.y, by: how.by }; r.events.push({ e: 'reels', faces, out, text, x: t.x, y: t.y }); r.home?.spin?.(r, out, O);
   if (how.by === 'vinny') { const V = O.vinny.here; if (V) { V.cheer = r.t; V.say = { text: 'The slot gods were good this time.', left: 3.4 }; } }
 }
 function stepReels(r, O, dt) {
@@ -81,10 +81,12 @@ function stepReels(r, O, dt) {
   if ((O.next -= dt) <= 0) { O.next = EVERY_SPIN - SPIN; start(); }
 }
 /** A favor is a wheel, now. Free ones go first; after that you hold the button and pay, three times a run. */
-export const canBuy = r => { const O = oracle(r); return O.bought < MAX_BUYS && floor(r.coins) >= PRICE; };
+export const canBuy = r => { const O = oracle(r); return O.bought < MAX_BUYS && floor(r.coins) >= priceOf(r); };
+/** What a wheel costs you. Regulars pay less. */
+export const priceOf = r => r.home?.price || PRICE;
 function stepFavor(r, O, dt, want) {
   if (want && !O.held) { if (O.favors > 0) { O.favors--; as(r, 'slots', () => wheel(r)); sound(r, 'favor'); } else if (canBuy(r)) O.hold = .001; else sound(r, 'nope'); }
-  if (want && O.hold) { O.hold += dt / HOLD; if (O.hold >= 1) { O.hold = 0; if (canBuy(r)) { r.coins -= PRICE; O.bought++; wheel(r); sound(r, 'favor'); r.events.push({ e: 'bought', left: MAX_BUYS - O.bought }); } } }
+  if (want && O.hold) { O.hold += dt / HOLD; if (O.hold >= 1) { O.hold = 0; if (canBuy(r)) { r.coins -= priceOf(r); O.bought++; wheel(r); sound(r, 'favor'); r.events.push({ e: 'bought', left: MAX_BUYS - O.bought }); } } }
   if (!want) O.hold = 0; O.held = want;
   // Two wheels at most; the rest wait their turn.
   if (O.wheels > 0 && r.ents.filter(e => e.kind === 'roulette').length < 2) { O.wheels--; const t = aimed(r); const more = r.ents.some(e => e.kind === 'roulette' && hypot(e.x - t.x, e.y - t.y) < 90); as(r, 'slots', () => USE.roulette(r, t.x + (more ? 150 : 0), t.y, objectUnit(r))); sound(r, 'wheel'); }

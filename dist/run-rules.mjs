@@ -16,11 +16,11 @@ export const call = (a, b) => ({ 2: 'Snake eyes!', 3: 'Ace deuce!', 7: 'Seven!',
 export function settle(r, a, b) {
   const n = a + b, T = r.table, what = call(a, b);
   if (!T.point) {
-    if (n === 7 || n === 11) { coins(r, 16); say(r, `${what} Winner`, 'cash'); return 'natural'; }
+    if (n === 7 || n === 11) { coins(r, 16); say(r, `${what} Winner`, 'cash'); r.home?.table?.(r); return 'natural'; }
     if (n === 2 || n === 3 || n === 12) { for (let i = 0; i < 9; i++) { const q = r.rng() * TAU, d = i ? 50 + r.rng() * 210 : 0; r.warn(r.p.x + Math.cos(q) * d, r.p.y + Math.sin(q) * d, 58, 1.15 + i * .13, 12, { foes: true, erupt: 'dice' }); } say(r, `${what} That is craps. Look up`, 'sevenout'); return 'craps'; }
     T.point = n; say(r, `${what} The point is ${n}. Roll it again before a 7`); return 'point';
   }
-  if (n === T.point) { T.point = 0; r.tally.points++; coins(r, 22, 2); r.drops.push({ kind: 'boost', boost: BOOSTS[Math.floor(r.rng() * BOOSTS.length)], x: r.p.x + 70, y: r.p.y + 30 }); say(r, `${what} Point made`, 'cash'); return 'made'; }
+  if (n === T.point) { T.point = 0; r.tally.points++; coins(r, 22, 2); r.drops.push({ kind: 'boost', boost: BOOSTS[Math.floor(r.rng() * BOOSTS.length)], x: r.p.x + 70, y: r.p.y + 30 }); say(r, `${what} Point made`, 'cash'); r.home?.table?.(r); return 'made'; }
   if (n === 7) { T.point = 0; const die = byId(ENEMIES, 'die'), k = Math.round(10 + r.t / 45); for (let i = 0; i < k; i++) r.spawn(die, ...r.rim(i / k * TAU)); say(r, 'Seven out! The dice are coming for you', 'sevenout'); return 'out'; }
   return 'again';
 }
@@ -52,7 +52,7 @@ const RULES = {
     r.plans.push({ at: r.t + 7, fn: () => { const list = r.foes.filter(f => f.from <= r.t / 60), n = Math.round(9 + r.t / 50); for (let i = 0; i < n; i++) r.spawn(list[i % list.length].def, ...r.rim(i / n * TAU)); say(r, 'Everybody back in!', 'whistle'); } });
   },
   lag(r) {
-    if (r.t < (r.lagAt ??= 34)) return; r.lagAt = r.t + 56; r.lagging = r.t + 3.4; r.tally.lag++; say(r, 'Connection lost', 'offline');
+    if (r.t < (r.lagAt ??= 34)) return; r.lagAt = r.t + 56; r.lagging = r.t + 3.4; r.tally.lag++; say(r, 'Connection lost', 'offline'); r.home?.lag?.(r);
     for (const e of r.enemies) if (!e.boss) e.stun = Math.max(e.stun || 0, 3.4);
     r.plans.push({ at: r.t + 3.4, fn: () => { for (const e of r.enemies) { const dx = r.p.x - e.x, dy = r.p.y - e.y, d = Math.hypot(dx, dy); if (e.boss || e.dead || d < 210) continue; const go = Math.min(140, d - 180); e.x += dx / d * go; e.y += dy / d * go; } say(r, 'Back online. They are catching up', 'online'); } });
   },

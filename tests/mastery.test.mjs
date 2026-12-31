@@ -1,7 +1,8 @@
 // The stage screen: what each stage needs to be on it, medals, objectives, filters and old saves.
 import assert from 'node:assert/strict';
 import { STAGES, BUTTS, ENEMIES, BOSSES, byId, monsterAt } from '../dist/run-data.mjs';
-import { PLACES, turf, marks, medals, objectives, victories, winners, wardrobe, mastered, discovered, master, passes, loadMastery, loadPlaces, loadLast, loadTimes, MODES, MEDALS, beastOf, secretOf } from '../dist/run-mastery.mjs';
+import { PLACES, marks, medals, objectives, victories, winners, wardrobe, mastered, discovered, master, passes, loadMastery, loadPlaces, loadLast, loadTimes, MODES, MEDALS, beastOf, secretOf } from '../dist/run-mastery.mjs';
+import { turf } from '../dist/run-homes.mjs';
 import { hasIcon } from '../dist/run-art.mjs';
 import { SCORES } from '../dist/run-sounds.mjs';
 import { Run } from '../dist/run-sim.mjs';

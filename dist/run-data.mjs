@@ -9,7 +9,7 @@ export const STATS = {
   amount: ['projectiles', 'flat', 1], pierce: ['pierce', 'flat', 1], magnet: ['pickup range', 'pct', 1],
   luck: ['luck', 'pct', 1], xp: ['experience', 'pct', 1], gold: ['coins', 'pct', 1],
   crit: ['critical chance', 'pct', 1], critDmg: ['critical damage', 'pct', 1], dodge: ['dodge chance', 'pct', 1],
-  thorns: ['thorns damage', 'flat', 1], leech: ['health per 10 kills', 'flat', 1], knock: ['knockback', 'pct', 1],
+  thorns: ['thorns damage', 'flat', 1], leech: ['health per 10 kills', 'flat', 1], mend: ['healing', 'pct', 1], knock: ['knockback', 'pct', 1],
   burn: ['burn chance', 'pct', 1], chill: ['chill chance', 'pct', 1], poison: ['poison chance', 'pct', 1],
   stun: ['stun chance', 'pct', 1], boom: ['chance enemies explode', 'pct', 1], taken: ['damage taken', 'pct', -1],
   dash: ['dash cooldown', 'pct', -1], revive: ['revives', 'flat', 1], size: ['body size', 'pct', -1],
@@ -20,7 +20,7 @@ export const STATS = {
 export const TYPES = {
   weapon: { name: 'Weapon', color: '#ff9a3d' },
   damage: { name: 'Damage', color: '#ff5c6c', stats: ['might', 'crit', 'critDmg', 'rage', 'thorns', 'area', 'cd', 'proj', 'dur', 'amount', 'pierce', 'knock'] },
-  health: { name: 'Health', color: '#6fe05a', stats: ['hp', 'regen', 'leech', 'revive'] },
+  health: { name: 'Health', color: '#6fe05a', stats: ['hp', 'regen', 'leech', 'revive', 'mend'] },
   defense: { name: 'Defense', color: '#56a8ff', stats: ['armor', 'dodge', 'taken', 'size', 'foeHp', 'foeSpeed', 'spawn'] },
   speed: { name: 'Speed', color: '#ff8fd6', stats: ['speed', 'dash'] },
   loot: { name: 'Loot', color: '#ffd23f', stats: ['gold', 'luck', 'xp', 'magnet'] },
@@ -29,7 +29,7 @@ export const TYPES = {
 export function typeOf(mods) {
   const good = Object.entries(mods).find(([k, v]) => v * STATS[k][2] > 0); return good ? Object.keys(TYPES).find(t => TYPES[t].stats?.includes(good[0])) : 'effect';
 }
-export const BASE = { hp: 100, regen: 0, armor: 0, speed: 1, might: 1, area: 1, cd: 1, proj: 1, dur: 1, amount: 0, pierce: 0, magnet: 1, luck: 1, xp: 1, gold: 1, crit: .05, critDmg: 2, dodge: 0, thorns: 0, leech: 0, knock: 1, burn: 0, chill: 0, poison: 0, stun: 0, boom: 0, taken: 1, dash: 1, revive: 0, size: 1, foeHp: 1, foeSpeed: 1, spawn: 1, rage: 0 };
+export const BASE = { hp: 100, regen: 0, armor: 0, speed: 1, might: 1, area: 1, cd: 1, proj: 1, dur: 1, amount: 0, pierce: 0, magnet: 1, luck: 1, xp: 1, gold: 1, crit: .05, critDmg: 2, dodge: 0, thorns: 0, leech: 0, mend: 1, knock: 1, burn: 0, chill: 0, poison: 0, stun: 0, boom: 0, taken: 1, dash: 1, revive: 0, size: 1, foeHp: 1, foeSpeed: 1, spawn: 1, rage: 0 };
 /** Describe a modifier set as [{text, good}], so descriptions can never disagree with the numbers. */
 export function describe(mods, times = 1) {
   return Object.entries(mods).map(([k, v]) => {
@@ -65,7 +65,25 @@ export const BUTTS = [
   { id: 'skunky', name: 'Le Pew', icon: 'butt:skunky', sup: { name: 'Code Green', icon: 'gas', text: 'A cloud so bad that everything slows down and rots.' }, move: 'tiptoe', weapon: 'skunk', cost: 500, tones: ['#54505f', '#35323f', '#8b8698', '#15131b'], deco: 'skunk', mods: { area: .2, poison: .15, magnet: -.2 }, proof: { ails: ['smelly', 'clogged'] } },
   { id: 'disco', name: 'Disco Inferno', icon: 'butt:disco', sup: { name: 'Saturday Night', icon: 'party', text: 'Everyone has to dance. Every beat hurts them.' }, move: 'dance', weapon: 'laser', cost: 650, tones: ['#c9d3ec', '#8f9cc6', '#ffffff', '#39345c'], deco: 'disco', mods: { cd: -.1, area: .1, dodge: .06, foeSpeed: .06 }, proof: { ails: ['dizzy', 'reversed'] } },
   { id: 'fatass', name: 'Fat Ass', icon: 'butt:fatass', sup: { name: 'Belly Flop', icon: 'meteor', text: 'Goes up. Comes down. Everything else goes up.' }, move: 'sit', weapon: 'clap', cost: 0, w: 1.2, tones: ['#f7a98b', '#d9776a', '#ffd3b8', '#6d2c37'], deco: 'rolls', mods: { hp: 130, armor: 4, magnet: 1.5, size: .45, dash: .5, might: -.1 }, proof: { half: ['lava'], ails: ['shrunk'] } },
+  { id: 'lucky', name: 'Lucky Cheeks', line: 'Born with a horseshoe somewhere inconvenient.', icon: 'butt:lucky', sup: { name: 'Jackpot, Baby!', icon: 'jackpots', text: 'A giant slot machine drops in and always pays: coins, lightning and roulette wheels.' }, move: 'dicey', weapon: 'loaded', cost: 750, tones: ['#e8443f', '#a8222f', '#ff9a86', '#4a1020'], deco: 'casino', mods: { luck: .4, gold: .25, crit: .1, hp: -15, might: -.08 }, proof: { ails: ['broke'] } },
+  { id: 'twoply', name: 'Two-Ply', line: 'Soft. Absorbent. Emotionally fragile.', icon: 'butt:twoply', sup: { name: 'The Great Unraveling', icon: 'sheet', text: 'Hundreds of sheets wrap up everything nearby, then pull tight.' }, move: 'unroll', weapon: 'wipe', cost: 300, tones: ['#fffdf6', '#d9dfe6', '#ffffff', '#6b7484'], deco: 'rolls2', mods: { area: .25, dur: .2, hp: -20 }, proof: { ails: ['sticky'] } },
+  { id: 'polar', name: 'Magnetic Bottom', line: 'Opposites attract. Unfortunately, so does everything else.', icon: 'butt:polar', sup: { name: 'Reverse Polarity', icon: 'magnet', text: 'Hangs enemies and their shots in the air, then flings them all outward.' }, move: 'polarity', weapon: 'poles', cost: 600, tones: ['#e8484a', '#b02a3a', '#ff9a8c', '#3a1a2c'], deco: 'horseshoe', mods: { magnet: 1, knock: .25 }, proof: { ails: ['dizzy'] } },
+  { id: 'plunge', name: 'Plunger Buns', line: 'Licensed, bonded and deeply concerned.', icon: 'butt:plunge', sup: { name: 'Emergency Callout', icon: 'plunger', text: 'Four plungers the size of a van land on the worst of it.' }, move: 'suction', weapon: 'drain', cost: 400, tones: ['#d8463c', '#a22a2c', '#ff8a76', '#4a1418'], deco: 'cups', mods: { might: .2, knock: .3, speed: -.15 }, proof: { ails: ['clogged', 'soaked'] } },
+  { id: 'flex', name: 'Buns of Steel', line: 'Never skips glute day.', icon: 'butt:flex', sup: { name: 'Leg Day', icon: 'muscle', text: 'Grows enormous. Every step is an earthquake.' }, move: 'pump', weapon: 'squeeze', cost: 450, w: 1.05, tones: ['#c98a62', '#9a5f42', '#eebd94', '#4a2620'], deco: 'muscles', mods: { might: .35, armor: 2, hp: 20, area: -.25, luck: -.15 }, proof: { ails: ['chafed'] } },
+  { id: 'ghostly', name: 'Ghost Cheeks', line: 'Gone, but never forgotten. Especially the smell.', icon: 'butt:ghostly', sup: { name: 'The Afterlife', icon: 'spirit', text: 'Possesses the crowd. They turn on each other.' }, move: 'haunt', weapon: 'phantom', cost: 650, tones: ['#8ef0e4', '#4fbcc0', '#d6fffa', '#1f5a68'], deco: 'spectral', mods: { dodge: .25, speed: .15, hp: -35, armor: -1 }, proof: { ails: ['spooked', 'smelly'] } },
+  { id: 'corp', name: 'Corporate Ass', line: 'Promoted well beyond its competence.', icon: 'butt:corp', sup: { name: 'Mass Layoffs', icon: 'pinkslip', text: 'Lets most of the crowd go. The bosses take it personally.' }, move: 'commute', weapon: 'paperwork', cost: 550, tones: ['#4a5672', '#333c54', '#7484a6', '#171c2c'], deco: 'suit', mods: { xp: .35, gold: .3, might: -.15, speed: -.1 }, proof: { ails: ['broke', 'shrunk'] } },
+  { id: 'octo', name: 'Octobutt', line: 'Eight arms. Two cheeks. Zero boundaries.', icon: 'butt:octo', sup: { name: 'Eight-Way Wipe', icon: 'tentacle', text: 'All eight arms sweep the room into a pile and slam it.' }, move: 'crawl', weapon: 'tentacle', cost: 800, tones: ['#a566c8', '#74409a', '#d9a4ee', '#321848'], deco: 'suckers', mods: { area: .3, dur: .2 }, proof: { floors: ['water'], ails: ['soaked', 'clogged'] } },
+  { id: 'butter', name: 'Butter Buns', line: 'Everything is better with butter.', icon: 'butt:butter', sup: { name: 'Complete Meltdown', icon: 'butter', text: 'Melts into a boiling golden lake that follows it around.' }, move: 'slide', weapon: 'greasetrap', cost: 350, tones: ['#ffe07a', '#eab544', '#fff6c4', '#7a5216'], deco: 'pats', mods: { speed: .3, dodge: .15, armor: -1 }, proof: { floors: ['grease', 'milk'], ails: ['sticky'] } },
+  { id: 'tumble', name: 'Tumblebum', line: 'Blowing into town with absolutely nothing to lose.', icon: 'butt:tumble', sup: { name: 'Gone With the Wind', icon: 'tornado', text: 'Six dust storms roll out and take everybody with them.' }, move: 'tumble', weapon: 'dustdevil', cost: 500, tones: ['#c79a5c', '#94683a', '#ecc98c', '#4a3018'], deco: 'weeds', mods: { speed: .35, knock: .4, hp: -20 }, proof: { ails: ['itchy'] } },
+  { id: 'glitch', name: 'Glitch Ass', line: 'An unexpected error has occurred in the rear.', icon: 'butt:glitch', sup: { name: 'System Restore', icon: 'undo', text: 'Puts you and your health back where they were five seconds ago. Everything else stays dead.' }, move: 'stutter', weapon: 'packet', cost: 900, tones: ['#ff9ad0', '#c65aa8', '#ffd6ee', '#3a1450'], deco: 'corrupt', mods: { cd: -.2, crit: .2, hp: -20 }, proof: { ails: ['reversed', 'dizzy'] } },
+  { id: 'diamond', name: 'Diamond Derriere', line: 'Formed under immense pressure.', icon: 'butt:diamond', sup: { name: 'Pressure Makes Diamonds', icon: 'diamond', text: 'Crushes everything inward, then bursts into a storm of shards.' }, move: 'facet', weapon: 'prism', cost: 0, need: 'tenGold', tones: ['#c4f0ff', '#7ac4ec', '#ffffff', '#27507c'], deco: 'facets', mods: { armor: 4, crit: .2, area: .3, speed: -.2, mend: -.15 }, proof: { ails: ['cold', 'chafed'] } },
 ];
+
+/** Butts that no money can buy: what opens them, and how far a save has got. */
+export const NEEDS = {
+  tenGold: { text: 'Gold on 10 stages, with Commodus', of: 10, have: s => Math.min(9, Object.keys(s.cleared).filter(id => id !== 'commodus' && byId(STAGES, id)).length) + (s.cleared.commodus === undefined ? 0 : 1) },
+};
+export const earned = (b, save) => !b.need || NEEDS[b.need].have(save) >= NEEDS[b.need].of;
 
 // How each butt gets around. Rules live in Run.travel, the animation in pose().
 //   speed, grip (how fast it turns), hop (leaves the ground), rush (builds speed and rams), beat (pulse while moving),
@@ -91,6 +109,18 @@ export const STYLES = {
   wheel: { name: 'Wheels', text: 'Picks up speed fast and drifts around corners.', grip: 2.6, spin: true, rush: { max: 1.6, time: .9, dmg: 9 } },
   surge: { name: 'Lunges', text: 'Swims in sudden lunges that bite.', surge: { every: 1.25, time: .36, boost: 2.1, dmg: 16 } },
   tiptoe: { name: 'Tiptoes', text: 'Sneaks along, leaving a cloud of poison stink.', speed: .97, trail: { look: 'stink', r: 34, dmg: 2, extra: { poison: .5 } } },
+  dicey: { name: 'Rolls like dice', text: 'Tumbles along and now and then bounces. Each landing hurts by whatever number comes up.', grip: 7, hop: { time: 1, up: .42, boost: 1.2, rest: .95, r: 66, dmg: 3, roll: true } },
+  unroll: { name: 'Unrolls', text: 'Leaves paper behind. Enemies get tangled up in it.', speed: 1.02, trail: { look: 'paper', r: 27, dmg: 3, extra: { chill: .5 } } },
+  polarity: { name: 'Swaps poles', text: 'Red side: pulls pickups and enemies in, metal ones hardest. Blue side: pushes enemies and shots away. Dash to switch.', own: true, poles: true },
+  suction: { name: 'Plunges', text: 'Sticks to the floor, then launches itself. Coming loose drags enemies in.', surge: { every: 1.15, time: .36, boost: 2.35, dmg: 15 }, own: true },
+  pump: { name: 'Power walks', text: 'Kills fill the Pump: more damage and speed, and a full one flexes. It drains when nothing dies.', speed: .97, grip: 18, own: true },
+  haunt: { name: 'Haunts', text: 'Every few seconds it passes right through enemies. Every fourth dash leaves a copy that fights for a while.', grip: 6, own: true, ghost: { every: 5, time: 1.5 } },
+  commute: { name: 'Commutes', text: 'A brisk walk that gets brisker, and nobody is let past.', grip: 11, rush: { max: 1.4, time: 1.4, dmg: 9 } },
+  crawl: { name: 'Crawls', text: 'Eight arms grab enemies, fetch pickups and catch shots. A little slow on dry land.', grip: 9, own: true, dry: .88, arms: true },
+  slide: { name: 'Slides', text: 'Never quite stops. Builds speed, drifts around corners and rams.', grip: 2.3, rush: { max: 1.45, time: 1.1, dmg: 13 }, own: true },
+  tumble: { name: 'Tumbles', text: 'The longer it rolls, the faster and bigger it gets. Hitting something lets all the junk fly.', grip: 4, spin: true, rush: { max: 1.65, time: 3, dmg: 9 }, own: true },
+  stutter: { name: 'Stutters', text: 'Gets about in quick little jumps. Every fourth shot is fired twice.', own: true, skip: { every: .15, far: 25 } },
+  facet: { name: 'Marches heavily', text: 'Slow crystal steps that hurt. Its shell takes two hits, bursts into shards, and grows back.', speed: .98, grip: 9, beat: { every: .7, r: 72, dmg: 9, k: 120 }, own: true, shell: { hits: 2, back: 16 } },
   dance: { name: 'Dances', text: 'Moves to the beat. Every beat hits everyone nearby.', beat: { every: .5, r: 80, dmg: 6, k: 60 } },
 };
 
@@ -117,6 +147,18 @@ export const WEAPONS = [
   { id: 'laser', name: 'Laser Hair Removal', icon: 'torch', text: 'A burning line through everything in the way.', dmg: 17, cd: 1.6, n: 1, area: 1, pierce: 0, up: [{ dmg: 6 }, { cd: -.2 }, { n: 1 }, { dmg: 7 }, { area: .3 }, { n: 1 }, { dmg: 10, cd: -.25 }], with: 'spandex', evo: { name: 'Full Brazilian', icon: 'foe:ufo', text: 'Six wide beams at once.', dmg: 60, cd: .6, n: 6, area: 1.9, pierce: 0 } },
   { id: 'swarm', name: 'Fly Swarm', icon: 'foe:fly', text: 'Flies that seek out enemies.', dmg: 7, cd: 1.3, n: 3, area: 1, pierce: 1, up: [{ n: 1 }, { dmg: 2 }, { n: 1 }, { cd: -.15 }, { dmg: 3, pierce: 1 }, { n: 2 }, { n: 2, dmg: 4 }], with: 'undies', evo: { name: 'Plague of Flies', icon: 'mosquito', text: 'A bigger swarm that poisons.', dmg: 26, cd: .5, n: 10, area: 1.3, pierce: 4, poison: .25 } },
   { id: 'brush', name: 'Toilet Brush Swing', icon: 'foe:brush', text: 'A wide swing at whoever is closest.', dmg: 20, cd: 1.35, n: 1, area: 1, pierce: 0, up: [{ dmg: 7 }, { area: .15 }, { cd: -.15 }, { n: 1 }, { dmg: 9 }, { area: .2 }, { dmg: 12, cd: -.2 }], with: 'tack', evo: { name: 'Brushido', icon: 'ninja', text: 'Swings in a full circle.', dmg: 84, cd: .6, n: 2, area: 1.8, pierce: 0 } },
+  { id: 'loaded', name: 'Loaded Dice', icon: 'dice', text: 'Two bouncing dice. They hit for what they show, and doubles explode.', dmg: 17, cd: 1.25, n: 2, area: 1, pierce: 3, up: [{ dmg: 5 }, { pierce: 1 }, { cd: -.15 }, { dmg: 6 }, { n: 1 }, { cd: -.15, pierce: 1 }, { dmg: 9, area: .2 }], with: 'horseshoe', evo: { name: 'High Roller', icon: 'chip', text: 'Three big dice. Any pair explodes, and triples flatten the room.', dmg: 62, cd: .75, n: 3, area: 1.6, pierce: 8 } },
+  { id: 'wipe', name: 'Courtesy Wipe', icon: 'sheet', text: 'A sheet of paper sweeps the floor, puddles included.', dmg: 18, cd: 1.7, n: 1, area: 1, pierce: 0, up: [{ dmg: 6 }, { area: .15 }, { cd: -.2 }, { dmg: 7 }, { n: 1 }, { area: .2 }, { dmg: 10, cd: -.2 }], with: 'plaster', evo: { name: 'Industrial Strength', icon: 'roll', text: 'Huge sheets sweep one way, then the other.', dmg: 78, cd: 1, n: 3, area: 1.7, pierce: 0 } },
+  { id: 'poles', name: 'Polar Opposites', icon: 'magnet', text: 'A red and a blue magnet snap together around an enemy.', dmg: 17, cd: 1.8, n: 1, area: 1, pierce: 0, up: [{ dmg: 6 }, { cd: -.2 }, { area: .2 }, { n: 1 }, { dmg: 7 }, { cd: -.25 }, { n: 1, dmg: 8 }], with: 'bell', evo: { name: 'Magnetic Meltdown', icon: 'bolt', text: 'Bigger magnets that stun and burn what they catch.', dmg: 76, cd: 1.1, n: 4, area: 1.7, pierce: 0, stun: .35, burn: .4 } },
+  { id: 'drain', name: 'Drain Snake', icon: 'coil', text: 'Hooks an enemy and drags it into a painful puddle of suction.', dmg: 20, cd: 1.5, n: 1, area: 1, pierce: 0, up: [{ dmg: 6 }, { n: 1 }, { cd: -.15 }, { area: .2 }, { dmg: 8 }, { n: 1 }, { dmg: 10, cd: -.2 }], with: 'wrench', evo: { name: 'Main Line Backup', icon: 'hazard', text: 'Hooks half the room, and the drain gives it all back.', dmg: 72, cd: .9, n: 6, area: 1.7, pierce: 0, chill: .4 } },
+  { id: 'squeeze', name: 'Glute Squeeze', icon: 'muscle', text: 'Two cheeks clamp shut on whoever is closest.', dmg: 30, cd: 1.35, n: 1, area: 1, pierce: 0, up: [{ dmg: 9 }, { cd: -.12 }, { area: .2 }, { dmg: 10 }, { n: 1 }, { area: .2 }, { dmg: 16, cd: -.15 }], with: 'temper', evo: { name: 'Maximum Clench', icon: 'burst', text: 'A clench so hard that it stuns everybody around it.', dmg: 128, cd: .8, n: 3, area: 1.7, pierce: 0, stun: .4 } },
+  { id: 'phantom', name: 'Phantom Fart', icon: 'phantomfart', text: 'A ghost of a smell drifts after enemies, straight through them.', dmg: 9, cd: 2.6, n: 1, area: 1, pierce: 0, up: [{ dmg: 3 }, { n: 1 }, { area: .2 }, { dmg: 3 }, { cd: -.4 }, { n: 1 }, { dmg: 5, area: .2 }], with: 'ectoplasm', evo: { name: 'Paranormal Flatulence', icon: 'spirit', text: 'A whole haunting. It scares off whatever it does not finish.', dmg: 34, cd: 1.5, n: 5, area: 1.6, pierce: 0 } },
+  { id: 'paperwork', name: 'Paper Trail', icon: 'paper', text: 'Forms stick to enemies. Each one slows them down more.', dmg: 11, cd: 1.1, n: 2, area: 1, pierce: 1, up: [{ n: 1 }, { dmg: 3 }, { cd: -.12 }, { n: 1 }, { dmg: 5 }, { pierce: 1 }, { n: 2, dmg: 5 }], with: 'tie', evo: { name: 'Hostile Takeover', icon: 'briefcase', text: 'Weakened enemies sign on and fight for you.', dmg: 44, cd: .65, n: 8, area: 1.3, pierce: 2 } },
+  { id: 'tentacle', name: 'Tentacle Trouble', icon: 'tentacle', text: 'Long arms lash out at the nearest enemies.', dmg: 17, cd: 1.3, n: 2, area: 1, pierce: 0, up: [{ dmg: 5 }, { area: .15 }, { n: 1 }, { cd: -.15 }, { dmg: 6 }, { n: 1 }, { dmg: 9, area: .2 }], with: 'sausage', evo: { name: 'Kraken Release', icon: 'wave', text: 'Eight enormous arms slam down all around you.', dmg: 66, cd: .85, n: 8, area: 1.6, pierce: 0 } },
+  { id: 'greasetrap', name: 'Grease Trap', icon: 'butter', text: 'Butters the floor. Enemies slide about in it and get hurt.', dmg: 8, cd: 2.3, n: 1, area: 1, pierce: 0, up: [{ n: 1 }, { dmg: 3 }, { area: .2 }, { cd: -.3 }, { dmg: 4 }, { n: 1 }, { area: .2, dmg: 5 }], with: 'fuse', evo: { name: 'Deep Fried', icon: 'flame', text: 'The grease boils and sets everything on fire.', dmg: 32, cd: 1.25, n: 5, area: 1.8, pierce: 0, burn: .5 } },
+  { id: 'dustdevil', name: 'Dust Devil', icon: 'tornado', text: 'A little whirlwind wanders off and spins enemies around.', dmg: 8, cd: 3, n: 1, area: 1, pierce: 0, up: [{ dmg: 3 }, { area: .2 }, { n: 1 }, { cd: -.4 }, { dmg: 4 }, { area: .2 }, { n: 1, dmg: 5 }], with: 'bowling', evo: { name: 'The Brown Tornado', icon: 'browntornado', text: 'Larger, browner, and it does not let go.', dmg: 30, cd: 2, n: 4, area: 1.9, pierce: 0 } },
+  { id: 'packet', name: 'Packet Loss', icon: 'pixel', text: 'Bits of data that skip ahead. Some never arrive.', dmg: 12, cd: .95, n: 3, area: 1, pierce: 2, up: [{ n: 1 }, { dmg: 3 }, { cd: -.1 }, { pierce: 1 }, { dmg: 5 }, { n: 1 }, { n: 1, dmg: 6 }], with: 'cell', evo: { name: 'Fatal Error', icon: 'cursor', text: 'Every hit throws up an error window that explodes.', dmg: 40, cd: .6, n: 7, area: 1.4, pierce: 3 } },
+  { id: 'prism', name: 'Refraction', icon: 'prism', text: 'A beam of light that splits when it hits something.', dmg: 16, cd: 1.35, n: 3, area: 1, pierce: 0, up: [{ dmg: 5 }, { n: 1 }, { cd: -.15 }, { dmg: 6 }, { n: 1 }, { area: .3 }, { dmg: 9, n: 1 }], with: 'kidney', evo: { name: 'Rear Spectrum', icon: 'rainbow', text: 'Seven colors, and every one of them splits again.', dmg: 56, cd: .75, n: 7, area: 1.6, pierce: 0 } },
 ];
 
 // Passives, five levels each. mods apply per level.
@@ -129,7 +171,7 @@ export const PASSIVES = [
   { id: 'gold', name: 'Gold-Leaf Burger', icon: 'foe:burger', mods: { gold: .2, luck: .04 } },
   { id: 'cheeks', name: 'Extra Cheeks', icon: 'butt:peach', mods: { hp: 20 } },
   { id: 'reader', name: 'Bathroom Reader', icon: 'book', mods: { xp: .1 } },
-  { id: 'steel', name: 'Buns of Steel', icon: 'shield', mods: { armor: 1 } },
+  { id: 'steel', name: 'Stainless Seat', icon: 'shield', mods: { armor: 1 } },
   { id: 'shoes', name: 'The Runs', icon: 'shoe', mods: { speed: .08 } },
   { id: 'magnet', name: 'Suction Cup', icon: 'magnet', mods: { magnet: .3 } },
   { id: 'coffee', name: 'Morning Coffee', icon: 'coffee', mods: { cd: -.07 } },
@@ -147,6 +189,12 @@ export const PASSIVES = [
   { id: 'temper', name: 'Bad Temper', icon: 'huff', mods: { rage: .2 } },
   { id: 'sausage', name: 'Blood Sausage', icon: 'sausage', mods: { leech: .8 } },
   { id: 'bowling', name: 'Bowling Ball', icon: 'bowling', mods: { knock: .2, might: .04 } },
+  { id: 'horseshoe', name: 'Pocket Horseshoe', icon: 'horseshoe', mods: { luck: .07, crit: .03 } },
+  { id: 'wrench', name: 'Monkey Wrench', icon: 'wrench', mods: { armor: .5, knock: .1 } },
+  { id: 'ectoplasm', name: 'Jar of Ectoplasm', icon: 'ectoplasm', mods: { dodge: .025, area: .04 } },
+  { id: 'tie', name: 'Clip-On Tie', icon: 'necktie', mods: { xp: .05, gold: .1 } },
+  { id: 'cell', name: 'Nine-Volt Battery', icon: 'battery', mods: { cd: -.035, proj: .06 } },
+  { id: 'kidney', name: 'Kidney Stone', icon: 'crystal', mods: { crit: .03, might: .04 } },
 ];
 
 // Dubious deals: permanent for the run, always one thing you want and one you do not.

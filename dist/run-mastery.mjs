@@ -1,6 +1,7 @@
 // What there is to know and to win on each stage: its tagline, its hazards in a few words, how hard it is, who feels at
 // home there, the medals and the mastery objectives. Rules only; run-stages.mjs puts it on screen.
-import { STAGES, BUTTS, SHRUGS, slotsOf, monsterAt, byId } from './run-data.mjs';
+import { STAGES, BUTTS, slotsOf, monsterAt, byId } from './run-data.mjs';
+import { turf } from './run-homes.mjs';
 import { SECRETS } from './run-lore.mjs';
 import { MONSTERS } from './run-monsters.mjs';
 import { collection } from './run-drops.mjs';
@@ -25,15 +26,6 @@ export const PLACES = {
   hell: { line: 'The hand dryer never stops.', hard: 5, perils: [['volcano', 'Lava burns you and them'], ['flame', 'Fire from the floor']] },
   commodus: { line: 'All roads lead to the men\'s room.', hard: 5, perils: [['seven', 'A giant slot spins for all'], ['bigcoin', 'A miss fires a payline'], ['clock', 'Twice as long: 29 minutes']] },
 };
-
-const IMMUNE = { milk: 'Never slips on spilled milk', grease: 'Immune to grease', ice: 'Never slips on ice', mud: 'Mud does not slow it', syrup: 'Syrup does not stick', lava: 'Lava does not burn', water: 'Swims without drifting', fire: 'Fireproof', meteor: 'Meteors bounce off' };
-/** Who feels at home on a stage, and why: [{ butt, why }]. */
-export function turf(x) {
-  return BUTTS.flatMap(b => {
-    const p = b.proof || {}, why = p.floors?.includes(x.patch) ? IMMUNE[x.patch] : p.bursts?.includes(x.erupt) ? IMMUNE[x.erupt] : p.half?.includes(x.patch) ? `Takes half damage from ${SHRUGS[x.patch]}` : x.slip && x.id === 'frozen' && p.floors?.includes('ice') ? IMMUNE.ice : '';
-    return why ? [{ butt: b, why }] : [];
-  });
-}
 
 // ---- Medals --------------------------------------------------------------------
 const five = t => Math.max(300, Math.round(t / 300) * 300);
