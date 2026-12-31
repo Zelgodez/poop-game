@@ -11,6 +11,9 @@ import { fileOf, DARES, DARE_PAY } from './run-dossier.mjs';
 import { itemName, knows, loadSeen, seenOf } from './run-crapendium.mjs';
 import { lineOf } from './run-classes.mjs';
 import { crapScreen } from './run-crapscreen.mjs';
+import { dumpScreen } from './run-dumpscreen.mjs';
+import { sleeve } from './run-sleeves.mjs';
+import { listen, grant, catchUp, menuMix, perform, starFor, track, count, gold, TITLES, TRACKS, LOW, HEALED } from './run-dump.mjs';
 import { phaseName } from './run-boss.mjs';
 import { matter } from './run-hazards.mjs';
 import { RunView, bossPreview, portrait, foePortrait, objectPortrait, outfitPortrait, dyed, pic } from './run-view.mjs';
@@ -49,7 +52,7 @@ let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0
 const listOf = v => Array.isArray(v) ? v : [];
 { const x = loadSave(KEY); if (x) save = { ...save, ...x, ...loadBasics(x), ...loadExtras(x, GOALS), perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: listOf(x.butts), outfits: listOf(x.outfits), worn: tidy(x.worn || [x.wear, x.hat]), looks: loadLooks(x.looks), secrets: listOf(x.secrets), monsters: listOf(x.monsters), daily: { ...save.daily, ...x.daily }, trophies: loadTrophies(x.trophies), bounty: loadBounty(x.bounty), seen: loadSeen(x.seen), stats: loadStats(x.stats), met: listOf(x.met).filter(id => typeof id === 'string'), favs: loadPlaces(x.favs), opened: loadPlaces(x.opened), mastery: loadMastery(x.mastery), endless: loadTimes(x.endless), lastWin: loadLast(x.lastWin), clues: loadClues(x.clues), found: loadFound(x.found) }; delete save.hat; delete save.wear; }
 const persist = () => storeSave(KEY, save);
-discover(save); settle(save);
+discover(save); settle(save); tell(save, 'dump', catchUp(save));
 const owned = b => b.secret ? save.allStages || save.found.includes(b.id) : b.need ? save.allStages || earned(b, save) : !b.cost || save.butts.includes(b.id);
 /** Hidden butts are not mentioned anywhere until they are found. */
 const visible = b => !b.secret || owned(b);
@@ -85,7 +88,7 @@ function turn(to, keepTrail = false) { farewell = ''; places_[tab] = where(); if
 function follow(to) {
   const [kind, id] = to.split(':'), back = { tab, at: where(), open: SCREENS[tab]?.at?.()?.id || '' }, go = (t, open) => { if (trail.length > 8) trail.shift(); trail.push(back); seen(tab); tab = t; SCREENS[t]?.visit(); open?.(); lobby(); settleAt(null); $('#rsPanel').querySelector('.hit')?.scrollIntoView({ block: 'center' }); };
   if (kind === 'stage') return go('stages', () => places.open(id)); if (kind === 'butt') return go('butts', () => cheeks.open(id)); if (kind === 'boss') return go('crap', () => SCREENS.crap.open(id)); if (kind === 'crap') return go('crap', () => SCREENS.crap.open(id, 'list')); if (kind === 'hunt') return go('stages', () => places.hunt(id)); if (kind === 'tab') return turn(id); if (kind === 'plan') return go('plan');
-  const t = { weapon: 'book', item: 'book', ail: 'book', deal: 'book', combo: 'book', foe: 'book', rule: 'book', goal: 'goals', perm: 'shop', fit: 'looks' }[kind]; if (t) go(t, () => SCREENS[t]?.open?.(id, kind));
+  const t = { tape: 'dump', weapon: 'book', item: 'book', ail: 'book', deal: 'book', combo: 'book', foe: 'book', rule: 'book', goal: 'goals', perm: 'shop', fit: 'looks' }[kind]; if (t) go(t, () => SCREENS[t]?.open?.(id, kind));
 }
 function goBack() { const p = trail.pop(); if (!p) return; tab = p.tab; SCREENS[tab]?.visit(); if (p.open && SCREENS[tab]) SCREENS[tab].open(p.open, '', true); lobby(); settleAt(p.at); }
 const everyBoss = [...BOSSES, ...SECRETS, ...MONSTERS];
@@ -136,7 +139,7 @@ const hasKeys = matchMedia('(any-hover:hover)'), canFill = () => can('fullscreen
 function settings() {
   const y = screen === 'settings' ? $('#rsBody').scrollTop : 0;
   show('settings', `<h2>Settings</h2>
-    <h4>Sound</h4>${toggle('sfx', 'Sound effects')}${slider('sfxVol', 'Sound effects volume', 0, 100, 5)}${toggle('music', 'Music')}${slider('musicVol', 'Music volume', 0, 100, 5)}
+    <h4>Sound</h4>${toggle('mute', 'Mute everything', 'Music and effects, everywhere in the game')}${toggle('sfx', 'Sound effects')}${slider('sfxVol', 'Sound effects volume', 0, 100, 5)}${toggle('music', 'Music')}${slider('musicVol', 'Music volume', 0, 100, 5)}
     <h4>Screen</h4>${canFill() ? '<button class="rs-wide" data-act="fullscreen">Switch fullscreen on or off</button>' : ''}${slider('text', 'Text size', 100, 140, 10)}${toggle('shake', 'Screen shake')}${toggle('flashes', 'Flashing effects', 'Off also stops enemies blinking white when hit')}${toggle('calm', 'Less movement', 'No sliding or bouncing menus')}
     <h4 id="rsHands">Dash and Super buttons</h4><div class="rs-hands" role="radiogroup" aria-labelledby="rsHands">${HANDS.map(([id, name]) => `<button role="radio" data-hands="${id}" aria-checked="${opts.hands === id}"><i class="${id}" aria-hidden="true"><u></u><u></u></i>${name}</button>`).join('')}</div>
     <h4>Comfort</h4>${slider('speed', 'Game speed', 50, 100, 10, 'Slows everything down equally')}${slider('hurt', 'Damage you take', 25, 100, 25)}${toggle('autoSuper', 'Use the super by itself', 'As soon as it is ready')}${toggle('goalHud', 'Show tracked goals during a run')}${toggle('intros', 'Enemy and boss intros')}${toggle('buzz', 'Vibration', 'On phones and controllers that have it')}
@@ -170,8 +173,8 @@ function turnTab(d) { if (screen !== 'lobby') return; const i = TABS.findIndex(t
 
 const unlocker = b => b.need ? `<button class="go" disabled>${pic('lock')} ${NEEDS[b.need].text}: ${NEEDS[b.need].have(save)} / ${NEEDS[b.need].of}</button>` : `<button class="go" data-act="unlock" ${save.coins < b.cost ? 'disabled' : ''}>Unlock ${b.name} · ${pic('coin')} ${b.cost}</button>`;
 /** The stage screen, and what it needs from here. */
-const env = { foe: foePortrait, heading: (el, q) => heading(el, q, view.calm), outfit: (el, id, b) => outfitPortrait(el, b || byId(BUTTS, save.butt) || BUTTS[0], id), dressUp: () => { root.dataset.theme = save.theme; }, $: s => $(s), root: () => root, save: () => save, persist, pic, clock, chips, stageOpen, before, unlockTime: UNLOCK_TIME, daily, owned, visible, rushLength: RUSH_LENGTH, unlock: unlocker, calm: () => view.calm, doze: () => doze(), slow: () => pace > 24, zoom: () => opts.text / 100, fx: (n, f = .7) => fx(n, f, 0), voice: d => voice(d, 'crack', .5), redraw: () => again(() => {}), flashes: () => opts.flashes, badges: () => frame_.badges(), bar: () => frame_.refresh(tab), mode: () => places.ui.mode, go: to => follow(to), practice: o => dojo(o), dress, share: (kind, what) => share(kind, what), offer: (k, id) => offer(k, id), runBack: q => runBack(q), plan: p => { planner.use(p); follow('plan:'); }, title: d => titleFor(d), wear: id => closet.wear(id), slotOf: id => byId(OUTFITS, id)?.slot,
-  heat: () => `<div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>` }, places = stageScreen(env), cheeks = buttScreen(env), closet = wardrobe(env), frame_ = shell(env), manual = manualScreen(env), program = programScreen(env), trophies = trophyScreen(env), career = careerScreen(env), cheer = cheers(env), planner = planScreen(env), files = crapScreen(env), SCREENS = { crap: files, plan: planner, goals: trophies, stats: career, shop: program, stages: places, butts: cheeks, looks: closet, book: manual };
+const env = { music: () => music, sound: () => sound, foe: foePortrait, heading: (el, q) => heading(el, q, view.calm), outfit: (el, id, b) => outfitPortrait(el, b || byId(BUTTS, save.butt) || BUTTS[0], id), dressUp: () => { root.dataset.theme = save.theme; }, $: s => $(s), root: () => root, save: () => save, persist, pic, clock, chips, stageOpen, before, unlockTime: UNLOCK_TIME, daily, owned, visible, rushLength: RUSH_LENGTH, unlock: unlocker, calm: () => view.calm, doze: () => doze(), slow: () => pace > 24, zoom: () => opts.text / 100, fx: (n, f = .7) => fx(n, f, 0), voice: d => voice(d, 'crack', .5), redraw: () => again(() => {}), flashes: () => opts.flashes, badges: () => frame_.badges(), bar: () => frame_.refresh(tab), mode: () => places.ui.mode, go: to => follow(to), practice: o => dojo(o), dress, share: (kind, what) => share(kind, what), offer: (k, id) => offer(k, id), runBack: q => runBack(q), plan: p => { planner.use(p); follow('plan:'); }, title: d => titleFor(d), wear: id => closet.wear(id), slotOf: id => byId(OUTFITS, id)?.slot,
+  heat: () => `<div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>` }, places = stageScreen(env), cheeks = buttScreen(env), closet = wardrobe(env), frame_ = shell(env), manual = manualScreen(env), program = programScreen(env), trophies = trophyScreen(env), career = careerScreen(env), cheer = cheers(env), planner = planScreen(env), files = crapScreen(env), dump = dumpScreen(env), SCREENS = { dump, crap: files, plan: planner, goals: trophies, stats: career, shop: program, stages: places, butts: cheeks, looks: closet, book: manual };
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M8 8l8 8M16 8l-8 8"/></svg>';
 /** Shimmering frames only shimmer while they are in sight: each one costs a repaint every frame, seen or not. */
 const SHINY = '.wd-item.r5,.gilt>button,.cp-card.s-master>button,.st-medals .got';
@@ -264,14 +267,18 @@ function progressHtml() {
   for (const x of goals) { const t = bestTry(x, save), [a, b] = x.have ? [x.have(save), x.of] : t ? [t.have, t.of] : [0, 1], say = v => t?.unit === 'time' ? clock(v) : num(Math.floor(v)); rows.push([x.icon || 'pin', x.name, b > 1 ? `${say(Math.min(a, b))} of ${say(b)}${t ? ', best try' : ''}` : 'Not yet']); }
   return rows.length ? `<ul class="rs-prog">${rows.map(([i, n, m]) => `<li>${pic(i)}<span>${n}</span><b>${m}</b></li>`).join('')}</ul>` : '';
 }
+/** What this run put on the stage's record. */
+function tapesHtml() { const l = run.gains?.tapes || [], id = run.stage.id; return l.length ? `<section class="rs-tapes"><canvas id="rsSleeve" width="168" height="168"></canvas><div><small>New in the Audio Dump</small><b>${TITLES[id]}</b><ul>${l.map(t => `<li>${pic('note')} ${track(t).name}</li>`).join('')}</ul><span>${count(save, id)} of ${TRACKS.length} collected</span></div><button data-act="hear">Listen</button></section>` : ''; }
+/** Anything the run has just earned for the Audio Dump is kept at once. A note says so; the results show it properly. */
+function tapes() { const l = grant(save, run.stage.id, listen(run, run.events)); if (!l.length) return; ((run.gains ||= {}).tapes ||= []).push(...l); tell(save, 'dump', l.map(t => `${run.stage.id}:${t}`)); for (const t of l) toasts.push(['vinyl', 'New in the Audio Dump', track(t).name]); persist(); }
 let results = () => {};
 function finish() { run.ended = true; soon = false; if (run.over && !run.test && run.killer && collection(run.killer.id).length) { const T = trophy(save, run.killer.id); T.deaths++; T.run = 0; }
   const beat = run.won && !run.over, foe = run.over && run.killer?.quote && run.enemies.find(e => e.boss && !e.dead && e.def.id === run.killer.id); music.jingle(beat ? 'win' : 'over'); // winning at 15:00 and dying later is still dying
   const shut = STAGES.filter((s, i) => !stageOpen(i)), n = bank(), gone = run.test || dropKept(), opened = shut.filter(s => stageOpen(STAGES.indexOf(s))), told_ = tell(save, 'stages', opened.map(x => x.id)), rush = run.mode === 'rush', day = run.mode === 'daily', mark = rush ? run.won ? RUSH_LENGTH : run.rush.done : day ? score(run) : Math.floor(run.t), was = bestWas, told = v => rush || day ? num(v) : clock(v);
   const versus = run.test ? 'Test run' : mark > was ? was ? `<b>New best!</b> Was ${told(was)}` : rush || day ? '' : 'First run here' : `Best ${rush ? '' : day ? 'today ' : 'here '}${told(was)}`;
   const best = run.weapons.length && !run.test ? progressHtml() : '';
-  results = () => { show('over', `<h2>${beat ? 'Victory' : run.over ? 'Wiped out' : 'Enough for today'}</h2><p class="rs-verdict">${ending(run)}</p><div class="rs-score"><span class="rs-big">${rush ? `${mark} / ${RUSH_LENGTH}` : clock(run.t)}</span><span>${day ? `${num(mark)} points. ` : ''}${versus}</span></div><p class="rs-facts-line">${pic(run.stage.icon)} ${run.stage.name} · level ${run.level} · ${num(run.kills)} kills${foe ? `<br>${run.killer.name} had ${Math.max(1, Math.round(foe.hp / foe.max * 100))}% health left` : ''}${run.over && run.won && !run.test && !rush ? `<br>${pic('medal')} You had already beaten the stage, so the win counts` : ''}</p><p class="rs-known">You are now known as <b>${titleFor(run)}</b></p>${rewards(n, opened)}${best}${loadout()}<div class="rs-row"><button class="go" data-act="start">Run again</button><button data-act="lobby">${opened.length ? 'Pick a stage' : 'Butts and stages'}</button>${run.test ? '' : '<button data-act="report">Full report</button><button data-act="shareRun">Share</button>'}</div>`); 
-  if (loot.length) outfitPortrait($('#rsLoot'), run.butt, tidy(loot.map(o => o.id))); }; results(); if (opened.length) tab = 'stages';
+  results = () => { show('over', `<h2>${beat ? 'Victory' : run.over ? 'Wiped out' : 'Enough for today'}</h2><p class="rs-verdict">${ending(run)}</p><div class="rs-score"><span class="rs-big">${rush ? `${mark} / ${RUSH_LENGTH}` : clock(run.t)}</span><span>${day ? `${num(mark)} points. ` : ''}${versus}</span></div><p class="rs-facts-line">${pic(run.stage.icon)} ${run.stage.name} · level ${run.level} · ${num(run.kills)} kills${foe ? `<br>${run.killer.name} had ${Math.max(1, Math.round(foe.hp / foe.max * 100))}% health left` : ''}${run.over && run.won && !run.test && !rush ? `<br>${pic('medal')} You had already beaten the stage, so the win counts` : ''}</p><p class="rs-known">You are now known as <b>${titleFor(run)}</b></p>${rewards(n, opened)}${tapesHtml()}${best}${loadout()}<div class="rs-row"><button class="go" data-act="start">Run again</button><button data-act="lobby">${opened.length ? 'Pick a stage' : 'Butts and stages'}</button>${run.test ? '' : '<button data-act="report">Full report</button><button data-act="shareRun">Share</button>'}</div>`); 
+  if ($('#rsSleeve')) sleeve($('#rsSleeve'), run.stage.id, gold(save, run.stage.id)); if (loot.length) outfitPortrait($('#rsLoot'), run.butt, tidy(loot.map(o => o.id))); }; results(); if (opened.length) tab = 'stages';
   if (!run.test && !run.dojo) cheer.show(moments(save, run, { goals: fresh, loot, met }));
 }
 
@@ -407,7 +414,7 @@ function click(e) {
   if (screen === 'lobby' && SCREENS[tab]?.click(d, el)) return;
   if (d.heat) { save.heat = Math.max(0, Math.min(MAX_HEAT, save.heat + +d.heat)); persist(); places.refresh(); (root.querySelector(`[data-heat="${d.heat}"]:not(:disabled)`) || root.querySelector('[data-heat]:not(:disabled)'))?.focus({ preventScroll: true }); return; }
   if (d.perm) { offer('perm', d.perm); return; }
-  const act = { carryOn, stow, anew: () => start(wanted, true), notNow: () => lobby(), farewell() { farewell = ''; lobby(); }, start: () => start(screen === 'over' ? run.marathon ? 'endless' : run.test ? 'test' : mode : places.kind()), exit, settings() { from = screen; settings(); }, leave, reset() { resetOpts(); settings(); }, fullscreen, close() { keepRun(); persist(); ask('quit'); }, lobby() { if (d.view) { tab = d.view; } run = null; $('#rsHud').hidden = true; fakeWin(''); SCREENS[tab]?.visit(); trail = []; lobby(); }, pause, resume: hide, quit: () => run.dojo ? leaveDojo() : finish(),
+  const act = { hear: () => { const id = run.stage.id; run = null; $('#rsHud').hidden = true; fakeWin(''); trail = []; follow('tape:' + id); }, carryOn, stow, anew: () => start(wanted, true), notNow: () => lobby(), farewell() { farewell = ''; lobby(); }, start: () => start(screen === 'over' ? run.marathon ? 'endless' : run.test ? 'test' : mode : places.kind()), exit, settings() { from = screen; settings(); }, leave, reset() { resetOpts(); settings(); }, fullscreen, close() { keepRun(); persist(); ask('quit'); }, lobby() { if (d.view) { tab = d.view; } run = null; $('#rsHud').hidden = true; fakeWin(''); SCREENS[tab]?.visit(); trail = []; lobby(); }, pause, resume: hide, quit: () => run.dojo ? leaveDojo() : finish(),
     allStages() { save.allStages = !save.allStages; if (!stageOpen(STAGES.findIndex(x => x.id === save.stage))) save.stage = 'lab'; persist(); again(() => {}); },
     report() { const k = `${run.number}:${run.began}`; run = null; $('#rsHud').hidden = true; fakeWin(''); trail = []; tab = 'stats'; career.visit(); career.open(k); lobby(); }, shareRun() { const q = save.reports.find(x => x.n === run.number && x.at === run.began); if (q) share('run', q); }, cardClose() { uncard(); }, cardSave() { keepCard('save'); }, cardCopy() { keepCard('copy'); }, cardSend() { keepCard('send'); },
     unlock() { offer('butt', d.buy || save.butt); }, goBack, foldBar() { frame_.fold(tab); }, buy, keep() { shop(); },
@@ -482,6 +489,7 @@ function reveal(list) { for (const b of list) { met.push(b); fx('secretdown', 1,
 let met = [];
 function events() {
   if (run.events.some(e => ['evolve', 'take', 'bossdown', 'vinny'].includes(e.e)) || run.pending?.results) { const n = save.clues.length; reveal(discover(save, run, run.events)); if (save.clues.length > n) persist(); }
+  tapes();
   for (const e of run.events) {
     view.event(e, run);
     if (e.e === 'kill') play('wet', .22, 130); if (e.e === 'ouch') { if (e.by === 'lava') fx('sizzle', .9, 0); else play('slap', .8); buzz(90); } if (e.e === 'floor' && !e.free && e.kind !== 'lava') fx(['mud', 'syrup'].includes(e.kind) ? 'squelch' : 'slide', .6, 0); if (e.e === 'level') play('win', .5, 400); if (e.e === 'dash') play('wet', .8); if (e.e === 'clap') play('slap', .5, 300);
@@ -515,11 +523,12 @@ function events() {
 }
 /** Tell the band what is going on. */
 function conduct() {
-  if (!music) return; music.play(run ? run.stage.id : 'menu'); if (!run) { music.hush(0); music.set('calm', false); return; }
+  if (!music) return; if (dump.busy) { if (!run && screen === 'lobby' && tab === 'dump') return; dump.quit(); }
+  if (!run) { const m = menuMix(save); if (m) perform(music, m); else { music.parts = null; music.play('menu'); music.star(null); music.set('calm', false); } music.hush(0); return; } music.parts = null; music.play(run.stage.id);
   const boss = run.enemies.filter(e => e.boss && !e.mini && !e.dead), p = run.p; let near = 0; for (const e of run.enemies) if (Math.abs(e.x - p.x) < 260 && Math.abs(e.y - p.y) < 260) near++;
   crowd += ((near > 34 || run.t < hordeUntil || run.sup ? 1 : 0) - crowd) * .03;
-  const lead = boss.find(e => !e.monster && !e.secret); music.star(lead ? { voice: fileOf(lead.def.id).voice, phase: lead.phase || 1, n: [...lead.def.id].reduce((n, c) => n + c.charCodeAt(0), 0) } : null);
-  music.set(run.over ? 'calm' : boss.some(e => e.monster) ? 'monster' : boss.some(e => e.secret) ? 'secret' : boss.length ? 'boss' : crowd > .5 ? 'fight' : 'calm', !run.over && p.hp < run.s.hp * (music.danger ? .45 : .35));
+  const lead = boss.find(e => !e.monster && !e.secret); music.star(lead ? { ...starFor(lead.def.id), phase: lead.phase || 1 } : null);
+  music.set(run.over ? 'calm' : boss.some(e => e.monster) ? 'monster' : boss.some(e => e.secret) ? 'secret' : boss.length ? 'boss' : crowd > .5 ? 'fight' : 'calm', !run.over && p.hp < run.s.hp * (music.danger ? HEALED : LOW));
   music.hush(screen === 'intro' ? 2 : screen && !['burst', 'picked'].includes(screen) ? 1 : 0);
 }
 /** Remember how far into this fight you have been. */
@@ -588,7 +597,7 @@ function build() {
   root.addEventListener('input', e => { const id = e.target.dataset.set; if (!id) return; setOpt(id, +e.target.value); e.target.closest('label').querySelector('output').textContent = opts[id] + '%'; if (id === 'sfxVol') play('boing', .6, 150); });
   addEventListener('gamepaddisconnected', () => { if (open && padUsed) pause(); });
 }
-function exit() { music?.stop(); open = false; run = null; root.hidden = true; const under = document.querySelector('main'); if (under) under.inert = false; onExit?.(); }
+function exit() { dump.quit(); music?.stop(); open = false; run = null; root.hidden = true; const under = document.querySelector('main'); if (under) under.inert = false; onExit?.(); }
 // A phone may close the game at any time after it leaves the screen, without another word.
 function keepRun() { if (!open || !run || run.over || run.ended) return; if (run.t > 20) bank(); putAway(); }
 export function openRun(from) { sound = from.sound; onExit = from.onExit; if (!root) build(); music ??= new Music(sound); music.on = opts.music; comfort(opts); const under = document.querySelector('main'); if (under) under.inert = true; open = true; root.hidden = false; run = null; $('#rsHud').hidden = true; $('#rsBanner').hidden = true; view.size(); findKept(); tab = 'butts'; trail = []; SCREENS[tab].visit(); places.visit(); lobby(); last = 0; requestAnimationFrame(frame); }

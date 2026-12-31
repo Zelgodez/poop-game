@@ -9,10 +9,10 @@ import { EVERY } from './run-crapendium.mjs';
 import { reachable } from './run-bossfile.mjs';
 import { fit } from './run-parts.mjs';
 
-export const TABS = [['butts', 'Butts'], ['looks', 'Outfits'], ['stages', 'Stages'], ['shop', 'Upgrades'], ['goals', 'Goals'], ['stats', 'Stats'], ['crap', 'Crapendium'], ['book', 'Guide']];
+export const TABS = [['butts', 'Butts'], ['looks', 'Outfits'], ['stages', 'Stages'], ['shop', 'Upgrades'], ['goals', 'Goals'], ['stats', 'Stats'], ['crap', 'Crapendium'], ['book', 'Guide'], ['dump', 'Audio Dump']];
 /** On a phone the eight sit in five places. */
-export const GROUPS = [['Play', 'play', ['butts', 'stages']], ['Wardrobe', 'hanger', ['looks']], ['Progress', 'trophy', ['shop', 'goals']], ['Collection', 'skull', ['crap', 'book']], ['Profile', 'chart', ['stats']]];
-const MODE = { standard: 'Standard', daily: 'Daily Run', rush: 'Boss Rush', endless: 'Endless', sandbox: 'Sandbox' }, SMALL = ['book', 'stats', 'crap'];
+export const GROUPS = [['Play', 'play', ['butts', 'stages']], ['Wardrobe', 'hanger', ['looks']], ['Progress', 'trophy', ['shop', 'goals']], ['Collection', 'skull', ['crap', 'book', 'dump']], ['Profile', 'chart', ['stats']]];
+const MODE = { standard: 'Standard', daily: 'Daily Run', rush: 'Boss Rush', endless: 'Endless', sandbox: 'Sandbox' }, SMALL = ['book', 'stats', 'crap', 'dump'];
 
 export function shell(env) {
   const last = { Play: 'butts', Progress: 'shop', Collection: 'crap' }, ui = { folded: null }, { $, pic } = env, save = () => env.save();

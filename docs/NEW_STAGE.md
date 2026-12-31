@@ -377,6 +377,8 @@ library: { bpm: 112, root: 50, scale: 'dorian', lead: 'reed', comp: 'pluck', bas
 
 The crowd version, the boss bands, the secret boss theme and the low-health version are made from this automatically. Write your own melody. Then listen to it for a few minutes, because players will.
 
+The stage also gets a record in the Audio Dump by itself. Two lines finish it, and the game refuses to start without them: a title in `TITLES` (`run-dump.mjs`) and a sleeve in `LOOK` (`run-sleeves.mjs`): background, second color, title color, and one of the layouts in `WINDOW`. No two sleeves share the same colors and layout. The rules for collecting are the same everywhere, see `AUDIO_DUMP.md`.
+
 ## Step 9: the stage screen
 
 - `PLACES` in `run-mastery.mjs`: `{ line: 'Health inspection pending since 1987.', hard: 3, perils: [['foe:fries', 'Slippery grease puddles'], ...] }`. The icon comes first. Medals, objectives and the cosmetics count are worked out from the rest. A butt with a `proof` against this floor gets its Home Turf by itself.

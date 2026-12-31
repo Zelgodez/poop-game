@@ -7,6 +7,7 @@ import { STAGES, byId } from './run-data.mjs';
 import { itemName } from './run-crapendium.mjs';
 import { OUTFITS } from './run-lore.mjs';
 import { endOf } from './run-stats.mjs';
+import { TITLES, gold } from './run-dump.mjs';
 import { tell, MAX_REPORTS } from './run-save.mjs';
 
 /** How a run starts: what there was before it, to tell what is new afterwards. */
@@ -33,6 +34,7 @@ export function moments(save, run, o) {
   for (const q of o.goals.filter(q => tierOf(q) >= 3).slice(0, 2)) out.push({ kind: 'cup', art: q.icon || 'trophy', title: 'Achievement unlocked', name: q.name, line: q.text });
   for (const id of g.ranks.filter(id => legend.includes(id)).slice(-1)) { const r = byId(RANKS, id); out.push({ kind: 'medal', art: r.medal, title: `${run.butt.name} mastery`, name: r.name, line: r.reward }); }
   for (const id of g.medals.slice(-1)) { const m = medals(save, run.stage).find(q => q.id === id); out.push({ kind: id === 'crown' ? 'crown' : 'medal', art: id, title: run.stage.name, name: id === 'crown' ? 'The Porcelain Crown' : `${m.name} medal`, line: m.need }); }
+  if (g.tapes?.length && gold(save, run.stage.id)) out.push({ kind: 'crown', art: 'goldvinyl', title: 'Gold record', name: TITLES[run.stage.id], line: `Every arrangement of ${run.stage.name}. It hangs above the jukebox now.` });
   for (const f of o.loot.filter(q => q.id.endsWith('_aura')).slice(0, 2)) out.push({ kind: 'frame', fit: f.id, title: 'Collection complete', name: itemName(byId(OUTFITS, f.id) || f), line: 'Everything it owned is yours now.' });
   for (const b of o.met) out.push({ kind: 'butt', butt: b.id, title: 'Secret butt found', name: b.name, line: b.line || 'It was here all along.' }); return out;
 }

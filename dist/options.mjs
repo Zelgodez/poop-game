@@ -1,7 +1,7 @@
 // Settings shared by the sandbox and Butt Survivors, in every version of the game.
 import { KEYS, loadSave, storeSave } from './platform.mjs';
 export const DEFAULTS = {
-  sfx: true, sfxVol: 65, music: true, musicVol: 65,
+  mute: false, sfx: true, sfxVol: 65, music: true, musicVol: 65,
   shake: true, flashes: true, calm: false, text: 100,
   speed: 100, hurt: 100, autoSuper: false, buzz: true, intros: true, goalHud: true, hands: 'right', keys: {},
 };

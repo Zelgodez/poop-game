@@ -86,15 +86,31 @@ const degree = ch => ch >= '1' && ch <= '9' ? +ch : ch >= 'a' && ch <= 'g' ? ch.
 export const bars = tune => tune.split('|');
 
 /** Who plays the tune when a boss is around, by the boss's voice. */
-const LEADS = { engine: 'fuzz', metal: 'steel', glass: 'glass', buzz: 'reed', beast: 'tuba', choir: 'choir', chip: 'chip', whistle: 'vibes', bass: 'fuzz', wet: 'clarinet', squeak: 'clarinet', drum: 'brass', brass: 'brass', wind: 'reed', bell: 'box', ghost: 'theremin', theremin: 'theremin' }, TURNS = [[1, 1, 6, 5], [1, 6, 4, 5], [1, 4, 1, 5], [1, 3, 6, 5], [1, 2, 1, 5]];
+export const LEADS = { engine: 'fuzz', metal: 'steel', glass: 'glass', buzz: 'reed', beast: 'tuba', choir: 'choir', chip: 'chip', whistle: 'vibes', bass: 'fuzz', wet: 'clarinet', squeak: 'clarinet', drum: 'brass', brass: 'brass', wind: 'reed', bell: 'box', ghost: 'theremin', theremin: 'theremin' }, TURNS = [[1, 1, 6, 5], [1, 6, 4, 5], [1, 4, 1, 5], [1, 3, 6, 5], [1, 2, 1, 5]];
+/** The same boss always turns up with the same instrument, key and chords. */
+export const starOf = (id, voice, n = [...id].reduce((a, c) => a + c.charCodeAt(0), 0)) => ({ lead: LEADS[voice] || 'brass', shift: [0, 2, -2, 3, 5, -1][n % 6], chords: TURNS[n % TURNS.length], turn: n % 4 });
+/** The instruments in use for a section, for anybody who wants to name them. */
+export function lineup(id, sec, hot, boss) {
+  const T = TUNES[id], own = { secret: SECRET, monster: MONSTER }[sec], heavy = own || sec === 'boss', K = own || T;
+  return { lead: own ? own.lead : heavy ? boss?.lead || (['chip', 'fuzz'].includes(T.lead) ? T.lead : 'brass') : T.lead, comp: K.comp === 'organ' && T.beats === 3 ? 'choir' : K.comp, bass: heavy && T.bass === 'tuba' ? 'fuzzbass' : K.bass };
+}
 export class Music {
-  constructor(sound) { this.sound = sound; this.on = true; this.id = null; this.want = 'calm'; this.now = 'calm'; this.danger = this.hot = this.rolling = false; this.heat = 0; this.soft = 0; this.level = .42; this.timer = null; this.bar = this.step = 0; }
+  constructor(sound) { this.sound = sound; this.on = true; this.id = null; this.want = 'calm'; this.now = 'calm'; this.danger = this.hot = this.rolling = false; this.heat = 0; this.soft = 0; this.level = .42; this.timer = null; this.bar = this.step = 0; this.parts = null; this.force = false; this.log = null; }
+  /** The setting, unless the Audio Dump has the player open. */
+  get live() { return this.on || this.force; }
+  /** What the band is doing now, and whether a change is waiting. */
+  get waiting() { return this.id && this.live ? this.want !== this.now || this.late ? 'bar' : this.danger !== this.hot ? this.danger ? 'roll' : 'bar' : '' : ''; }
+  /** For pictures of the music: what sounded, and when. */
+  mark(k, t, v = 1) { if (this.log && this.log.push({ k, t, v }) > 240) this.log.shift(); }
+  has(k) { return !this.parts || this.parts[k] !== false; }
   /** Start a stage's tune, or 'menu'. Playing the same one again changes nothing. */
-  play(id, section = 'calm') { if (this.id === id) return; this.id = id; this.want = this.now = section; this.danger = this.hot = this.rolling = false; this.heat = 0; this.bar = this.step = 0; this.next = 0; this.clear(); this.timer ??= setInterval(() => this.tick(), 50); }
+  play(id, section = 'calm', low = false) { if (this.id === id) return; this.id = id; this.want = this.now = section; this.danger = this.hot = low; this.rolling = false; this.heat = low ? 1 : 0; this.bar = this.step = 0; this.next = 0; this.clear(); this.timer ??= setInterval(() => this.tick(), 50); }
   stop() { clearInterval(this.timer); this.timer = null; this.id = null; this.clear(); }
   set(section, danger) { this.want = section; this.danger = danger; }
   /** Each boss leads the band in its own way: its instrument, its key and its chords. Null for nobody in particular. */
-  star(b) { this.boss = b && { lead: LEADS[b.voice] || 'brass', shift: [0, 2, -2, 3, 5, -1][b.n % 6], chords: TURNS[b.n % TURNS.length], turn: b.n % 4, phase: b.phase }; }
+  star(b) { this.boss = b; this.late = false; }
+  /** The same, from the next bar on. */
+  guest(b) { if ((b?.id || '') === (this.boss?.id || '') && !this.late) return; this.soon = b; this.late = true; }
   /** 0 normal, 1 muffled behind a menu, 2 out of the way of an alarm. */
   hush(n) { if (n !== this.soft) { this.soft = n; this.mix(); } }
   toggle(on) { this.on = on; this.mix(); if (!on) this.clear(); else this.next = 0; }
@@ -105,9 +121,9 @@ export class Music {
     const d = c.createDelay(1), f = c.createGain(), w = c.createGain(), lp = c.createBiquadFilter(); d.delayTime.value = .23; f.gain.value = .3; w.gain.value = .2; lp.type = 'lowpass'; lp.frequency.value = 2400; this.echo = w; w.connect(d); d.connect(lp); lp.connect(f); f.connect(d); lp.connect(this.tone);
     this.crash = c.createBuffer(1, c.sampleRate, c.sampleRate); const a = this.crash.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; this.mix();
   }
-  mix() { if (!this.bus) return; const t = this.ctx.currentTime, v = this.on ? this.level * (TUNES[this.id]?.vol || 1) * [1, .55, .22][this.soft] * (this.now === 'monster' ? .88 : 1) : 0; this.bus.gain.cancelScheduledValues(t); this.bus.gain.setTargetAtTime(v, t, .18); this.tone.frequency.setTargetAtTime(this.soft === 1 ? 800 : 9000, t, .25); }
+  mix() { if (!this.bus) return; const t = this.ctx.currentTime, v = this.live ? this.level * (TUNES[this.id]?.vol || 1) * [1, .55, .22][this.soft] * (this.now === 'monster' ? .88 : 1) : 0; this.bus.gain.cancelScheduledValues(t); this.bus.gain.setTargetAtTime(v, t, .18); this.tone.frequency.setTargetAtTime(this.soft === 1 ? 800 : 9000, t, .25); }
   tick() {
-    const c = this.sound.ctx; if (!c || !this.id || !this.on || c.state !== 'running' || document.hidden) return;
+    const c = this.sound.ctx; if (!c || !this.id || !this.live || c.state !== 'running' || document.hidden) return;
     if (!this.bus || this.ctx !== c) this.rig(c);
     if (this.next < c.currentTime - .15) this.next = c.currentTime + .06;
     while (this.next < c.currentTime + .22) this.schedule();
@@ -115,7 +131,8 @@ export class Music {
   /** Plan one quarter beat. */
   schedule() {
     const T = TUNES[this.id], len = (T.beats || 4) * 4, s = this.step, t = this.next;
-    if (s === 0 && this.want !== this.now) { const was = this.now; this.now = this.want; this.bar = 0; if (this.bus) this.mix(); if (this.now !== 'calm' || was !== 'fight') this.hit(t, this.now === 'calm' ? .1 : .28); }
+    if (s === 0 && this.late) { this.boss = this.soon; this.late = false; }
+    if (s % 4 === 0) this.mark('beat', t, s / 4); if (s === 0 && this.want !== this.now) { const was = this.now; this.now = this.want; this.bar = 0; if (this.bus) this.mix(); if (this.now !== 'calm' || was !== 'fight') this.hit(t, this.now === 'calm' ? .1 : .28); }
     // Low health: one beat of drum roll, then straight in. Leaving waits for the bar line.
     if (this.danger && !this.hot) { if (s % 4 === 0) { if (this.rolling) { this.hot = true; this.rolling = false; this.hit(t, .3); } else this.rolling = true; } }
     else { this.rolling = false; if (!this.danger && this.hot && s === 0) this.hot = false; }
@@ -129,25 +146,25 @@ export class Music {
     const pitch = (d, up = 0) => { const n = d - 1, o = Math.floor(n / 7); return NOTE(T.root + lift + (heavy && !beast && this.boss ? this.boss.shift : 0) + 12 * (o + up) + scale[(n % 7 + 7) % 7]); };
     // The tune. The first time round a boss theme, only the bass and drums play the odd bars.
     const line = tune[(this.bar + (heavy && !beast && this.boss ? this.boss.turn : 0)) % 4], i = s / 2;
-    if (s % 2 === 0) { const d = degree(line[i] || '.'); if (d !== null) { let n = 1; while (line[i + n] === '-') n++; const rest = !heavy && Math.floor(this.bar / 4) % 4 === 3 && !busy; if (!rest) { const lead = heavy ? (secret ? own.lead : this.boss ? this.boss.lead : T.lead === 'chip' || T.lead === 'fuzz' ? T.lead : 'brass') : T.lead, up = T.root < 46 ? 2 : 1; this.voice(lead, t, pitch(d, up), n * q * 2, .17); if (heavy || busy) this.voice(lead, t, pitch(d - 2, up), n * q * 2, .07); if (hot) this.voice('chip', t, pitch(d, up + (up > 1 ? 0 : 1)), n * q * 1.6, .06); } } }
-    if (beast && s === 0) for (const f of [1, 3, 5]) this.voice('choir', t, pitch(chord + f - 1, 1), len * q * .98, .036); // a choir behind everything
-    if (beast && s % 8 === 0) this.thump(t, .4);
+    if (s % 2 === 0 && this.has('lead')) { const d = degree(line[i] || '.'); if (d !== null) { let n = 1; while (line[i + n] === '-') n++; const rest = !heavy && Math.floor(this.bar / 4) % 4 === 3 && !busy; if (!rest) { this.mark('lead', t, .55 + d * .05); const lead = heavy ? (secret ? own.lead : this.boss ? this.boss.lead : T.lead === 'chip' || T.lead === 'fuzz' ? T.lead : 'brass') : T.lead, up = T.root < 46 ? 2 : 1; this.voice(lead, t, pitch(d, up), n * q * 2, .17); if (heavy || busy) this.voice(lead, t, pitch(d - 2, up), n * q * 2, .07); if (hot) this.voice('chip', t, pitch(d, up + (up > 1 ? 0 : 1)), n * q * 1.6, .06); } } }
+    if (beast && s === 0 && this.has('comp')) for (const f of [1, 3, 5]) this.voice('choir', t, pitch(chord + f - 1, 1), len * q * .98, .036); // a choir behind everything
+    if (beast && s % 8 === 0 && this.has('drums')) this.thump(t, .4);
     // Chords.
-    const comp = K.comp, triad = [0, 2, 4].map(k => pitch(chord + k, 1));
-    if (comp === 'choir' || comp === 'organ' && three) { if (s === 0) for (const f of triad) this.voice('choir', t, f, len * q * .98, .045); }
-    else if (comp === 'arp' || comp === 'chiparp') { if (s % (busy || heavy ? 1 : 2) === 0) this.voice(comp === 'arp' ? 'pluck' : 'chip', t, triad[(s / (busy || heavy ? 1 : 2)) % 3] * (s % 8 > 3 ? 2 : 1), q * 1.4, .045); }
-    else if (comp === 'chug') { if ('x.xxx.x.x.xxx.xx'[s % 16] === 'x') for (const f of [triad[0] / 2, triad[2] / 2]) this.voice('fuzz', t, f, q * .8, .05); }
-    else if (three ? s === 4 || s === 8 : { ska: s % 4 === 2, dub: s % 8 === 4, clav: [2, 3, 6, 10, 14].includes(s), uke: [2, 5, 8, 10, 13].includes(s), epiano: [0, 6, 10].includes(s), piano: s % 4 === 2 }[comp] ?? s % 8 === 4) for (const f of triad) this.voice(comp, t, f, comp === 'epiano' ? q * 4 : q * 1.6, .05);
+    const comp = K.comp, triad = [0, 2, 4].map(k => pitch(chord + k, 1)), chime = (kind, ...a) => { this.mark('comp', t, kind === 'choir' ? 1 : .8); this.voice(kind, t, ...a); };
+    if (!this.has('comp')); else if (comp === 'choir' || comp === 'organ' && three) { if (s === 0) for (const f of triad) chime('choir', f, len * q * .98, .045); }
+    else if (comp === 'arp' || comp === 'chiparp') { if (s % (busy || heavy ? 1 : 2) === 0) chime(comp === 'arp' ? 'pluck' : 'chip', triad[(s / (busy || heavy ? 1 : 2)) % 3] * (s % 8 > 3 ? 2 : 1), q * 1.4, .045); }
+    else if (comp === 'chug') { if ('x.xxx.x.x.xxx.xx'[s % 16] === 'x') for (const f of [triad[0] / 2, triad[2] / 2]) chime('fuzz', f, q * .8, .05); }
+    else if (three ? s === 4 || s === 8 : { ska: s % 4 === 2, dub: s % 8 === 4, clav: [2, 3, 6, 10, 14].includes(s), uke: [2, 5, 8, 10, 13].includes(s), epiano: [0, 6, 10].includes(s), piano: s % 4 === 2 }[comp] ?? s % 8 === 4) for (const f of triad) chime(comp, f, comp === 'epiano' ? q * 4 : q * 1.6, .05);
     // Bass.
     const walk = heavy || hot ? (three ? 'r.r.o.r.5.o.' : 'r.r.o.r.r.r.5.o.') : fight ? (three ? 'r...5.r.o.5.' : 'r.r.5...r.o.5.r.') : three ? 'r...........' : { tuba: 'r.......5.......', slap: 'r..o..r...5..o..', round: 'r.....r.5.....5.', sub: 'r.........r.5...', fuzzbass: 'r.rr..r.r.rr..o.' }[T.bass], b = walk[s];
-    if (b && b !== '.') this.voice(heavy && T.bass === 'tuba' ? 'fuzzbass' : K.bass, t, pitch(chord, 0) * { r: 1, 5: 1.5, o: 2 }[b], q * (heavy || busy ? 1.8 : T.bass === 'sub' ? 5 : 3), .2);
+    if (b && b !== '.' && this.has('bass')) this.mark('bass', t, b === 'r' ? .85 : 1); if (b && b !== '.' && this.has('bass')) this.voice(heavy && T.bass === 'tuba' ? 'fuzzbass' : K.bass, t, pitch(chord, 0) * { r: 1, 5: 1.5, o: 2 }[b], q * (heavy || busy ? 1.8 : T.bass === 'sub' ? 5 : 3), .2);
     // Drums, with a roll into every new phrase.
     const fill = this.bar % 4 === 3 && s >= len - 4 && (heavy || busy || this.bar % 8 === 7) || this.want !== this.now && s >= len - 4 || this.rolling;
-    this.drum(heavy ? GROOVES[three ? 'boss3' : 'boss'] : GROOVES[T.groove], t, s, 1); if (hot) this.drum(GROOVES[three ? 'low3' : 'low'], t, s, .8); else if (fight) this.drum(GROOVES[three ? 'fight3' : 'fight'], t, s, .7); if (fill) this.beat('t', t, .55 + s % 4 * .12, 150 - s % 4 * 22);
+    if (this.has('drums')) { this.drum(heavy ? GROOVES[three ? 'boss3' : 'boss'] : GROOVES[T.groove], t, s, 1); if (hot) this.drum(GROOVES[three ? 'low3' : 'low'], t, s, .8); else if (fight) this.drum(GROOVES[three ? 'fight3' : 'fight'], t, s, .7); if (fill) this.beat('t', t, .55 + s % 4 * .12, 150 - s % 4 * 22); }
     if (hot) { // A heartbeat, and a restless pulse on every step.
-      const u = s % 8; if (u === 0 || u === 2) this.thump(t, (u ? .5 : .75) * (beast ? .5 : 1)); if (s % 2) this.voice('chip', t, triad[(s >> 1) % 3] * 2, q * .9, .045); else if (s % 4 === 0) this.voice('chip', t, pitch(chord, 2), q * 1.2, .05); }
+      const u = s % 8; if ((u === 0 || u === 2) && this.has('drums')) this.thump(t, (u ? .5 : .75) * (beast ? .5 : 1)); if (!this.has('comp')); else if (s % 2) this.voice('chip', t, triad[(s >> 1) % 3] * 2, q * .9, .045); else if (s % 4 === 0) this.voice('chip', t, pitch(chord, 2), q * 1.2, .05); }
   }
-  drum(g, t, s, k) { for (const d in g) { const x = g[d][s]; if (x && x !== '.') this.beat(d, t, (x === 'x' ? 1 : .5) * k); } }
+  drum(g, t, s, k) { for (const d in g) { const x = g[d][s]; if (x && x !== '.') { if (d !== 'h') this.mark('drums', t, x === 'x' ? 1 : .6); this.beat(d, t, (x === 'x' ? 1 : .5) * k); } } }
   env(t, len, level, attack = .008, hold = .5) { const g = this.ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(level, t + attack); g.gain.setTargetAtTime(level * hold, t + attack, len * .3); g.gain.setTargetAtTime(.0001, t + len * .85, Math.max(.02, len * .08)); return g; }
   osc(type, f, t, end, to, detune = 0) { const o = this.ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = detune; o.connect(to); o.start(t); o.stop(end); return o; }
   voice(kind, t, f, len, level) {
@@ -167,7 +184,7 @@ export class Music {
   vibrato(o, t, len, depth) { if (len < .25) return; const l = this.ctx.createOscillator(), g = this.ctx.createGain(); l.frequency.value = 5.6; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(depth, t + .25); l.connect(g); g.connect(o.detune); l.start(t); l.stop(t + len + .2); }
   thump(t, level) { const g = this.env(t, .16, level * .55, .004, .1); this.osc('sine', 120, t, t + .3, g).frequency.exponentialRampToValueAtTime(48, t + .12); this.osc('triangle', 190, t, t + .2, g).frequency.exponentialRampToValueAtTime(70, t + .1); g.connect(this.bus); }
   puff(t, len, level, type, f, q = 1) { const c = this.ctx, n = c.createBufferSource(), p = c.createBiquadFilter(), g = c.createGain(); n.buffer = this.crash; p.type = type; p.frequency.value = f; p.Q.value = q; g.gain.setValueAtTime(level, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); n.connect(p); p.connect(g); g.connect(this.tone); n.start(t, Math.random() * .5, len + .02); n.onended = () => g.disconnect(); }
-  hit(t, level) { this.puff(t, 1.1, level, 'highpass', 3500); this.beat('k', t, 1); }
+  hit(t, level) { if (!this.has('drums')) return; this.puff(t, 1.1, level, 'highpass', 3500); this.beat('k', t, 1); }
   beat(d, t, k, f = 130) {
     if (d === 'k') { const g = this.env(t, .13, .34 * k, .003, .1); this.osc('sine', 150, t, t + .25, g).frequency.exponentialRampToValueAtTime(46, t + .1); g.connect(this.tone); }
     if (d === 't') { const g = this.env(t, .15, .26 * k, .003, .1); this.osc('sine', f * 1.5, t, t + .3, g).frequency.exponentialRampToValueAtTime(f * .7, t + .15); g.connect(this.tone); }
