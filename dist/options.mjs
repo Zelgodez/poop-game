@@ -3,7 +3,7 @@ import { KEYS, loadSave, storeSave } from './platform.mjs';
 export const DEFAULTS = {
   sfx: true, sfxVol: 65, music: true, musicVol: 65,
   shake: true, flashes: true, calm: false, text: 100,
-  speed: 100, hurt: 100, autoSuper: false, buzz: true, intros: true, hands: 'right', keys: {},
+  speed: 100, hurt: 100, autoSuper: false, buzz: true, intros: true, goalHud: true, hands: 'right', keys: {},
 };
 /** Where the Dash and Super buttons sit. */
 export const HANDS = [['right', 'Both on the right'], ['left', 'Both on the left'], ['dashleft', 'Dash left, Super right'], ['superleft', 'Super left, Dash right']];

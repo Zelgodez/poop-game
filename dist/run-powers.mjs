@@ -62,7 +62,7 @@ export function useSuper(r) {
   r.p.hurt = Math.max(r.p.hurt, .9); r.events.push({ e: 'super', def: r.butt.sup, id: r.butt.id }); as(r, 'super', () => def.start?.(r, unit(r), r.sup)); return true;
 }
 function stepSuper(r, dt, inp) {
-  if (r.level >= SUPER_LEVEL && !r.sup) { const was = r.charge; if (!r.supTold) { r.supTold = true; r.charge = 1; r.events.push({ e: 'superopen', def: r.butt.sup }); } else { r.charge = Math.min(1, r.charge + dt / 70 * (r.goldSeat ? 1.35 : 1)); if (was < 1 && r.charge >= 1) r.events.push({ e: 'superready' }); } }
+  if (r.level >= SUPER_LEVEL && !r.sup) { const was = r.charge; if (!r.supTold) { r.supTold = true; r.charge = 1; r.events.push({ e: 'superopen', def: r.butt.sup }); } else { r.charge = Math.min(1, r.charge + dt / 70 * r.s.charge * (r.goldSeat ? 1.35 : 1)); if (was < 1 && r.charge >= 1) r.events.push({ e: 'superready' }); } }
   const s = r.sup; if (!s) return; const def = SUPERS[s.id], u = unit(r); s.t += dt; as(r, 'super', () => {
   def.step?.(r, u, s, dt, inp);
   while (def.tick && s.next <= s.t && s.next < s.time) { s.next += def.every; s.n++; def.tick(r, u, s); }

@@ -92,11 +92,11 @@ export function drill(save, run) {
 /** On loading: whatever earlier versions already proved counts at once, without a fuss. */
 export const settle = save => { for (const b of BUTTS) if (save.stats?.butts?.[b.id]) promote(save, b); };
 /** The colors a butt may be painted in: 0 always, 1 from Seasoned, 2 from Legendary. */
-export const mayDye = (save, b, tint) => !tint || recordOf(save, b).got.includes(tint === 1 ? 'seasoned' : 'legend');
+export const mayDye = (save, b, tint) => !tint || (tint > 2 ? !!save.vanity?.includes(`dye_${tint}`) : recordOf(save, b).got.includes(tint === 1 ? 'seasoned' : 'legend'));
 export const tintOf = (save, b) => mayDye(save, b, recordOf(save, b).tint) ? recordOf(save, b).tint : 0;
 export function loadRanks(x) {
   const out = {}; if (!x || typeof x !== 'object' || Array.isArray(x)) return out;
-  for (const b of BUTTS) { const r = x[b.id]; if (!r || typeof r !== 'object') continue; const n = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0; out[b.id] = { dare: n(r.dare), got: RANKS.map(q => q.id).filter(id => Array.isArray(r.got) && r.got.includes(id)), tint: Math.min(2, n(r.tint)) }; } return out;
+  for (const b of BUTTS) { const r = x[b.id]; if (!r || typeof r !== 'object') continue; const n = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0; out[b.id] = { dare: n(r.dare), got: RANKS.map(q => q.id).filter(id => Array.isArray(r.got) && r.got.includes(id)), tint: Math.min(4, n(r.tint)) }; } return out;
 }
 
 // ---- Filters ---------------------------------------------------------------------------------

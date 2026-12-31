@@ -11,7 +11,7 @@ import { EVERY } from './run-crapendium.mjs';
 import { TICK, HEART, fit, wide, seen, layout, hold, link, bar, clock, int } from './run-parts.mjs';
 
 const ACTS = [['idle', 'Idle', 'coldface'], ['move', 'Move', 'shoe'], ['dash', 'Dash', 'gas'], ['attack', 'Attack', 'swords'], ['evo', 'Evolution', 'dna'], ['super', 'Super', 'star'], ['defeat', 'Defeat', 'skull'], ['victory', 'Victory', 'trophy']], POSES = ['idle', 'move', 'defeat', 'victory'];
-const TINTS = ['Original', 'Second color', 'Prestige'];
+const TINTS = ['Original', 'Second color', 'Prestige', 'Obsidian', 'Cotton candy'];
 
 export function buttScreen(env) {
   const ui = { at: '', filter: 'all', kind: '', act: 'idle', sheet: false, mine: false }, { $, pic, chips } = env; let isWide = null, cards = [], turn = 0, show = null, since = 0, hop = [];
@@ -50,7 +50,7 @@ export function buttScreen(env) {
       <h4>Super</h4><p class="bt-p">${pic(b.sup.icon)}<span><b>${b.sup.name}.</b> ${b.sup.text} <small>From level ${SUPER_LEVEL}.</small></span></p>
       <h4>Home Turf</h4>${turf(home.home, 'door', 'Home Turf', 'good')}${turf(home.weak, 'hazard', 'Vulnerable', 'bad')}
       <h4>Mastery <small>${got.filter(q => q.done).length} of ${got.length}</small></h4><ol class="bt-ranks">${got.map(q => `<li class="${q.done ? 'got' : ''}"><i>${pic(q.medal)}</i><div><b>${q.name}</b><span>${q.text}</span>${q.done ? '' : `${bar(q.have, q.of)}<small>${int(q.have)} / ${int(q.of)}</small>`}<em>${pic('gift')} ${q.reward}</em></div></li>`).join('')}</ol>
-      ${mayDye(s, b, 1) || mayDye(s, b, 2) ? `<div class="bt-dye" role="radiogroup" aria-label="Color">${TINTS.map((n, i) => mayDye(s, b, i) ? `<button role="radio" data-dye="${i}" aria-checked="${tintOf(s, b) === i}"><canvas data-dyed="${i}" width="96" height="96"></canvas>${n}</button>` : '').join('')}</div>` : ''}
+      ${[1, 2, 3, 4].some(i => mayDye(s, b, i)) ? `<div class="bt-dye" role="radiogroup" aria-label="Color">${TINTS.map((n, i) => mayDye(s, b, i) ? `<button role="radio" data-dye="${i}" aria-checked="${tintOf(s, b) === i}"><canvas data-dyed="${i}" width="96" height="96"></canvas>${n}</button>` : '').join('')}</div>` : ''}
       <h4>Personal records</h4><dl class="st-facts three">${row('Runs', int(st?.runs || 0))}${row('Victories', int(st?.wins || 0))}${row('Best survival', st?.best ? clock(st.best) : 'None')}${row('Total kills', int(st?.kills || 0))}${row('Favorite weapon', gun ? link(`weapon:${gun[0]}`, byId(WEAPONS, gun[0]).name, 'word') : 'None')}${row('Stages beaten', `${wonStages(s, b).length} / ${STAGES.length}`)}</dl></div>
       <div class="st-go bt-go">${own ? `<button class="go" data-act="start">START RUN</button>` : b.need || b.secret ? `<button class="go" disabled>${pic('lock')} ${b.need ? `${NEEDS[b.need].text}: ${NEEDS[b.need].have(s)} / ${NEEDS[b.need].of}` : 'LOCKED'}</button>` : `<button class="go" data-act="unlock" data-buy="${b.id}" ${s.coins < b.cost ? 'disabled' : ''}>UNLOCK FOR ${pic('coin')} ${b.cost}</button>`}<button class="alt" data-act="tryButt">${own ? 'Practice' : 'Try before you buy'}</button></div>`;
   }

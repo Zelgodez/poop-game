@@ -15,21 +15,23 @@ export const STATS = {
   dash: ['dash cooldown', 'pct', -1], revive: ['revives', 'flat', 1], size: ['body size', 'pct', -1],
   foeHp: ['enemy health', 'pct', -1], foeSpeed: ['enemy speed', 'pct', -1], spawn: ['enemy numbers', 'pct', -1],
   rage: ['damage while badly hurt', 'pct', 1],
+  grace: ['safety after a hit', 'pct', 1], charge: ['super recharge', 'pct', 1], pull: ['pickup speed', 'pct', 1], reach: ['dash distance', 'pct', 1],
+  ails: ['debuff duration', 'pct', -1], buffs: ['buff duration', 'pct', 1], twice: ['chance of double coins', 'pct', 1],
 };
 /** Colour groups for upgrades and pickups. An upgrade belongs to the group of its first helpful stat. */
 export const TYPES = {
   weapon: { name: 'Weapon', color: '#ff9a3d' },
   damage: { name: 'Damage', color: '#ff5c6c', stats: ['might', 'crit', 'critDmg', 'rage', 'thorns', 'area', 'cd', 'proj', 'dur', 'amount', 'pierce', 'knock'] },
-  health: { name: 'Health', color: '#6fe05a', stats: ['hp', 'regen', 'leech', 'revive', 'mend'] },
-  defense: { name: 'Defense', color: '#56a8ff', stats: ['armor', 'dodge', 'taken', 'size', 'foeHp', 'foeSpeed', 'spawn'] },
-  speed: { name: 'Speed', color: '#ff8fd6', stats: ['speed', 'dash'] },
-  loot: { name: 'Loot', color: '#ffd23f', stats: ['gold', 'luck', 'xp', 'magnet'] },
-  effect: { name: 'Effect', color: '#b98aff', stats: ['burn', 'chill', 'poison', 'stun', 'boom'] },
+  health: { name: 'Health', color: '#6fe05a', stats: ['hp', 'regen', 'leech', 'revive', 'mend', 'grace'] },
+  defense: { name: 'Defense', color: '#56a8ff', stats: ['armor', 'dodge', 'taken', 'size', 'foeHp', 'foeSpeed', 'spawn', 'ails'] },
+  speed: { name: 'Speed', color: '#ff8fd6', stats: ['speed', 'dash', 'reach'] },
+  loot: { name: 'Loot', color: '#ffd23f', stats: ['gold', 'luck', 'xp', 'magnet', 'pull', 'twice'] },
+  effect: { name: 'Effect', color: '#b98aff', stats: ['burn', 'chill', 'poison', 'stun', 'boom', 'charge', 'buffs'] },
 };
 export function typeOf(mods) {
   const good = Object.entries(mods).find(([k, v]) => v * STATS[k][2] > 0); return good ? Object.keys(TYPES).find(t => TYPES[t].stats?.includes(good[0])) : 'effect';
 }
-export const BASE = { hp: 100, regen: 0, armor: 0, speed: 1, might: 1, area: 1, cd: 1, proj: 1, dur: 1, amount: 0, pierce: 0, magnet: 1, luck: 1, xp: 1, gold: 1, crit: .05, critDmg: 2, dodge: 0, thorns: 0, leech: 0, mend: 1, knock: 1, burn: 0, chill: 0, poison: 0, stun: 0, boom: 0, taken: 1, dash: 1, revive: 0, size: 1, foeHp: 1, foeSpeed: 1, spawn: 1, rage: 0 };
+export const BASE = { hp: 100, regen: 0, armor: 0, speed: 1, might: 1, area: 1, cd: 1, proj: 1, dur: 1, amount: 0, pierce: 0, magnet: 1, luck: 1, xp: 1, gold: 1, crit: .05, critDmg: 2, dodge: 0, thorns: 0, leech: 0, mend: 1, knock: 1, burn: 0, chill: 0, poison: 0, stun: 0, boom: 0, taken: 1, dash: 1, revive: 0, size: 1, foeHp: 1, foeSpeed: 1, spawn: 1, rage: 0, grace: 1, charge: 1, pull: 1, reach: 1, ails: 1, buffs: 1, twice: 0 };
 /** Describe a modifier set as [{text, good}], so descriptions can never disagree with the numbers. */
 export function describe(mods, times = 1) {
   return Object.entries(mods).map(([k, v]) => {
@@ -616,23 +618,37 @@ export const EVENTS = [
 ];
 
 // Permanent upgrades bought with coins between runs.
+/** The seven departments of the Improvement Program: [id, name, color, icon, what it is for]. */
+export const PERM_GROUPS = [['offense', 'Offense', '#ff7f6e', 'swords', 'Hit harder'], ['defense', 'Defense', '#6db4ff', 'shield', 'Get hit softer'], ['recovery', 'Recovery', '#7be36a', 'heart', 'Get better'], ['mobility', 'Mobility', '#ff9ede', 'shoe', 'Get away'], ['efficiency', 'Efficiency', '#b9a0ff', 'clock', 'Waste nothing'], ['economy', 'Economy', '#ffd84f', 'coin', 'Get rich, slowly'], ['flex', 'Flexibility', '#5fe0d8', 'dice', 'Change your mind']];
 export const PERMS = [
-  { id: 'might', name: 'Glute Day', icon: 'foe:dumbbell', max: 5, cost: 60, mods: { might: .06 } },
-  { id: 'hp', name: 'Thicker Skin', icon: 'heart', max: 5, cost: 50, mods: { hp: 10 } },
-  { id: 'armor', name: 'Lined Underwear', icon: 'shorts', max: 3, cost: 120, mods: { armor: 1 } },
-  { id: 'regen', name: 'Aloe Subscription', icon: 'leaf', max: 4, cost: 90, mods: { regen: .2 } },
-  { id: 'speed', name: 'Emergency Sprint', icon: 'gas', max: 4, cost: 70, mods: { speed: .04 } },
-  { id: 'cd', name: 'Regular Schedule', icon: 'clock', max: 4, cost: 110, mods: { cd: -.03 } },
-  { id: 'luck', name: 'Lucky Seat', icon: 'clover', max: 4, cost: 70, mods: { luck: .1 } },
-  { id: 'xp', name: 'Night Classes', icon: 'grad', max: 4, cost: 90, mods: { xp: .05 } },
-  { id: 'gold', name: 'Tip Jar', icon: 'moneybag', max: 5, cost: 60, mods: { gold: .12 } },
-  { id: 'magnet', name: 'Static Cling', icon: 'magnet', max: 3, cost: 60, mods: { magnet: .2 } },
-  { id: 'revive', name: 'Spare Underwear', icon: 'angel', max: 1, cost: 500, mods: { revive: 1 } },
-  { id: 'reroll', name: 'Indecision', icon: 'dice', max: 4, cost: 80, text: '+1 reroll per run', mods: {} },
-  { id: 'crit', name: 'Sharp Elbows', icon: 'target', max: 4, cost: 90, mods: { crit: .03 } },
-  { id: 'area', name: 'Personal Space', icon: 'bubbles', max: 4, cost: 90, mods: { area: .04 } },
-  { id: 'dash', name: 'Quick Exit', icon: 'door', max: 3, cost: 70, mods: { dash: -.08 } },
-  { id: 'taken', name: 'Emotional Armor', icon: 'teddy', max: 3, cost: 140, mods: { taken: -.04 } },
+  { id: 'might', name: 'Glute Day', icon: 'foe:dumbbell', max: 5, group: 'offense', line: 'Never skip cheek day.', cost: 60, mods: { might: .06 } },
+  { id: 'hp', name: 'Thicker Skin', icon: 'heart', max: 5, group: 'defense', line: 'Built up over years of bad chairs.', cost: 50, mods: { hp: 10 } },
+  { id: 'armor', name: 'Lined Underwear', icon: 'shorts', max: 3, group: 'defense', line: 'Quilted where it counts.', cost: 120, mods: { armor: 1 } },
+  { id: 'regen', name: 'Aloe Subscription', icon: 'leaf', max: 4, group: 'recovery', line: 'Cancel any time. Nobody ever does.', cost: 90, mods: { regen: .2 } },
+  { id: 'speed', name: 'Emergency Sprint', icon: 'gas', max: 4, group: 'mobility', line: 'You know the walk. This is faster.', cost: 70, mods: { speed: .04 } },
+  { id: 'cd', name: 'Regular Schedule', icon: 'clock', max: 4, group: 'efficiency', line: 'Same time every morning.', cost: 110, mods: { cd: -.03 } },
+  { id: 'luck', name: 'Lucky Seat', icon: 'clover', max: 4, group: 'economy', line: 'Still warm from somebody luckier.', cost: 70, mods: { luck: .1 } },
+  { id: 'xp', name: 'Night Classes', icon: 'grad', max: 4, group: 'economy', line: 'Tuesdays and Thursdays, second stall.', cost: 90, mods: { xp: .05 } },
+  { id: 'gold', name: 'Tip Jar', icon: 'moneybag', max: 5, group: 'economy', line: 'Mostly buttons, some euros.', cost: 60, mods: { gold: .12 } },
+  { id: 'magnet', name: 'Static Cling', icon: 'magnet', max: 3, group: 'efficiency', line: 'Straight out of the dryer.', cost: 60, mods: { magnet: .2 } },
+  { id: 'revive', name: 'Spare Underwear', icon: 'angel', max: 1, group: 'recovery', line: 'Always pack a second pair.', cost: 500, mods: { revive: 1 } },
+  { id: 'reroll', name: 'Indecision', icon: 'dice', max: 4, group: 'flex', line: 'You have been in the shampoo aisle for an hour.', cost: 80, text: '+1 reroll per run', mods: {} },
+  { id: 'crit', name: 'Sharp Elbows', icon: 'target', max: 4, group: 'offense', line: 'Public transport, but aggressive.', cost: 90, mods: { crit: .03 } },
+  { id: 'area', name: 'Personal Space', icon: 'bubbles', max: 4, group: 'offense', line: 'Two arm lengths. Four, if you can smell it.', cost: 90, mods: { area: .04 } },
+  { id: 'dash', name: 'Quick Exit', icon: 'door', max: 3, group: 'mobility', line: 'Never sit far from the door.', cost: 70, mods: { dash: -.08 } },
+  { id: 'taken', name: 'Emotional Armor', icon: 'teddy', max: 3, group: 'defense', line: 'You have heard worse from your mother.', cost: 140, mods: { taken: -.04 } },
+  { id: 'trainer', name: 'Personal Trainer', icon: 'swords', max: 3, group: 'offense', line: 'He counts the reps. All of them.', cost: 80, mods: { knock: .1 } },
+  { id: 'grace', name: 'Second Wind', icon: 'hotface', max: 3, group: 'defense', line: 'The first one was worse.', cost: 130, mods: { grace: .12 } },
+  { id: 'stomach', name: 'Iron Stomach', icon: 'shield', max: 4, group: 'defense', line: 'Survived the airport sushi. Twice.', cost: 80, mods: { ails: -.08 } },
+  { id: 'reserve', name: 'Emergency Reserve', icon: 'suitcase', max: 2, group: 'recovery', line: 'A granola bar taped under the sink.', cost: 160, text: '+1 emergency snack per run. It drops the first time you are nearly done for', mods: {} },
+  { id: 'doctor', name: "Doctor's Orders", icon: 'foe:syringe', max: 3, group: 'recovery', line: 'Take two and stop calling me.', cost: 90, mods: { mend: .08 } },
+  { id: 'flyer', name: 'Frequent Flyer', icon: 'foe:gull', max: 3, group: 'mobility', line: 'Priority boarding for the stall.', cost: 80, mods: { reach: .08 } },
+  { id: 'flush', name: 'Courtesy Flush', icon: 'toilet', max: 3, group: 'efficiency', line: 'For everybody in the building.', cost: 120, mods: { charge: .07 } },
+  { id: 'warranty', name: 'Extended Warranty', icon: 'poster', max: 3, group: 'efficiency', line: 'We have been trying to reach you.', cost: 80, mods: { buffs: .1 } },
+  { id: 'scooper', name: 'Pooper Scooper', icon: 'magnet', max: 3, group: 'efficiency', line: 'Pick up after yourself, but faster.', cost: 60, mods: { pull: .2 } },
+  { id: 'coupon', name: 'Double Coupon', icon: 'tag', max: 4, group: 'economy', line: 'Cannot be combined with dignity.', cost: 100, mods: { twice: .04 } },
+  { id: 'bulk', name: 'Bulk Purchase', icon: 'swap', max: 2, group: 'flex', line: 'Forty rolls or nothing.', cost: 120, text: '+1 new set of dubious deals per run', mods: {} },
+  { id: 'pass', name: 'Bathroom Pass', icon: 'nope', max: 2, group: 'flex', line: 'Signed by somebody. Probably a teacher.', cost: 120, text: '+1 banish per run', mods: {} },
 ];
 export const MAX_HEAT = 5, SLOTS = 6, RUN_LENGTH = 900;
 /** Stink level: optional difficulty, repaid in coins. */

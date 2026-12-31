@@ -2,7 +2,7 @@
 // It only ever counts: nothing in the game reads these numbers to decide anything.
 export const newLedger = () => ({
   got: {}, evolved: {}, fired: {}, shots: {}, foes: {}, marks: [], // when a weapon came and evolved, how often it fired, damage to each boss, the timeline
-  dashRun: 0, calmest: 0, rooted: 0, flawless: 0, leeched: 0, shells: 0, lastHp: 0, air: 0, stillKills: 0, vinny: 0, vinnyGift: 0, wipeBoss: 0, blazed: 0,
+  dashRun: 0, calmest: 0, rooted: 0, flawless: 0, leeched: 0, shells: 0, lastHp: 0, air: 0, stillKills: 0, vinny: 0, vinnyGift: 0, wipeBoss: 0, blazed: 0, robbed: 0, bonus: 0,
 });
 /** Attacks made of paper. */
 export const PAPER = ['roll', 'wipe'];

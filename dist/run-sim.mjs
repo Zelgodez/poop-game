@@ -42,7 +42,7 @@ export class Run {
     this.combos = []; this.bossKills = 0; this.goblins = 0; this.cleanTime = 0; this.wind = null; this.eruptClock = 25; this.windClock = 14; this.eventAt = 130; this.goblinAt = 95 + rng() * 60;
     this.foes = this.stage.foes.map((id, i) => ({ def: byId(ENEMIES, id), from: (this.stage.times || FOE_TIMES)[i] })); this.sched = mode === 'rush' ? BOSS_SLOTS : slotsOf(this.stage); this.length = this.sched === BOSS_SLOTS ? RUN_LENGTH : lengthOf(this.stage); this.ward = 0;
     this.spawnClock = 0; this.eliteAt = 60; this.dealAt = 75; this.hordeAt = 100; this.bossIndex = 0; this.leechCount = 0; this.spin = 0;
-    this.rerolls = 2 + (perms.reroll || 0); this.banishes = 2; this.revivesUsed = 0; this.damageTaken = 0;
+    this.rerolls = 2 + (perms.reroll || 0); this.banishes = 2 + (perms.pass || 0); this.dealRolls = perms.bulk || 0; this.reserve = perms.reserve || 0; this.revivesUsed = 0; this.damageTaken = 0;
     this.recalc(); this.p.hp = this.s.hp; this.addWeapon(this.butt.weapon); if (mode === 'rush') setupRush(this); this.home?.start?.(this);
   }
 
@@ -66,7 +66,7 @@ export class Run {
   get radius() { return 24 * this.s.size; }
   get might() { return this.s.might + this.p.pump * .25 + (this.p.hp < this.s.hp * .4 ? this.s.rage : 0); }
   addEffect(def, bad) {
-    if (bad && this.butt.proof?.ails?.includes(def.id)) return false; if (bad && this.weak?.ail === def.id) def = { ...def, time: def.time * 2 };
+    if (bad && this.butt.proof?.ails?.includes(def.id)) return false; if (bad && this.weak?.ail === def.id) def = { ...def, time: def.time * 2 }; if (def.time && bad !== null && (bad ? this.s.ails : this.s.buffs) !== 1) def = { ...def, time: def.time * (bad ? this.s.ails : this.s.buffs) };
     // Puddles pass a shortened copy every frame, so match by name: an effect never stacks with itself.
     const old = this.effects.find(e => e.def.id === def.id && e.def.name === def.name);
     if (old) { old.left = Math.max(old.left, def.time); return; }
@@ -137,6 +137,8 @@ export class Run {
   choose(i) { const o = this.pending?.options?.[i]; if (!o) return; this.apply(o); this.close(); }
   skip() { if (this.pending?.type === 'level') this.coins += Math.round(5 * this.s.gold); this.close(); }
   close() { this.pending = null; this.p.hurt = Math.max(this.p.hurt, .6); }
+  /** A fresh set of deals, if you paid for one. */
+  reshuffle() { if (this.pending?.type !== 'deal' || this.dealRolls < 1) return; this.dealRolls--; this.open('deal'); }
   reroll() { if (this.pending?.type !== 'level' || this.rerolls < 1) return; this.rerolls--; this.open('level'); }
   banish(i) { const o = this.pending?.options?.[i]; if (!o || this.banishes < 1 || !['weapon', 'passive'].includes(o.kind)) return; this.banishes--; this.banned.add(o.id + o.kind); this.pending.options = this.levelOptions(); }
   openChest(least = 1) {
@@ -220,11 +222,11 @@ export class Run {
     if (this.ward > 0 && cause !== 'lava') { this.ward--; p.hurt = .8; this.events.push({ e: 'ward', left: this.ward }); return; }
     if (this.rng() < this.s.dodge) { p.hurt = .3; this.events.push({ e: 'dodge', x: p.x, y: p.y - 40 }); return; } const id0 = cause?.id || cause; if (cause !== 'lava' && shell(this, id0)) return;
     const n = Math.max(1, (dmg * (1 + this.t / 60 * .05) - this.s.armor)) * this.s.taken * (this.ease ?? 1) * (this.home?.harm?.(this, id0) ?? 1) * (this.weak?.harm?.[id0] ?? 1);
-    p.hp -= n; p.hurt = .5; this.damageTaken += n; this.killer = cause; { const h = this.tally.hurtBy, id = cause?.id || cause || 'other'; h[id] = (h[id] || 0) + n; } if (this.stage.floaty) this.near(p.x, p.y, 110, e => { if (e.boss) return; const l = Math.hypot(e.x - p.x, e.y - p.y) || 1; e.kx += (e.x - p.x) / l * 420; e.ky += (e.y - p.y) / l * 420; }); this.tally.hits++; this.tally.lastHit = this.t; this.tally.cleanDash = 0; if (cause === 'lava') this.tally.lava++; this.events.push({ e: 'ouch', n: Math.round(n), by: cause });
+    p.hp -= n; p.hurt = .5 * this.s.grace; this.damageTaken += n; this.killer = cause; { const h = this.tally.hurtBy, id = cause?.id || cause || 'other'; h[id] = (h[id] || 0) + n; } if (this.stage.floaty) this.near(p.x, p.y, 110, e => { if (e.boss) return; const l = Math.hypot(e.x - p.x, e.y - p.y) || 1; e.kx += (e.x - p.x) / l * 420; e.ky += (e.y - p.y) / l * 420; }); this.tally.hits++; this.tally.lastHit = this.t; this.tally.cleanDash = 0; if (cause === 'lava') this.tally.lava++; this.events.push({ e: 'ouch', n: Math.round(n), by: cause });
     this.beating += n / this.s.hp; if (this.beating > .4 && p.hp > 0 && p.hp < this.s.hp * .35 && this.t > this.kickAt) { this.kickAt = this.t + 25; this.events.push({ e: 'kicked' }); }
     if (from && this.s.thorns) this.hurt(from, this.s.thorns * this.might, { k: 200, src: 'thorns' });
     if (ail && p.hp > 0 && this.rng() < .4) { const def = byId(AILMENTS, ail); if (this.addEffect(def, true) !== false) { this.tally.ails++; this.events.push({ e: 'ail', def }); } }
-    if (p.hp > 0) return;
+    if (p.hp > 0) { if (this.reserve > 0 && p.hp < this.s.hp * .25) { this.reserve--; this.drops.push({ kind: 'food', x: p.x + p.fx * 80, y: p.y + p.fy * 80 }); this.events.push({ e: 'reserve' }); } return; }
     if (this.revivesUsed < this.s.revive) { this.revivesUsed++; p.hp = this.s.hp * .5; p.hurt = 2.5; this.splash(p.x, p.y, 260, 80 * this.might, { k: 700, src: 'body' }); this.events.push({ e: 'revive' }); }
     else { p.hp = 0; this.over = true; this.events.push({ e: 'dead' }); }
   }
@@ -415,7 +417,7 @@ export class Run {
     if (this.has('dizzy') && len > .1) { const a = Math.sin(this.t * 5) * .8, x = ix; ix = x * Math.cos(a) - iy * Math.sin(a); iy = x * Math.sin(a) + iy * Math.cos(a); }
     if (this.has('reverse')) { ix = -ix; iy = -iy; }
     p.moving = len > .1; if (p.moving) { p.fx = ix / (Math.hypot(ix, iy) || 1); p.fy = iy / (Math.hypot(ix, iy) || 1); }
-    if (input.dash && p.dashCd <= 0 && !this.has('nodash')) { const roll = this.style.dash; p.dash = roll?.time || .18; p.dashCd = 2.6 * s.dash; p.vx = p.fx * (roll?.v || 680); p.vy = p.fy * (roll?.v || 680); this.tally.dash++; this.tally.cleanDash++; if (this.style.poles) { p.pole = -p.pole; this.splash(p.x, p.y, 150, 13 * this.might * (1 + this.t / 240), { k: p.pole > 0 ? -260 : 420, kind: 'spark', src: 'body' }); } this.splash(p.x, p.y, 72 * s.area, 12 * this.might, { k: 260, kind: 'fart', src: 'dash' }); this.events.push({ e: 'dash' }); }
+    if (input.dash && p.dashCd <= 0 && !this.has('nodash')) { const roll = this.style.dash; p.dash = (roll?.time || .18) * s.reach; p.dashCd = 2.6 * s.dash; p.vx = p.fx * (roll?.v || 680); p.vy = p.fy * (roll?.v || 680); this.tally.dash++; this.tally.cleanDash++; if (this.style.poles) { p.pole = -p.pole; this.splash(p.x, p.y, 150, 13 * this.might * (1 + this.t / 240), { k: p.pole > 0 ? -260 : 420, kind: 'spark', src: 'body' }); } this.splash(p.x, p.y, 72 * s.area, 12 * this.might, { k: 260, kind: 'fart', src: 'dash' }); this.events.push({ e: 'dash' }); }
     const style = this.style, step = (this.src = 'body', this.travel(dt, ix, iy)); this.src = null; ix = step.x; iy = step.y;
     if (p.dash <= 0) { const floor = p.floor = style.fly || p.air > .35 ? null : this.floorAt(p.x, p.y), immune = this.butt.proof?.floors?.includes(floor) || this.home?.floors?.includes(floor), f = immune ? null : GROUND[floor], hold = style.grip || 14, v = 158 * s.speed * step.speed * (!f || (style.solid && !style.sit) ? 1 : style.sit ? Math.min(1, f.you + .2) : f.you), grip = 1 - Math.exp(-dt * (this.has('slip') ? 1.6 : f?.grip && !style.solid ? Math.min(f.grip, hold * (style.trail?.look === 'ice' ? 1 : .6)) : hold));
       if (floor && floor !== this.stoodOn && floor !== 'ice' && this.t > (this.floorTold || 0)) { this.floorTold = this.t + 5; this.events.push({ e: 'floor', kind: floor, free: immune || (style.solid && !style.sit && floor !== 'lava') }); } this.stoodOn = floor;
@@ -550,7 +552,7 @@ export class Run {
     const p = this.p, near = 78 * this.s.magnet;
     for (const d of this.drops) {
       const dx = p.x - d.x, dy = p.y - d.y, l = Math.hypot(dx, dy) || 1, reach = d.kind === 'gem' && this.style.sit ? Math.max(360, near) : near;
-      if (!['deal', 'lostduck', 'jackpot'].includes(d.kind) && (d.pull || l < reach)) { d.pull = (d.pull || 160) + dt * 900; const step = Math.min(l, d.pull * dt); d.x += dx / l * step; d.y += dy / l * step; }
+      if (!['deal', 'lostduck', 'jackpot'].includes(d.kind) && (d.pull || l < reach)) { d.pull = (d.pull || 160 * this.s.pull) + dt * 900 * this.s.pull; const step = Math.min(l, d.pull * dt); d.x += dx / l * step; d.y += dy / l * step; }
       if (Math.hypot(p.x - d.x, p.y - d.y) < this.radius + (d.kind === 'deal' ? 22 : 8)) { d.gone = true; this.take(d); }
     }
     this.drops = this.drops.filter(d => !d.gone);
@@ -562,7 +564,7 @@ export class Run {
   take(d) {
     this.events.push({ e: 'take', kind: d.kind, x: d.x, y: d.y });
     if (d.kind === 'gem') { this.xp += d.value * this.s.xp; this.gainLevels(); }
-    if (d.kind === 'coin') this.coins += d.value * this.s.gold;
+    if (d.kind === 'coin') { const twice = this.s.twice > 0 && this.rng() < this.s.twice; this.coins += d.value * this.s.gold * (twice ? 2 : 1); if (twice) this.events.push({ e: 'twice', x: d.x, y: d.y }); }
     if (d.kind === 'food') { this.tally.fed = true; this.heal(25); this.tally.food++; this.home?.food?.(this); const more = this.home?.growth || 1; if (this.style.snack && this.snacks < 10 + 10 * more) { this.snacks += more; this.recalc(); } }
     if (d.kind === 'lostduck' && this.job) this.job.have++;
     if (d.kind === 'poopond') redeem(this, d.deal); if (d.kind === 'ticket') stamped(this);

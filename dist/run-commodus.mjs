@@ -77,7 +77,7 @@ function stepReels(r, O, dt) {
   if (busy(r)) return;
   const start = how => { O.spin = { age: 0, faces: draw(O, how), stopped: [false, false, false], target: null, how: how || {} }; sound(r, 'lever'); };
   if (O.queue.length && r.t > (O.last?.at ?? -9) + 1) return start(O.queue.shift());
-  if (O.bonus > 0) { if (r.t >= O.bonusAt) { O.bonus--; O.bonusAt = r.t + 2; start({ pair: true, by: 'bonus' }); } return; } // the clock waits for the bonus
+  if (O.bonus > 0) { if (r.t >= O.bonusAt) { O.bonus--; r.tally.bonus++; O.bonusAt = r.t + 2; start({ pair: true, by: 'bonus' }); } return; } // the clock waits for the bonus
   if ((O.next -= dt) <= 0) { O.next = EVERY_SPIN - SPIN; start(); }
 }
 /** A favor is a wheel, now. Free ones go first; after that you hold the button and pay, three times a run. */

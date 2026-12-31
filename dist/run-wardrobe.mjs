@@ -8,19 +8,15 @@ import { MAX_LOOKS } from './run-save.mjs';
 import { collection, progress, glowOf } from './run-drops.mjs';
 import { EVERY, itemName, homes, knows } from './run-crapendium.mjs';
 import { RANKS, tintOf } from './run-classes.mjs';
+import { RARITY, rarityOf } from './run-rarity.mjs';
 import { fitting, still } from './run-fitting.mjs';
 import { scene } from './run-scenes.mjs';
 import { Show } from './run-practice.mjs';
 import { outfitPortrait, outfitIcon, foePortrait, dyed, STUDIO } from './run-view.mjs';
 import { TICK, HEART, CROSS, fit, wide, seen, layout, hold, link, bar, safe } from './run-parts.mjs';
 
-const byItem = new Map(OUTFITS.map(o => [o.id, o])), finals = new Set(STAGES.map(s => s.bosses.at(-1))), firsts = new Set(EVERY.map(d => collection(d.id)[0]?.id));
-export const RARITY = [['common', 'Common'], ['uncommon', 'Uncommon'], ['rare', 'Rare'], ['epic', 'Epic'], ['legendary', 'Legendary'], ['mythic', 'Mythic']];
-/** Rarity says where a thing comes from, and nothing else. */
-export function rarityOf(o) {
-  if (o.cost) return o.cost <= 120 ? 0 : 1; if (o.rank) return o.need >= 4 ? 4 : 3; if (!o.boss) return 1; const beast = MONSTERS.some(m => m.id === o.boss), secret = SECRETS.some(s => s.id === o.boss);
-  if (o.whole) return beast || secret || finals.has(o.boss) ? 5 : 4; if (beast) return 4; if (firsts.has(o.id) && (secret || finals.has(o.boss))) return 4; return secret || finals.has(o.boss) ? 3 : 2;
-}
+const byItem = new Map(OUTFITS.map(o => [o.id, o]));
+export { RARITY, rarityOf };
 const ICON = { all: 'grid', hat: 'crown', eyes: 'eye', face: 'barber', neck: 'necktie', cheek: 'tag', pants: 'shorts', back: 'suitcase', extra: 'gift', trail: 'burst', aura: 'candle', sets: 'medal', looks: 'savestar' }, SHORT = { hat: 'Hats', eyes: 'Eyes', face: 'Mouth', neck: 'Neck', cheek: 'Cheeks', pants: 'Bottoms', back: 'Back', extra: 'Extras', trail: 'Trails', aura: 'Glows' }, ONE = { hat: 'Hat', eyes: 'Eyes', face: 'Mouth', neck: 'Neck', cheek: 'Cheek', pants: 'Bottoms', back: 'Back', extra: 'Extras', trail: 'Trail', aura: 'Glow' };
 const SLOTS = LOOKS.map(l => l[0]), BACKS = [['room', 'Dressing room'], ['mirror', 'Bathroom mirror'], ['stage', 'Your stage'], ['plain', 'Plain'], ['dark', 'Dark'], ['light', 'Light']], ACTS = [['stand', 'Stand'], ['walk', 'Walk'], ['run', 'Run'], ['dash', 'Dash'], ['attack', 'Attack'], ['super', 'Super']];
 export const LOOK_NAMES = ['Corporate Misconduct', 'The Italian Stallion', 'Public Indecency', 'Casino Royale Flush', 'Licensed to Wipe', 'The Turd Shift', 'Business in the Back', 'Dress Code Violation', 'Laundry Day', 'Moon Landing', 'Cheek to Cheek', 'Number Two Energy', 'Formal Sitting', 'The Morning After Tacos', 'Seat Filler', 'Crack of Dawn'];
