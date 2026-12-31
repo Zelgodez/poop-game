@@ -71,6 +71,16 @@ export const loadLast = x => byId(STAGES, obj(x).stage) ? { stage: x.stage, at: 
 export const loadTimes = x => Object.fromEntries(Object.entries(obj(x)).filter(([id, t]) => byId(STAGES, id) && Number.isFinite(t) && t > 0).map(([id, t]) => [id, Math.floor(t)]));
 
 // ---- Filters -----------------------------------------------------------------------
-export const FILTERS = [['all', 'All'], ['fav', 'Favorites'], ['unbeaten', 'Unbeaten'], ['unlocked', 'Unlocked'], ['unmastered', 'Unmastered'], ['home', 'Home Turf']];
-export const passes = (filter, save, x, open) => filter === 'fav' ? save.favs.includes(x.id) : filter === 'unbeaten' ? save.cleared[x.id] === undefined : filter === 'unlocked' ? open : filter === 'unmastered' ? !mastered(save, x) : filter === 'home' ? turf(x).some(h => h.butt.id === save.butt) : true;
+/** How far the next medal is: { name, id, text, part }. Nothing once every one of them is yours. */
+export function nextMedal(save, x) { const m = medals(save, x).find(q => !q.done); if (!m) return null; const best = save.reached[x.id] || 0, at = marks(x)[m.id], t = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; if (m.id === 'crown') { const l = objectives(save, x), n = l.filter(o => o.done).length; return { ...m, text: `${n} of ${l.length} objectives`, part: n / l.length }; } return { ...m, text: `${t(Math.min(best, at))} of ${t(at)}`, part: Math.min(1, best / at) }; }
+export const HARD = ['', 'Comfortable', 'Mild Discomfort', 'Trouble Brewing', 'Emergency', 'Catastrophic'];
+/** How long a run is, in this mode. */
+export const lasts = (x, mode, rush = 10) => mode === 'endless' ? 'Unlimited' : mode === 'rush' ? `${rush} bosses` : `${Math.round(slotsOf(x).at(-1).at / 60)} min`;
+/** Stages worth playing next, and why: [{ x, why }]. links: what your tracked goals point at, such as 'stage:hell'. */
+export function suggested(save, open, haunts = [], links = []) {
+  const out = [], add = (x, why) => { if (x && open(x) && !out.some(o => o.x === x)) out.push({ x, why }); };
+  for (const id of haunts) add(byId(STAGES, id), 'Bounty here'); for (const l of links) add(byId(STAGES, l.replace('stage:', '')), 'Tracked goal here'); if (!out.length) add(STAGES.find(x => open(x) && save.cleared[x.id] === undefined), 'Beat this next'); return out.slice(0, 4);
+}
+export const FILTERS = [['all', 'All'], ['fav', 'Favorites'], ['unbeaten', 'Unbeaten'], ['unlocked', 'Unlocked'], ['unmastered', 'Unmastered'], ['home', 'Home Turf'], ['recent', 'Recently Played'], ['pick', 'Recommended']];
+export const passes = (filter, save, x, open) => filter === 'recent' ? save.recent.includes(x.id) : filter === 'fav' ? save.favs.includes(x.id) : filter === 'unbeaten' ? save.cleared[x.id] === undefined : filter === 'unlocked' ? open : filter === 'unmastered' ? !mastered(save, x) : filter === 'home' ? turf(x).some(h => h.butt.id === save.butt) : true;
 export const MODES = [['standard', 'Standard', 'flag'], ['daily', 'Daily Run', 'calendar'], ['rush', 'Boss Rush', 'skull'], ['endless', 'Endless', 'hourglass'], ['sandbox', 'Sandbox', 'flask']];

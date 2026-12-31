@@ -136,7 +136,7 @@ function stroll(c, o, stage, t) {
 }
 /** Now and then something you do not see every day. Every twenty seconds or so, and never the same one twice running. */
 function rare(c, o, stage, t) {
-  const T = 19, n = floor(t / T), u = (t % T - 11) / 6; if (u < 0 || u > 1 || o.calm) return; const kind = (n + stage.id.length) % 3, x = -50 + u * 580;
+  const T = 12, n = floor(t / T), u = (t % T - 4.5) / 6; if (u < 0 || u > 1 || o.calm) return; const kind = (n + stage.id.length) % 3, x = -50 + u * 580;
   if (kind === 0) { const id = stage.bosses[n % stage.bosses.length]; hopper(c, byId(BOSSES, id), W - x, 176, 66, -1, t * .7, { dark: !o.known?.(id) }); }
   if (kind === 1) { for (let i = 0; i < 3; i++) icon(c, 'coin', x - 26 - i * 19, 214 - abs(sin(t * 6 + i)) * 8, 11); hopper(c, GOBLIN, x, 204, 36, 1, t * 1.6, o); }
   if (kind === 2) for (let i = 0; i < 4; i++) hopper(c, byId(ENEMIES, LOCALS[stage.id][i % 3]), W + 60 - x * 1.15 + i * 32, 206 + (i % 2) * 9, 32, -1, t * 1.3 + i, o);

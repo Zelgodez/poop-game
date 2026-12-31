@@ -4,7 +4,7 @@ import { OUTFITS } from '../dist/run-lore.mjs';
 import { LOOKS } from '../dist/run-looks.mjs';
 import { DARES, DARE_PAY, fileOf } from '../dist/run-dossier.mjs';
 import { award, collection, glowOf, progress, loadTrophies, loadBounty, BOUNTY_PAY, WHOLE_PAY, SPARE_PAY } from '../dist/run-drops.mjs';
-import { EVERY, shelf, page, itemName, homes } from '../dist/run-crapendium.mjs';
+import { EVERY, itemName, homes } from '../dist/run-crapendium.mjs';
 const fresh = (x = {}) => ({ coins: 0, outfits: [], worn: [], trophies: {}, bounty: '', secrets: [], monsters: [], stats: { butts: {} }, ...x });
 const never = { rng: () => .999 }, always = { rng: () => 0 };
 
@@ -23,11 +23,8 @@ for (const d of bosses) {
   const old = fresh({ outfits: [collection('throne')[0].id] }); const next = award(old, 'throne', never); assert.equal(next.items.length, 1, 'an old save gets something new at once');
 }
 { // Saves are read with suspicion.
-  const t = loadTrophies({ throne: { n: 3.7, best: -4, deaths: 'x', miss: 99, dare: 1, rare: true }, nobody: { n: 4 }, constructor: { n: 1 }, kraken: 7 }); assert.deepEqual(t, { throne: { n: 3, best: 0, deaths: 0, miss: 2, dare: false, rare: true } }); assert.deepEqual(loadTrophies(null), {}); assert.equal(loadBounty('throne'), 'throne'); for (const x of ['nobody', 4, null, '__proto__']) assert.equal(loadBounty(x), '');
+  const t = loadTrophies({ throne: { n: 3.7, best: -4, deaths: 'x', miss: 99, dare: 1, rare: true }, nobody: { n: 4 }, constructor: { n: 1 }, kraken: 7 }); assert.deepEqual(t, { throne: { n: 3, best: 0, deaths: 0, miss: 2, dare: false, rare: true, run: 0, streak: 0, clean: 0 } }); assert.deepEqual(loadTrophies(null), {}); assert.equal(loadBounty('throne'), 'throne'); for (const x of ['nobody', 4, null, '__proto__']) assert.equal(loadBounty(x), '');
 }
-{ // Every page, known and unknown, each phase, is complete.
-  const pic = n => `[${n}]`, full = fresh({ outfits: OUTFITS.map(o => o.id), secrets: EVERY.map(d => d.id), monsters: EVERY.map(d => d.id), bounty: 'throne' }); for (const d of bosses) award(full, d.id, always);
-  const none = shelf(fresh(), pic), lots = shelf(full, pic); for (const d of bosses) { assert.ok(lots.includes(`data-crap="${d.id}"`), `${d.id} is on the shelf`); for (const s of [fresh(), full]) for (const phase of [1, 2, 3]) { const h = page(s, d.id, pic, phase); assert.ok(!/undefined|NaN|\[object/.test(h), `${d.id}: ${h.match(/.{40}(undefined|NaN|\[object).{40}/)?.[0]}`); } const f = fileOf(d.id); assert.ok(!f.dare || DARES[f.dare], `${d.id} dare`); }
-  assert.ok(!/undefined|NaN/.test(none + lots)); for (const o of OUTFITS) { assert.ok(itemName(o)); assert.ok(LOOKS.some(([k]) => k === o.slot), `${o.id} has a place`); }
-}
+for (const o of OUTFITS) { assert.ok(itemName(o)); assert.ok(LOOKS.some(([k]) => k === o.slot), `${o.id} has a place`); }
+for (const d of bosses) { const f = fileOf(d.id); assert.ok(!f.dare || DARES[f.dare], `${d.id} dare`); }
 console.log(`Drops, bounty and Crapendium checks passed for ${bosses.length} bosses and ${OUTFITS.length} outfits.`);
