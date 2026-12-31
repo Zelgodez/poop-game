@@ -487,4 +487,6 @@ export class RunView {
     const w = 52, y = p.y + r * 1.75; c.fillStyle = '#1b1530'; c.fillRect(p.x - w / 2 - 2, y - 2, w + 4, 9); c.fillStyle = p.hp < run.s.hp * .3 ? '#ff5f6e' : '#8df25f'; c.fillRect(p.x - w / 2, y, w * Math.max(0, p.hp / run.s.hp), 5);
   }
 }
+/** The same brushes for the pictures of the stages: see run-scenes.mjs. */
+export const STUDIO = { ...KIT, picture, object, foe: foeSprite, butt: buttSprite, walker, effects, following, temple: TEMPLE, styles: STYLES, die: dieFace, duck: duckSprite };
 export { BUTTS, WEAPONS, byId };

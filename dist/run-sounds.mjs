@@ -1,5 +1,6 @@
 // Sound effects for supers, stage objects, jobs and secrets. Each is a tiny score:
 // tones that slide, bursts of noise, bubbles and toots, placed on a timeline.
+import { AMBIENCE } from './run-ambience.mjs';
 export function sfx(sound, name, force = 1) {
   if (!sound?.ctx || sound.muted || !SCORES[name]) return false; const c = sound.ctx, t = c.currentTime + .005; force *= TRIM[name] || 1;
   const tone = (at, f, to, len, level, type = 'triangle') => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t + at); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + at + len * .9); g.gain.setValueAtTime(.0001, t + at); g.gain.exponentialRampToValueAtTime(level * force, t + at + Math.min(.02, len * .2)); g.gain.setTargetAtTime(level * force * .6, t + at + .02, len * .4); g.gain.setTargetAtTime(.0001, t + at + len * .75, len * .12); o.connect(g); g.connect(sound.master); o.start(t + at); o.stop(t + at + len + .3); o.onended = () => g.disconnect(); };
@@ -12,6 +13,7 @@ export function sfx(sound, name, force = 1) {
 const TRIM = { monster: .75, rage: .65, monsterdown: .75, omen: .85, fatass: .65, classic: .78, chili: .8, skunky: .75, galaxy: .78, bell: .6, stomp: .7, rivals: .85, shark: .85, cannon: .85, gumball: 1.5, vat: 1.4, beachball: 1.3, quack: 1.5, gold: 1.2, roulette: .45, board: .7, carts: 1.7 };
 const seq = (list, gap, fn) => list.forEach((f, i) => fn(i * gap, f, i));
 export const SCORES = {
+  ...AMBIENCE,
   // Supers, one per butt.
   classic({ tone, noise, toot }) { toot(0, 70, 120, .7, .5); tone(.55, 160, 40, .9, .4, 'sine'); noise(.55, 1.6, 260, 90, .7, 1); seq([0, .16, .32, .48, .64, .8], 1, (_, at) => noise(.7 + at, .1, 500, 150, .4)); },
   jelly({ tone }) { seq([1, 1.12, 1.26, 1.41, 1.59, 1.78], .45, (at, k) => { tone(at, 180 * k, 520 * k, .16, .22, 'sine'); tone(at + .15, 520 * k, 140 * k, .24, .22, 'sine'); }); },

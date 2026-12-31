@@ -29,7 +29,8 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 - Those four stages also have a house rule (`run-rules.mjs`): the table rolls real craps (come-out, point, seven out), the pool has an adult swim whistle and puts you in a floaty, and dead enemies at the store drop Pooponds, each good for one offer, and the World Wide Wipe loses its connection (and pixelates you).
 - Move with WASD, arrows, touch drag or left stick; dash with Space, the button or A. Weapons fire themselves. Win by beating the 15:00 boss, then stop or go endless: a full build gets small upgrades that never run out, something odd happens every three minutes, and at 30:00 the stage's own monster arrives in three phases (if you are busy with a boss, it eats that boss first and you keep the reward). All of that is in `run-monsters.mjs`.
 - Making a new stage: `docs/NEW_STAGE.md` has a brief to fill in, every part that is needed and where it goes. Every boss is listed in `docs/BOSSES.md`.
-- For testing, "Unlock all stages" on the Stages tab also shows "Skip to 30:00 here", which starts a finished build just before the monster. Such a run saves nothing.
+- The Stages tab is `run-stages.mjs`: five modes (standard, daily run, boss rush, endless without a finish line, and sandbox), filters, favorites, a random pick, and everything about the chosen stage in a panel on the right, or in a sheet that slides up on small screens. `run-scenes.mjs` paints each stage as a small living picture with its enemies, rare visitors and your own butt in what it is wearing. `run-ambience.mjs` is the sound of each. `run-mastery.mjs` holds the words, difficulties and hazards, the five medals (bronze and silver for lasting a third and two thirds of the way, gold for the final boss, diamond for the monster, and the Porcelain Crown for every mastery objective), and what is saved about them.
+- For testing, the sandbox mode has "Unlock all stages", "Take no damage", and a jump to just before the monster with a finished build. Its runs save nothing.
 - The Stats tab is in `run-stats.mjs`. Every hit carries a source (a weapon's id or one of `SOURCES`), and each finished run is added to a record per butt in the save. Goals are in `run-goals.mjs`; lifetime ones read that same record.
 - `run-data.mjs` holds all content, `run-sim.mjs` the rules (no DOM), `run-view.mjs` the drawing, `run.mjs` the screens and input.
 - Coins, unlocks and records are stored in the browser under `butt-survivors-v1`, through `platform.mjs`.
@@ -64,6 +65,7 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 `node tests/fights.test.mjs` (every signature attack hits the careless and can be dodged; add `0/4` to `3/4`)
 `node tests/drops.test.mjs`
 `node tests/commodus.test.mjs`
+`node tests/mastery.test.mjs`
 `node tests/looks.test.mjs`
 `node tests/extras.test.mjs`
 `node tests/overtime.test.mjs` (add `0/4` to `3/4` to split it)

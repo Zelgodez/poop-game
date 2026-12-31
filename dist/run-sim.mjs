@@ -126,7 +126,7 @@ export class Run {
     if (o.kind === 'passive') this.addPassive(o.id);
     if (o.kind === 'deal') { this.deals.push(o.id); this.recalc(); }
     if (o.kind === 'over') { this.perks[o.id] = (this.perks[o.id] || 0) + 1; this.recalc(); }
-    if (o.kind === 'heal') this.heal(Math.max(40, this.s.hp * .3));
+    if (o.kind === 'heal') this.tally.fed = true, this.heal(Math.max(40, this.s.hp * .3));
     if (o.kind === 'coins') this.coins += Math.round(8 * this.s.gold);
   }
   choose(i) { const o = this.pending?.options?.[i]; if (!o) return; this.apply(o); this.close(); }
@@ -199,7 +199,7 @@ export class Run {
       if (!this.beaten.some(b => b.def === e.def)) this.beaten.push({ def: e.def }); for (const b of this.beaten) b.slot = e.slot; this.rematchAt = this.t + 45; this.breather = this.t + 14;
       this.bossKills++; for (let i = 0; i < 14; i++) drop('coin', { value: 4 }); drop('gem', { value: e.slot.xp }); if (!e.foe) drop('chest', { x: e.x - 55, y: e.y }); drop('food', { x: e.x + 55, y: e.y }); if (e.def.reward) drop(e.def.reward, { x: e.x, y: e.y + 72 });
       this.events.push({ e: 'bossdown', name: e.def.name, last: e.def.last, def: e.def, how: fallen(this, e) });
-      if (e.final && !this.won) { this.won = true; this.safe = this.t + 2.1; this.plans.push({ at: this.t + 1.9, fn: () => this.queue.push('win') }); } // time to watch it go
+      if (e.final && !this.won) { this.won = true; this.tally.win = { fed: this.tally.fed, hurt: this.tally.hurtBy[e.def.id] || 0 }; this.safe = this.t + 2.1; this.plans.push({ at: this.t + 1.9, fn: () => this.queue.push('win') }); } // time to watch it go
       return;
     }
     leaves(this, e); drop('gem', { value: e.child ? 1 : e.def.xp * (e.elite ? e.elite.lite ? 2 : 6 : 1) });
@@ -552,11 +552,11 @@ export class Run {
     this.events.push({ e: 'take', kind: d.kind, x: d.x, y: d.y });
     if (d.kind === 'gem') { this.xp += d.value * this.s.xp; this.gainLevels(); }
     if (d.kind === 'coin') this.coins += d.value * this.s.gold;
-    if (d.kind === 'food') { this.heal(25); this.tally.food++; if (this.style.snack && this.snacks < 20) { this.snacks++; this.recalc(); } }
+    if (d.kind === 'food') { this.tally.fed = true; this.heal(25); this.tally.food++; if (this.style.snack && this.snacks < 20) { this.snacks++; this.recalc(); } }
     if (d.kind === 'lostduck' && this.job) this.job.have++;
     if (d.kind === 'poopond') redeem(this, d.deal); if (d.kind === 'ticket') stamped(this);
     if (d.kind === 'jackpot') this.queue.push('jackpot');
-    if (d.kind === 'cooler') { this.heal(this.s.hp * .5); this.coins += 40 * this.s.gold; }
+    if (d.kind === 'cooler') { this.tally.fed = true; this.heal(this.s.hp * .5); this.coins += 40 * this.s.gold; }
     if (d.kind === 'chest' || d.kind === 'deal') this.queue.push(d.kind);
     if (d.kind === 'boost') {
       const b = d.boost; this.events.push({ e: 'boost', def: b });

@@ -504,7 +504,7 @@ export const PATCH_CELL = 360;
 export const GROUND = { mud: { you: .6, them: .6 }, syrup: { you: .6, them: .6 }, water: { you: 1, them: .65, grip: 2.4 }, milk: { you: 1.1, them: 1.1, grip: 2 }, grease: { you: 1.2, them: 1.2, grip: 1.6 }, lava: { you: 1, them: 1 }, ice: { you: 1, them: 1, grip: 2.4 } };
 /** Never touch the floor. The ones at home in lava do not mind it either. */
 export const FLYERS = ['fly', 'bat', 'gull', 'ghost', 'glowstick', 'raygun', 'oldsat', 'bug', 'alien', 'roach', 'stoolpigeon', 'cherub', 'harpy', 'toga'], FIREPROOF = ['imp', 'bathbomb'];
-const SHRUGS = { lava: 'lava', mud: 'mud', milk: 'spilled milk', grease: 'grease', water: 'deep water', syrup: 'syrup', ice: 'ice', fire: 'bursts of fire', meteor: 'meteors' };
+export const SHRUGS = { lava: 'lava', mud: 'mud', milk: 'spilled milk', grease: 'grease', water: 'deep water', syrup: 'syrup', ice: 'ice', fire: 'bursts of fire', meteor: 'meteors' };
 /** What a butt does not mind, in words. */
 export const shrugs = b => { const p = b.proof || {}; return [...(p.floors || []), ...(p.bursts || [])].map(k => SHRUGS[k]).concat((p.half || []).map(k => `half of ${SHRUGS[k]}`), (p.ails || []).map(id => byId(AILMENTS, id).name.toLowerCase())); };
 export function patchIn(stage, i, j) {

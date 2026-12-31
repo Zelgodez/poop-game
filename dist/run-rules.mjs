@@ -29,7 +29,7 @@ export function settle(r, a, b) {
 export const POOPONDS = [
   { id: 'bogo', name: 'Buy One, Get One', text: 'Weapons fire much faster', time: 8, mods: { cd: -.4 } },
   { id: 'half', name: 'Half Off', text: 'Enemies on screen lose half their health', now(r) { r.near(r.p.x, r.p.y, 560, e => r.hurt(e, e.boss ? e.max * .02 : e.hp * .5, { plain: true })); r.waves.push({ x: r.p.x, y: r.p.y, r: 540, life: .4, max: .4, kind: 'pop' }); } },
-  { id: 'sample', name: 'Free Sample', text: '+20% health', now(r) { r.heal(r.s.hp * .2); } },
+  { id: 'sample', name: 'Free Sample', text: '+20% health', now(r) { r.tally.fed = true; r.heal(r.s.hp * .2); } },
   { id: 'cash', name: 'Cash Back', text: '15 coins', now(r) { coins(r, 15); } },
   { id: 'points', name: 'Double Points', text: 'Twice the experience', time: 12, mods: { xp: 1 } },
   { id: 'clear', name: 'Clearance', text: 'Everything must go', now(r) { r.splash(r.p.x, r.p.y, 300, 34 * r.might * (1 + r.t / 150), { k: 620, kind: 'clap' }); } },

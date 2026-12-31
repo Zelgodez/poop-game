@@ -20,18 +20,22 @@ import { PERKS, OVERTIME, MONSTERS, skipToMonster } from './run-monsters.mjs';
 import { GOALS, goalsHtml, reached } from './run-goals.mjs';
 import { loadStats, newStats, withRun, statsHtml } from './run-stats.mjs';
 import { Music } from './run-music.mjs';
+import { stageScreen } from './run-stages.mjs';
+import { master, loadMastery, loadPlaces, loadLast, loadTimes } from './run-mastery.mjs';
 import { sfx } from './run-sounds.mjs';
 
 const KEY = KEYS[0];
 const MAX_LOOKS = 8;
-let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0, butt: 'classic', stage: 'lab', heat: 0, reached: {}, cleared: {}, goals: [], allStages: false, worn: [], looks: [], looksSeen: false, outfits: [], secrets: [], monsters: [], rush: 0, daily: { day: '', best: 0 }, trophies: {}, bounty: '', seen: {}, stats: newStats() };
+let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0, butt: 'classic', stage: 'lab', heat: 0, reached: {}, cleared: {}, goals: [], allStages: false, worn: [], looks: [], looksSeen: false, outfits: [], secrets: [], monsters: [], rush: 0, daily: { day: '', best: 0 }, trophies: {}, bounty: '', seen: {}, stats: newStats(), met: [], favs: [], opened: [], mastery: {}, endless: {}, lastWin: null };
 const listOf = v => Array.isArray(v) ? v : [];
-{ const x = loadSave(KEY); if (x) save = { ...save, ...x, perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: listOf(x.butts), outfits: listOf(x.outfits), worn: tidy(x.worn || [x.wear, x.hat]), looks: (Array.isArray(x.looks) ? x.looks : []).map(tidy).filter(l => l.length).slice(0, MAX_LOOKS), secrets: listOf(x.secrets), monsters: listOf(x.monsters), daily: { ...save.daily, ...x.daily }, trophies: loadTrophies(x.trophies), bounty: loadBounty(x.bounty), seen: loadSeen(x.seen), stats: loadStats(x.stats) }; delete save.hat; delete save.wear; }
+{ const x = loadSave(KEY); if (x) save = { ...save, ...x, perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: listOf(x.butts), outfits: listOf(x.outfits), worn: tidy(x.worn || [x.wear, x.hat]), looks: (Array.isArray(x.looks) ? x.looks : []).map(tidy).filter(l => l.length).slice(0, MAX_LOOKS), secrets: listOf(x.secrets), monsters: listOf(x.monsters), daily: { ...save.daily, ...x.daily }, trophies: loadTrophies(x.trophies), bounty: loadBounty(x.bounty), seen: loadSeen(x.seen), stats: loadStats(x.stats), met: listOf(x.met).filter(id => typeof id === 'string'), favs: loadPlaces(x.favs), opened: loadPlaces(x.opened), mastery: loadMastery(x.mastery), endless: loadTimes(x.endless), lastWin: loadLast(x.lastWin) }; delete save.hat; delete save.wear; }
 const persist = () => storeSave(KEY, save);
 const owned = b => !b.cost || save.butts.includes(b.id);
 const before = i => STAGES[i].after || STAGES[i - 1].id;
 const stageOpen = i => save.allStages || i < OPEN_STAGES || (save.reached[before(i)] || 0) >= UNLOCK_TIME;
 if (!stageOpen(Math.max(0, STAGES.findIndex(s => s.id === save.stage)))) save.stage = 'lab';
+// The ribbon is cut once per stage. Those that were open before there was a ribbon have had theirs.
+if (!loadSave(KEY)?.opened) save.opened = STAGES.filter((s, i) => i < OPEN_STAGES || (save.reached[before(i)] || 0) >= UNLOCK_TIME).map(s => s.id);
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const num = n => n.toLocaleString('en-US');
 const price = p => Math.round(p.cost * (1 + (save.perms[p.id] || 0) * .8));
@@ -119,14 +123,14 @@ function settings() {
 }
 function leave() { binding = ''; if (from === 'pause') { screen = ''; pause(); } else lobby(); }
 function fullscreen() { if (can('fullscreen')) ask('fullscreen'); else if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
-function comfort(o) { if (!root) return; root.classList.toggle('calm', o.calm); root.dataset.side = o.hands; root.classList.toggle('noflash', !o.flashes); root.classList.toggle('big', o.text > 110); root.style.setProperty('--ts', o.text / 100); view.shakeOn = o.shake; view.calm = o.calm || system.matches; view.flashOn = o.flashes; if (run) run.ease = o.hurt / 100; if (music && music.on !== o.music) music.toggle(o.music); }
+function comfort(o) { if (!root) return; root.classList.toggle('calm', o.calm); root.dataset.side = o.hands; root.classList.toggle('noflash', !o.flashes); root.classList.toggle('big', o.text > 110); root.style.setProperty('--ts', o.text / 100); view.shakeOn = o.shake; view.calm = o.calm || system.matches; view.flashOn = o.flashes; if (run) run.ease = run.soft ? 0 : o.hurt / 100; if (music && music.on !== o.music) music.toggle(o.music); }
 onOpts(comfort);
 /** A short rumble, on whatever is being held. */
 function buzz(ms, strong = .5) { if (!opts.buzz) return; try { if (padUsed) navigator.getGamepads().find(Boolean)?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * .6 }); else navigator.vibrate?.(ms * .4); } catch {} }
 
 // ---- Getting around menus without a pointer ------------------------------------
-const spots = () => [...$('#rsBody').querySelectorAll('button:not(:disabled),summary,select,input')].filter(el => el.getClientRects().length);
-const home = () => $('#rsBody [data-pick]') || $('#rsBody .go') || spots()[0];
+const spots = () => [...($('.st-sheet') || $('#rsBody')).querySelectorAll('button:not(:disabled),summary,select,input')].filter(el => el.getClientRects().length);
+const home = () => $('.st-sheet .go') || $('#rsBody [data-pick]') || $('#rsBody .st-card.on [data-stage]') || $('#rsBody .go') || spots()[0];
 /** Move the focus to the nearest thing in that direction; sliders and lists change instead when pushed sideways. */
 function steer(dx, dy) {
   root.classList.add('nav'); const all = spots(), now = all.includes(document.activeElement) ? document.activeElement : null; if (!now) { home()?.focus(); return; }
@@ -138,21 +142,24 @@ function steer(dx, dy) {
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }); } else if (dy) scrollBy(dy * 90);
 }
 const scrollBy = y => { const box = $('.rs-scroll') || $('#rsBody'); box.scrollTop += y; };
-function back() { if (screen === 'settings') leave(); else if (screen === 'lobby' && tab === 'crap' && crap) $('[data-act=shelf]').click(); else if (screen === 'buy') shop(); else if (screen === 'pause') hide(); }
+function back() { if (screen === 'settings') leave(); else if (screen === 'lobby' && tab === 'stages' && places.close()) return; else if (screen === 'lobby' && tab === 'crap' && crap) $('[data-act=shelf]').click(); else if (screen === 'buy') shop(); else if (screen === 'pause') hide(); }
 function turnTab(d) { if (screen !== 'lobby') return; const all = [...root.querySelectorAll('[data-tab]')]; all[(all.findIndex(b => b.dataset.tab === tab) + d + all.length) % all.length].click(); }
 
+const unlocker = b => `<button class="go" data-act="unlock" ${save.coins < b.cost ? 'disabled' : ''}>Unlock ${b.name} · ${pic('coin')} ${b.cost}</button>`;
+/** The stage screen, and what it needs from here. */
+const places = stageScreen({ $: s => $(s), root: () => root, save: () => save, persist, pic, clock, chips, stageOpen, before, unlockTime: UNLOCK_TIME, daily, owned, rushLength: RUSH_LENGTH, unlock: unlocker, calm: () => view.calm, zoom: () => opts.text / 100, fx: (n, f = .7) => fx(n, f, 0), voice: d => voice(d, 'crack', .5), redraw: () => again(() => {}),
+  heat: () => `<div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>` });
 /** Redraws the Stats tab in place, keeping the scroll and the focus where they were. */
 function drawStats(d = {}) { const box = $('.rs-scroll'), y = box.scrollTop; box.innerHTML = statsHtml(save, statsUi, pic); box.scrollTop = y; const k = ['sort', 'row', 'all', 'run'].find(k => d[k]); if (k) box.querySelector(`[data-${k}="${d[k]}"]`)?.focus({ preventScroll: true }); }
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M8 8l8 8M16 8l-8 8"/></svg>';
 function lobby() {
   if (tab !== 'looks') { firstLook = false; still(); } else if (!save.looksSeen) { firstLook = save.looksSeen = true; persist(); }
-  const day = daily(), b = byId(BUTTS, save.butt) || BUTTS[0], has = owned(b), w = byId(WEAPONS, b.weapon);
+  const b = byId(BUTTS, save.butt) || BUTTS[0], has = owned(b), w = byId(WEAPONS, b.weapon);
   const tabs = [['butts', 'Butts'], ['looks', 'Outfits'], ['stages', 'Stages'], ['shop', 'Upgrades'], ['goals', 'Goals'], ['stats', 'Stats'], ['crap', 'Crapendium'], ['book', 'Guide']].map(([id, n]) => `<button data-tab="${id}" aria-pressed="${tab === id}">${n}</button>`).join('');
   let body = '';
   if (tab === 'butts') body = `<div class="rs-hero"><canvas id="rsHero" width="320" height="320"></canvas><div><h3>${b.name}</h3><div class="rs-chips">${chips(describe(b.mods))}</div><p class="rs-start"><b>${STYLES[b.move].name}.</b> ${STYLES[b.move].text}</p>${shrugs(b).length ? `<p class="rs-start">${pic('shield')} Shrugs off <b>${shrugs(b).join(', ')}</b></p>` : ''}<p class="rs-start">${pic(w.icon)} Starts with <b>${w.name}</b></p><p class="rs-start">${pic(b.sup.icon)} <b>${b.sup.name}</b>, super from level ${SUPER_LEVEL}. ${b.sup.text}</p></div></div>
     <div class="rs-butts">${BUTTS.map(x => `<button data-butt="${x.id}" aria-pressed="${x === b}" class="${owned(x) ? '' : 'locked'}"><canvas width="160" height="160"></canvas><span>${x.name}</span>${owned(x) ? '' : `<small>${pic('coin')} ${x.cost}</small>`}</button>`).join('')}</div>`;
-  if (tab === 'stages') body = `<div class="rs-row" style="margin:0 0 9px"><button data-act="allStages">${save.allStages ? 'Lock stages again' : 'Unlock all stages (for testing)'}</button>${save.allStages ? `<button data-act="skipTo">Skip to ${clock(monsterAt(byId(STAGES, save.stage)))} here (for testing)</button>` : ''}</div><div class="rs-stages">${STAGES.map((x, i) => { const on = stageOpen(i), extra = describe(x.mods); return `<button data-stage="${x.id}" aria-pressed="${save.stage === x.id}" ${on ? '' : 'disabled'} style="--a:${x.floor[0]};--b:${x.floor[1]};--l:${x.line}"><u>${pic(on ? x.icon : 'lock')}</u><div><b>${x.name}${save.cleared[x.id] !== undefined ? ' ' + pic('star') : ''}${save.monsters.includes(MONSTERS.find(m => m.stage === x.id).id) ? ' ' + pic('medal') : ''}</b><small>${on ? x.text : `Survive ${clock(UNLOCK_TIME)} in ${byId(STAGES, before(i)).name}`}</small>${on && extra.length ? `<span class="rs-chips">${chips(extra)}</span>` : ''}${save.reached[x.id] ? `<small>Best ${clock(save.reached[x.id])}</small>` : ''}${on ? suits(x) : ''}</div></button>`; }).join('')}</div>
-    <div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>`;
+  if (tab === 'stages') body = places.html();
   if (tab === 'looks') { const cell = o => { const on = save.worn.includes(o.id), has = save.outfits.includes(o.id), boss = o.boss && byId(everyBoss, o.boss), known = has || (!SECRETS.includes(boss) || save.secrets.includes(o.boss)) && (!boss?.monster || save.monsters.includes(o.boss)); return `<button data-fit="${o.id}" aria-pressed="${on}" class="${has || (o.cost && save.coins >= o.cost) ? '' : 'locked'}" ${has || (o.cost && save.coins >= o.cost) ? '' : 'disabled'}><canvas width="160" height="160"></canvas>${on ? '<svg class="rs-tick" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.5l3.5 3.5L17 8.5"/></svg>' : ''}<span>${known ? itemName(o) : 'Unknown'}</span>${has ? '' : `<small>${o.cost ? `${pic('coin')} ${o.cost}` : known ? `Beat ${boss.name}` : boss.monster ? `30:00, ${byId(STAGES, boss.stage).name}` : 'Beat a secret boss'}</small>`}</button>`; };
     // Only what is yours, or for sale. What bosses still have is listed in the Crapendium.
     const group = k => { const list = OUTFITS.filter(o => o.slot === k), show = list.filter(o => o.cost || save.outfits.includes(o.id)), rest = list.length - show.length; return `${show.length ? `<div class="rs-butts">${show.map(cell).join('')}</div>` : ''}${rest ? `<button data-tab="crap" class="rs-more">${pic('skull')} Bosses still have ${rest} of these</button>` : ''}`; };
@@ -165,7 +172,7 @@ function lobby() {
   if (tab === 'shop') body = `<p>Permanent upgrades. They apply to every run and every butt.</p><div class="rs-shop">${PERMS.map(p => { const n = save.perms[p.id] || 0, full = n >= p.max; return `<button data-perm="${p.id}" ${full || save.coins < price(p) ? 'disabled' : ''}><i>${pic(p.icon)}</i><div><b>${p.name}</b><small>${p.text || describe(p.mods).map(m => m.text).join(', ')}</small><span class="rs-pips">${'●'.repeat(n)}${'○'.repeat(p.max - n)}</span></div><strong>${full ? 'Max' : pic('coin') + ' ' + price(p)}</strong></button>`; }).join('')}</div>`;
   if (tab === 'stats') body = statsHtml(save, statsUi, pic);
   if (tab === 'book') body = book();
-  show('lobby', `<div class="rs-top"><h2>Butt Survivors</h2><span class="rs-coins">${pic('coin')} ${save.coins}</span><button data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></button><button data-act="exit">Sandbox</button></div><div class="rs-tabs">${tabs}</div><div class="rs-scroll">${body}</div>${tab === 'butts' || tab === 'stages' ? `<div class="rs-modes"><button data-act="daily">${pic('calendar')}<div><b>Daily run</b><small>${day.butt.name}, ${day.stage.name}, ${day.twist.name}.${save.daily.day === day.day ? ` Best ${save.daily.best}` : ''}</small></div></button><button data-act="rush" ${has ? '' : 'disabled'}>${pic('skull')}<div><b>Boss rush</b><small>${RUSH_LENGTH} bosses in a row.${save.rush ? ` Best ${save.rush}` : ''}</small></div></button></div>` : ''}<div class="rs-foot">${has ? `<button class="go" data-act="start">Start in ${byId(STAGES, save.stage).name}</button>` : `<button class="go" data-act="unlock" ${save.coins < b.cost ? 'disabled' : ''}>Unlock ${b.name} · ${pic('coin')} ${b.cost}</button>`}<small>${runRecord()}</small></div>`, true);
+  show('lobby', `<div class="rs-top"><h2>Butt Survivors</h2><span class="rs-coins">${pic('coin')} ${save.coins}</span><button data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></button><button data-act="exit">Simulator</button></div><div class="rs-tabs">${tabs}</div>${tab === 'stages' ? body : `<div class="rs-scroll">${body}</div><div class="rs-foot">${has ? `<button class="go" data-act="start">${places.label() || `Start in ${byId(STAGES, save.stage).name}`}</button>` : unlocker(b)}<small>${runRecord()}</small></div>`}`, true); $('#rsPanel').classList.toggle('stages', tab === 'stages'); $('.rs-tabs [aria-pressed=true]').scrollIntoView({ inline: 'center', block: 'nearest' }); if (tab === 'stages') places.after();
   if (tab === 'butts') { hero = b; $('#rsHero').classList.toggle('locked', !has); root.querySelectorAll('[data-butt]').forEach((el, i) => portrait(el.querySelector('canvas'), BUTTS[i], !owned(BUTTS[i]))); }
   if (tab === 'looks') { hero = b; $('#rsBody').querySelector('.rs-foot').classList.add('wide'); root.querySelectorAll('[data-off]').forEach(el => outfitIcon(el.querySelector('canvas'), el.dataset.off)); root.querySelectorAll('[data-look]').forEach(el => outfitPortrait(el.querySelector('canvas'), b, save.looks[el.dataset.look])); }
   if (tab === 'looks') root.querySelectorAll('[data-fit]').forEach(el => { const o = byId(OUTFITS, el.dataset.fit), hidden = o.boss && !save.outfits.includes(o.id) && byId([...SECRETS, ...MONSTERS], o.boss) && ![...save.secrets, ...save.monsters].includes(o.boss); outfitPortrait(el.querySelector('canvas'), b, hidden ? null : el.disabled ? o.id : putOn(save.worn, o.id).worn); });
@@ -175,8 +182,6 @@ function lobby() {
 }
 // Nothing is ever bought by a single tap: every price gets its own yes or no.
 let offered = null;
-/** Which butts are at home on a stage: they shrug off its floor or what falls on it. */
-function suits(x) { const at = BUTTS.filter(b => { const p = b.proof || {}; return p.floors?.includes(x.patch) || p.bursts?.includes(x.erupt) || p.half?.includes(x.patch) || (x.slip && x.id === 'frozen' && p.floors?.includes('ice')); }); return at.length ? `<span class="rs-suits" role="img" aria-label="At home here: ${at.map(b => b.name).join(', ')}"><small>At home</small>${at.map(b => `<span class="${b.id === save.butt ? 'me' : ''}" title="${b.name}">${pic('butt:' + b.id)}</span>`).join('')}</span>` : ''; }
 function wares(kind, id) {
   if (kind === 'perm') { const p = byId(PERMS, id), n = save.perms[id] || 0; return { name: p.name, cost: price(p), free: n < p.max, text: `${p.text || describe(p.mods).map(m => m.text).join(', ')}. Level ${n} of ${p.max} now. It lasts for good.`, icon: p.icon, take() { save.perms[id] = n + 1; } }; }
   if (kind === 'fit') { const o = byId(OUTFITS, id); return { name: o.name, cost: o.cost, free: !!o.cost && !save.outfits.includes(id), text: 'It only changes how you look, and it is yours for good.', draw: el => outfitPortrait(el, byId(BUTTS, save.butt), id), take() { save.outfits.push(id); wear(id); } }; }
@@ -235,6 +240,7 @@ function picked(el) {
 function pendingScreen() {
   $('#rsBurst').hidden = true;
   const p = run.pending;
+  if (run.marathon && ['win', 'legend'].includes(p.type)) { spoil = null; if (p.type === 'win') run.continueEndless(); else run.close(); hide(); music.jingle('win'); banner(`${pic('hourglass')} ${p.type === 'win' ? 'The stage is beaten' : run.legend.name + ' is no more'}. The run goes on`, 3600, 'super'); return; }
   if (p.type === 'level') { show('level', `<h2>Level ${run.level}</h2><div class="rs-cards">${p.options.map(cardHtml).join('')}</div><div class="rs-row"><button data-act="reroll" ${run.rerolls ? '' : 'disabled'}>${pic('dice')} Reroll ${run.rerolls}</button><button data-act="banish" ${run.banishes && p.options.some(o => ['weapon', 'passive'].includes(o.kind)) ? '' : 'disabled'}>${pic('nope')} Banish ${run.banishes}</button><button data-act="skip">Skip for ${pic('coin')}</button></div>`); }
   if (p.type === 'deal') show('deal', `<h2>The suspicious stall</h2><p>A voice offers you something. There is always a catch.</p><div class="rs-cards">${p.options.map(cardHtml).join('')}</div><div class="rs-row"><button data-act="skip">Back away slowly</button></div>`);
   if (p.type === 'chest') { fx(p.jackpot ? 'secretdown' : 'jobdone'); show('chest', haulHtml(p)); }
@@ -250,7 +256,7 @@ function bank() {
   if (run.mode === 'daily') { const day = run.day; if (save.daily.day !== day) save.daily = { day, best: 0 }; save.daily.best = Math.max(save.daily.best, score(run)); }
   if (run.mode === 'rush') save.rush = Math.max(save.rush, run.won ? RUSH_LENGTH : run.rush?.done || 0);
   if (!run.mode && run.won && save.cleared[id] === undefined) save.cleared[id] = run.heat; if (run.won && !run.counted) { run.counted = true; save.wins++; }
-  if (!run.mode) save.reached[id] = Math.max(save.reached[id] || 0, Math.floor(run.t));
+  if (!run.mode) save.reached[id] = Math.max(save.reached[id] || 0, Math.floor(run.t)); if (run.marathon) save.endless[id] = Math.max(save.endless[id] || 0, Math.floor(run.t)); master(save, run, Date.now());
   save.stats = withRun(statsWas, run);
   for (const g of GOALS) if (!save.goals.includes(g.id) && reached(g, run, save)) { save.goals.push(g.id); save.coins += g.pay; fresh.push(g); }
   persist(); return n;
@@ -269,13 +275,13 @@ function finish() { if (run.over && !run.test && run.killer && collection(run.ki
   if (loot.length) outfitPortrait($('#rsLoot'), run.butt, tidy(loot.map(o => o.id)));
 }
 
-/** kind: '' normal, 'daily' or 'rush'. */
+/** kind: '' normal, 'daily', 'rush', 'endless' (a normal run that never stops to celebrate) or 'test' (nothing is saved). */
 function start(kind = '') {
   fakeWin('');
-  mode = kind; const perms = { ...save.perms, trophies: save.secrets.length };
+  mode = kind; const marathon = kind === 'endless', test = kind === 'test'; if (marathon || test) kind = ''; const perms = { ...save.perms, trophies: save.secrets.length };
   if (kind === 'daily') { const d = daily(); run = new Run({ small: Math.min(root.clientWidth, root.clientHeight) < 560, butt: d.butt.id, stage: d.stage.id, twist: d.twist, rng: seeded(d.seed), mode: kind }); run.day = d.day; }
   else run = new Run({ butt: save.butt, stage: save.stage, heat: save.heat, perms, mode: kind, wild: !kind && save.cleared[save.stage] !== undefined, small: Math.min(root.clientWidth, root.clientHeight) < 560 });
-  root.classList.toggle('slots', run.stage.rule === 'slots'); view.fit = wearing(); view.open = 0; loot = []; superQueued = false; hordeUntil = 0; banked = false; statsWas = save.stats; bestWas = kind === 'rush' ? save.rush : kind === 'daily' ? save.daily.day === run.day ? save.daily.best : 0 : save.reached[run.stage.id] || 0; paid = counted = 0; fresh = []; run.viewR = view.size(); run.ease = opts.hurt / 100; view.reset(); hide(); $('#rsHud').hidden = false; intros = []; pauseNext = false; $('#rsBurst').hidden = true; bannerLock = 0; $('#rsIntro').hidden = true; banner(kind === 'daily' ? `${pic(run.stage.icon)} Daily run: ${run.twist.name}. ${describe(run.twist.mods).map(m => m.text).join(', ')}` : kind === 'rush' ? `${pic('skull')} Boss rush` : `${pic(run.stage.icon)} ${run.stage.name}`, kind ? 4000 : 2200); drawHud();
+  root.classList.toggle('slots', run.stage.rule === 'slots'); run.marathon = marathon; run.test = test; run.soft = test && places.ui.soft; view.fit = wearing(); view.open = 0; loot = []; superQueued = false; hordeUntil = 0; banked = false; statsWas = save.stats; bestWas = kind === 'rush' ? save.rush : kind === 'daily' ? save.daily.day === run.day ? save.daily.best : 0   : marathon ? save.endless[run.stage.id] || 0 : save.reached[run.stage.id] || 0; paid = counted = 0; fresh = []; run.viewR = view.size(); run.ease = run.soft ? 0 : opts.hurt / 100; view.reset(); hide(); $('#rsHud').hidden = false; intros = []; pauseNext = false; $('#rsBurst').hidden = true; bannerLock = 0; $('#rsIntro').hidden = true; banner(kind === 'daily' ? `${pic(run.stage.icon)} Daily run: ${run.twist.name}. ${describe(run.twist.mods).map(m => m.text).join(', ')}` : kind === 'rush' ? `${pic('skull')} Boss rush` : test ? `${pic('todo')} Test run: nothing is saved` : `${pic(run.stage.icon)} ${run.stage.name}${marathon ? ', endless' : ''}`, kind ? 4000 : 2200); drawHud();
 }
 function banner(text, ms = 2200, kind = '') { if (run?.meal) return; const b = $('#rsBanner'); if (performance.now() < bannerLock && !kind) return; bannerLock = kind ? performance.now() + ms : 0; b.className = kind; b.innerHTML = text; b.hidden = false; bannerUntil = performance.now() + ms; }
 
@@ -303,6 +309,8 @@ function showRivals(e) {
   el.innerHTML = `${strip}<div class="rv-mid">${side(e.a, e.one, 'l')}<strong>VS</strong>${side(e.b, e.two, 'r')}</div>${strip}<em>Tap to skip</em>`;
   introArt = [...el.querySelectorAll('canvas')].map((c, i) => [c, i ? e.b : e.a]); el.hidden = false; fx('rivals', 1, 0);
 }
+/** The stage screen shows a boss in the lineup once you have met it. */
+const meet = def => { if (!run.test && !save.met.includes(def.id)) { save.met.push(def.id); persist(); } };
 function endIntro() { screen = ''; $('#rsIntro').hidden = true; last = 0; if (pauseNext) { pauseNext = false; pause(); } }
 const WAYS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 function skipIntro() { if (screen === 'intro' && performance.now() - introFrom > 350) endIntro(); }
@@ -318,23 +326,25 @@ function click(e) {
   if (d.hands) { setOpt('hands', d.hands); root.querySelectorAll('[data-hands]').forEach(b => b.setAttribute('aria-checked', b === el)); return; }
   if (d.opt) { setOpt(d.opt, !opts[d.opt]); el.setAttribute('aria-checked', opts[d.opt]); if (d.opt === 'sfx') play('boing', .6, 0); return; }
   if (d.key) { binding = binding === d.key ? '' : d.key; settings(); return; }
-  if (d.tab) { tab = d.tab; looksNote = ''; crap = ''; lobby(); return; }
+  if (d.tab) { tab = d.tab; looksNote = ''; crap = ''; places.visit(); lobby(); return; }
+  if (screen === 'lobby' && tab === 'stages' && places.click(d, el)) return;
   if (d.crap) { shelfAt = $('.rs-scroll').scrollTop; crap = d.crap; crapPhase = 1; crapAct = ''; lobby(); $('.rs-scroll').scrollTop = 0; $('.cr-back').focus({ preventScroll: true }); if (knows(save, byId(everyBoss, crap)) && !byId(everyBoss, crap).monster) voice(byId(everyBoss, crap), 'intro', .6); return; }
   if (d.phase) { crapPhase = +d.phase; demo = null; if (crapAct === 'death') crapAct = ''; again(() => {}); if (crapPhase > 1) voice(byId(everyBoss, crap), crapPhase < 4 ? 'phase' : 'finale', .6); return; }
   if (d.pose !== undefined) { crapAct = d.pose; demo = null; poseAt = performance.now() / 1000; again(() => {}); const q = byId(everyBoss, crap), kind = { enter: 'intro', attack: 'wind', hurt: 'crack', death: 'down', taunt: 'trick' }[crapAct]; if (kind) voice(q, kind, .6); return; }
   if (d.drop) { again(() => wear(d.drop)); return; }
-  if (d.butt || d.stage || d.heat) { const y = $('.rs-scroll').scrollTop; if (d.butt) save.butt = d.butt; if (d.stage && stageOpen(STAGES.findIndex(x => x.id === d.stage))) save.stage = d.stage; if (d.heat) save.heat = Math.max(0, Math.min(MAX_HEAT, save.heat + +d.heat)); persist(); lobby(); $('.rs-scroll').scrollTop = d.butt ? 0 : y; return; }
+  if (d.heat) { save.heat = Math.max(0, Math.min(MAX_HEAT, save.heat + +d.heat)); persist(); places.refresh(); (root.querySelector(`[data-heat="${d.heat}"]:not(:disabled)`) || root.querySelector('[data-heat]:not(:disabled)'))?.focus({ preventScroll: true }); return; }
+  if (d.butt) { save.butt = d.butt; persist(); lobby(); return; }
   if (d.perm || (d.fit && !save.outfits.includes(d.fit))) { offer(d.perm ? 'perm' : 'fit', d.perm || d.fit); return; }
   if (d.fit || d.off) { again(() => wear(d.fit || d.off)); return; }
   if (d.look) { if (!sameLook(save.looks[d.look], save.worn)) again(() => dressIn(save.looks[d.look])); return; }
   if (d.unlook) { again(() => dropLook(+d.unlook)); return; }
-  const act = { start: () => start(screen === 'over' ? mode : ''), daily: () => start('daily'), rush: () => start('rush'), exit, settings() { from = screen; settings(); }, leave, reset() { resetOpts(); settings(); }, fullscreen, close() { persist(); ask('quit'); }, lobby() { if (d.view) { tab = d.view; statsUi.run = statsUi.butt = ''; } run = null; $('#rsHud').hidden = true; fakeWin(''); lobby(); }, pause, resume: hide, quit: () => finish(),
-    allStages() { save.allStages = !save.allStages; if (!stageOpen(STAGES.findIndex(x => x.id === save.stage))) save.stage = 'lab'; persist(); lobby(); },
+  const act = { start: () => start(screen === 'over' ? run.marathon ? 'endless' : run.test ? 'test' : mode : places.kind()), exit, settings() { from = screen; settings(); }, leave, reset() { resetOpts(); settings(); }, fullscreen, close() { persist(); ask('quit'); }, lobby() { if (d.view) { tab = d.view; statsUi.run = statsUi.butt = ''; } run = null; $('#rsHud').hidden = true; fakeWin(''); places.visit(); lobby(); }, pause, resume: hide, quit: () => finish(),
+    allStages() { save.allStages = !save.allStages; if (!stageOpen(STAGES.findIndex(x => x.id === save.stage))) save.stage = 'lab'; persist(); again(() => {}); },
     shelf() { const id = crap; crap = ''; lobby(); $('.rs-scroll').scrollTop = shelfAt; root.querySelector(`[data-crap="${id}"]`)?.focus({ preventScroll: true }); }, bounty() { save.bounty = save.bounty === crap ? '' : crap; persist(); fx('coins', .5, 0); again(() => {}); },
     undress() { again(() => dressIn([])); }, surprise() { again(surprise); }, undo() { again(undo); }, saveLook() { again(saveLook); },
     unlock() { offer('butt', save.butt); }, buy, keep() { shop(); },
     reroll() { run.reroll(); pendingScreen(); }, banish() { banishing = !banishing; $('#rsPanel').classList.toggle('banishing', banishing); el.innerHTML = banishing ? 'Pick one to remove' : `${pic('nope')} Banish ${run.banishes}`; },
-    skip() { banishing = false; run.skip(); hide(); }, take() { run.close(); hide(); }, endless() { run.continueEndless(); hide(); }, legendOn() { run.close(); hide(); }, skipTo() { start(); skipToMonster(run, true); banner('Test run: nothing is saved', 4000, 'super'); drawHud(); }, }[d.act];
+    skip() { banishing = false; run.skip(); hide(); }, take() { run.close(); hide(); }, endless() { run.continueEndless(); hide(); }, legendOn() { run.close(); hide(); }, skipTo() { start('test'); skipToMonster(run, true); banner('Test run: nothing is saved', 4000, 'super'); drawHud(); }, }[d.act];
   act?.();
 }
 
@@ -410,7 +420,7 @@ function events() {
     if (e.e === 'secretdown') { if (!save.secrets.includes(e.def.id)) { save.secrets.push(e.def.id); persist(); } fx('secretdown', 1, 0); banner(`Secret boss beaten! Grab the stash. You are 2% stronger for good`, 5200, 'super'); }
     if (e.e === 'kicked') { banner("You're getting your ass kicked!", 2600, 'kick'); play('slap', 1, 0); }
     if (e.e === 'meet' && opts.intros) intros.push(e);
-    if (e.e === 'boss') { buzz(400, .9); if (opts.intros) intros.unshift(e); else { banner(`${e.name}: "${e.def.quote}"`, 3500); if (e.monster) fx('monster', 1, 0); else if (e.secret) fx('secret', 1, 0); else play('alarm', 1, 0); } if (e.def.id === 'bigone') setTimeout(() => run && fx('bigflush', .6, 0), 1600); } if (e.e === 'rematch') { banner(`Little ${e.def.name.replace(/^The /, '')} is back for more`, 2600); play('impact', .7); } if (e.e === 'bossdown') banner(e.last ? `${e.name}: "${e.last}"` : `${e.name} defeated`, 3000); if (e.e === 'banner') banner(e.text);
+    if (e.e === 'rivals') { meet(e.a); meet(e.b); } if (e.e === 'boss') { meet(e.def); buzz(400, .9); if (opts.intros) intros.unshift(e); else { banner(`${e.name}: "${e.def.quote}"`, 3500); if (e.monster) fx('monster', 1, 0); else if (e.secret) fx('secret', 1, 0); else play('alarm', 1, 0); } if (e.def.id === 'bigone') setTimeout(() => run && fx('bigflush', .6, 0), 1600); } if (e.e === 'rematch') { banner(`Little ${e.def.name.replace(/^The /, '')} is back for more`, 2600); play('impact', .7); } if (e.e === 'bossdown') banner(e.last ? `${e.name}: "${e.last}"` : `${e.name} defeated`, 3000); if (e.e === 'banner') banner(e.text);
     if (e.e === 'event') banner(`${pic(e.def.icon)} ${e.def.name}: ${describe(e.def.mods).map(m => m.text).join(', ')}`, 3200); if (e.e === 'combo') { banner(`Combo! ${pic(e.def.icon)} ${e.def.name}: ${describe(e.def.mods).map(m => m.text).join(', ')}`, 3200); play('win', .6); }
     if (e.e === 'boost') banner(`${pic(e.def.icon)} ${e.def.name}: ${effectLines(e.def).map(m => m.text).join(', ')}`); if (e.e === 'ail') banner(`${pic(e.def.icon)} ${e.def.name}: ${effectLines(e.def).map(m => m.text).join(', ')}`); if (e.e === 'revive') banner('Back from the bowl!', 2600);
   }
@@ -438,7 +448,7 @@ const HITS = { wet: ['squelch', .5], fire: ['sizzle', .5], shard: ['shatter', .3
 function fakeWin(state, def) { const b = $('#rsFake'); if (!state) { b.hidden = true; b.className = ''; b.innerHTML = ''; return; } if (state === 'rip') { b.className = 'rip'; return; }
   const half = side => `<div class="half ${side}"><div><h2>You did it!</h2>${pic('foe:' + def.id)}<p>${def.name} is down.</p><b>${clock(run.t)}</b><span>${pic('coin')} ${Math.floor(run.coins)}</span></div></div>`; b.innerHTML = `${half('left')}${half('right')}<svg viewBox="-60 -60 120 120">${[-1, 1].map(s => `<g class="${s < 0 ? 'gl' : 'gr'}"><g>${[-36, -13, 10, 33].map(y => `<path d="M0 ${y - 7}Q${s * 24} ${y - 11} ${s * 31} ${y + 4}Q${s * 16} ${y + 1} 0 ${y + 8}Z"/>`).join('')}</g></g>`).join('')}</svg>`; b.className = ''; b.hidden = false; }
 function frame(now) {
-  if (!open) return; requestAnimationFrame(frame); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby' && tab === 'butts' && hero) preview($('#rsHero'), hero, now / 1000, wearing()); if (screen === 'lobby' && tab === 'looks' && hero) fittingRoom(now / 1000); if (screen === 'lobby' && tab === 'crap' && crap && !$('#crArt').dataset.dark) crapendium(now / 1000, dt); conduct(); if (!run) return;
+  if (!open) return; requestAnimationFrame(frame); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby' && tab === 'butts' && hero) preview($('#rsHero'), hero, now / 1000, wearing()); if (screen === 'lobby' && tab === 'looks' && hero) fittingRoom(now / 1000); if (screen === 'lobby' && tab === 'crap' && crap && !$('#crArt').dataset.dark) crapendium(now / 1000, dt); if (screen === 'lobby' && tab === 'stages') places.frame(now); conduct(); if (!run) return;
   if (pauseNext && !screen) { pauseNext = false; pause(); }
   if (!screen) {
     const move = input(); let left = dt * opts.speed / 100; while (left > 1e-4 && !run.pending && !run.over) { const step = Math.min(1 / 60, left); run.update(step, move); move.dash = move.super = false; left -= step; }
@@ -495,4 +505,4 @@ function build() {
 function exit() { music?.stop(); open = false; run = null; root.hidden = true; const under = document.querySelector('main'); if (under) under.inert = false; onExit?.(); }
 // A phone may close the game at any time after it leaves the screen, without another word.
 function keepRun() { if (open && run && !run.over && run.t > 20 && screen !== 'over') bank(); }
-export function openRun(from) { sound = from.sound; onExit = from.onExit; if (!root) build(); music ??= new Music(sound); music.on = opts.music; comfort(opts); const under = document.querySelector('main'); if (under) under.inert = true; open = true; root.hidden = false; run = null; $('#rsHud').hidden = true; $('#rsBanner').hidden = true; view.size(); tab = 'butts'; lobby(); last = 0; requestAnimationFrame(frame); }
+export function openRun(from) { sound = from.sound; onExit = from.onExit; if (!root) build(); music ??= new Music(sound); music.on = opts.music; comfort(opts); const under = document.querySelector('main'); if (under) under.inert = true; open = true; root.hidden = false; run = null; $('#rsHud').hidden = true; $('#rsBanner').hidden = true; view.size(); tab = 'butts'; places.visit(); lobby(); last = 0; requestAnimationFrame(frame); }

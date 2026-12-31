@@ -150,5 +150,5 @@ export const temple = kit => {
     for (let i = 0; i < run.ward; i++) icon(c, 'shield', 104 + i * 20, 0, 22);
     if (big && !calm) for (let i = 0; i < 34; i++) { const q = ((t - O.last.at) * .5 + (i * .618) % 1) % 1, x = ((i * .377) % 1 - .5) * 560; c.globalAlpha = 1 - q; icon(c, i % 3 ? 'coin' : O.last.out.kind === 'seven' ? 'seven' : 'coin', x, 10 + q * 420, 20); } c.restore();
   }
-  return { floorOf, people, hud, vinny, sleeper, machine, cabinet, stool, statues, key };
+  return { floorOf, people, hud, vinny, sleeper, machine, hisMachine, cabinet, stool, statues, key };
 };

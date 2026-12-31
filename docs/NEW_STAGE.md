@@ -25,6 +25,8 @@ This list was checked by adding a throwaway stage to a copy of the game, piece b
 | Stage object | 1 | Something to bump into that hurts the crowd |
 | Music | 1 tune, 3 parts | Calm, chorus and boss |
 | Drops | 5 per boss, 3 for the secret boss, 3 for the monster | Cosmetics only, never power. The full-set glow is extra and automatic |
+| Stage picture | 1 | A small moving scene for the stage screen, with a toilet in it, plus a second or two of sound |
+| Tagline, difficulty and hazard lines | 1, 1 to 5, 2 | Shown beside the picture. Hazards of 40 letters at most |
 | Goal | 1 | "Win on this stage", with a joke name |
 
 **All new, that is about 7 enemies, 5 bosses, 1 secret boss, 1 monster, 28 attacks and 31 things to wear.** Borrowing regulars makes it smaller. The smallest stage the tests accept has 1 new enemy, 1 new boss, 1 secret boss and 1 monster.
@@ -132,7 +134,10 @@ All paths are in `dist/`. Pick a short id for everything, in small letters witho
 | 17 | Hazard or house rule, if new | see step 6 below | Partly tested |
 | 18 | **Goal name** | `run-goals.mjs`, `STAGE_NAMES` | **No test notices. The goal is simply not there** |
 | 19 | Joke for dying to a new hazard | `run-lore.mjs`, `CAUSES` | Nobody notices: a general line is used |
-| 20 | Counts and documents | `tests/`, `README.md`, `docs/BOSSES.md` | See step 9 |
+| 20 | Stage screen words | `run-mastery.mjs`, `PLACES` | A test tells you |
+| 21 | Stage picture and its three walkers | `run-scenes.mjs`, `ROOMS` and `LOCALS` | The game does not start |
+| 22 | Stage sound | `run-ambience.mjs`, `amb-<id>` | A test tells you |
+| 23 | Counts and documents | `tests/`, `README.md`, `docs/BOSSES.md` | See step 10 |
 
 ## Traps
 
@@ -372,7 +377,14 @@ library: { bpm: 112, root: 50, scale: 'dorian', lead: 'reed', comp: 'pluck', bas
 
 The crowd version, the boss bands, the secret boss theme and the low-health version are made from this automatically. Write your own melody. Then listen to it for a few minutes, because players will.
 
-## Step 9: finish and check
+## Step 9: the stage screen
+
+- `PLACES` in `run-mastery.mjs`: `{ line: 'Health inspection pending since 1987.', hard: 3, perils: [['foe:fries', 'Slippery grease puddles'], ...] }`. The icon comes first. Medals, objectives and the cosmetics count are worked out from the rest. A butt with a `proof` against this floor gets its Home Turf by itself.
+- `ROOMS` in `run-scenes.mjs`: the world is 480 by 270 and the floor starts at 184. `back(g)` is painted once and kept: put everything that stands still there. `live(c, t, o)` runs every frame: a few moving things, each in its own rhythm. `front(c, t, o)` is optional, for snow or embers in front of everybody. Use `t` and never a random number, or it flickers. Keep the main things between x 60 and 420, because cards crop the sides.
+- `LOCALS` in the same file: three enemies that walk through it.
+- `amb-<id>` in `run-ambience.mjs`: under 2.6 seconds, quiet.
+
+## Step 10: finish and check
 
 **Numbers and documents**
 
@@ -390,14 +402,14 @@ node tests/fights.test.mjs 0/4        # parts 0/4 to 3/4; bosses and overtime wo
 node tests/run.test.mjs 1/4           # parts 1/4 to 4/4; returns works the same way
 ```
 
-**Then play it.** The tests cannot see. `python3 -m http.server 8000 --directory dist`, open http://localhost:8000/, press "Unlock all stages" on the Stages tab, and check:
+**Then play it.** The tests cannot see. `python3 -m http.server 8000 --directory dist`, open http://localhost:8000/, pick Sandbox on the Stages tab and press "Unlock all stages", and check:
 
 - [ ] Every new enemy appears and is drawn, and none looks like another
 - [ ] Every new boss: arriving, all four phases, losing its loose part, and its last scene
-- [ ] The rivals at 9:00, the secret boss, and the monster ("Skip to 30:00 here")
+- [ ] The rivals at 9:00, the secret boss, and the monster ("Jump to 30:00" in Sandbox)
 - [ ] The hazard can be seen in time, on this floor's colors, with several enemies on top of it
 - [ ] The stage object, and whether you notice it
-- [ ] The stage card, the Guide, and the Crapendium page of each boss
+- [ ] The stage card and its picture (also with less movement), the Guide, and the Crapendium page of each boss
 - [ ] Each new drop, worn in the wardrobe
 - [ ] On a phone-sized screen, upright and sideways
 - [ ] With "Less movement" on and "Flashing effects" off. Nothing may flash more than three times a second
@@ -417,7 +429,7 @@ node tests/run.test.mjs 1/4           # parts 1/4 to 4/4; returns works the same
 3. The new enemies.
 4. The 15:00 boss, then the others one at a time.
 5. The secret boss and the monster.
-6. Drops, bios and goal.
+6. Drops, bios, goal and the stage screen.
 7. The full check above.
 
 The tests complain until step 5 is done, because every stage must have a secret boss and a monster. That is normal while you are building; do not put it on `main` before they pass.
