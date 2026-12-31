@@ -74,7 +74,20 @@ function paintButt(c, def, r) {
   const [seam, long] = def.crease || [line, 1.12], crease = []; for (let i = 0; i <= 16; i++) { const t = i / 16; crease.push([-Math.sin(t * Math.PI) * r * .035, (-.5 + t * long) * r]); } for (let i = 16; i >= 0; i--) { const t = i / 16; crease.push([Math.sin(t * Math.PI) * r * .03, (-.5 + t * long) * r]); }
   c.fillStyle = seam; c.fill(smooth(crease)); last7(c, def, r, KIT); if (!CLIPPED.includes(def.deco)) DECO[def.deco]?.(c, r, body); c.restore();
 }
-const buttSprite = def => sprite('butt' + def.id, 320, c => paintButt(c, def, 78));
+const buttSprite = def => def.tint ? repaint(def) : sprite('butt' + def.id, 320, c => paintButt(c, def, 78));
+/** Mastery colors: 1 turns every color around, 2 casts the whole butt in gold (or in porcelain, if it was gold already). Done by hand, as not every browser can filter a canvas. */
+function repaint(def) {
+  const key = `butt${def.id}~${def.tint}`; if (cache.has(key)) return cache.get(key); const { tint, ...plain } = def, from = buttSprite({ ...plain, tint: 0, tones: def.old || def.tones }), out = document.createElement('canvas'); out.width = from.width; out.height = from.height; const c = out.getContext('2d'); c.drawImage(from, 0, 0);
+  const img = c.getImageData(0, 0, out.width, out.height), d = img.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) [d[i], d[i + 1], d[i + 2]] = shade(d[i], d[i + 1], d[i + 2], def); c.putImageData(img, 0, 0); cache.set(key, out); return out;
+}
+const CAST = { gold: [[58, 32, 12], [196, 128, 30], [255, 214, 84], [255, 250, 214]], bowl: [[38, 44, 66], [142, 160, 190], [226, 236, 246], [255, 255, 255]] };
+function shade(r, g, b, def) {
+  const l = (r * .3 + g * .59 + b * .11) / 255; if (def.tint === 2) { const m = CAST[['gold', 'goldthrone', 'butter', 'bee', 'holy'].includes(def.id) ? 'bowl' : 'gold'], u = Math.min(2.999, l * 3), i = Math.floor(u), k = u - i; return m[i].map((v, n) => v + (m[i + 1][n] - v) * k); }
+  const top = Math.max(r, g, b), low = Math.min(r, g, b), span = top - low; if (span < 30 && def.grey) { const [p, q, o] = def.grey; return [r * p, g * q, b * o].map(v => Math.min(255, v)); } if (span < 14) return [r, g, b]; const turn = def.hue || 150, a = turn * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), y = l * 255, u = r - y, w = b - y, u2 = u * cs - w * sn, w2 = u * sn + w * cs; return [y + u2, y - (u2 * .3 + w2 * .11) / .59, y + w2].map(v => Math.max(0, Math.min(255, v)));
+}
+const dyes = new Map(), hex = v => '#' + v.map(n => Math.round(n).toString(16).padStart(2, '0')).join('');
+/** The same butt in one of its mastery colors. Only the paint changes. */
+export function dyed(def, tint) { if (!tint) return def; const key = def.id + tint; if (!dyes.has(key)) { const next = { ...def, tint, old: def.tones, hue: 110 + def.id.length * 37 % 140 }; { const [p, q, o] = [1, 3, 5].map(i => parseInt(def.tones[0].slice(i, i + 2), 16)); if (Math.max(p, q, o) - Math.min(p, q, o) < 40) next.grey = [[1.12, .72, .6], [.62, .95, 1.15], [.95, .7, 1.12]][def.id.length % 3]; } next.tones = def.tones.map(t => hex(shade(...[1, 3, 5].map(i => parseInt(t.slice(i, i + 2), 16)), next))); dyes.set(key, next); } return dyes.get(key); }
 // Outfits, painted once each; run-looks.mjs decides what goes together and where it sits. Some also have a part that goes behind.
 const WEAR = { ...outfits(KIT), ...outfits2(KIT), ...outfits3(KIT), ...outfits4(KIT), ...gearArt({ ...KIT, picture: (n, z) => picture(n, z) }, GEAR) };
 /** Trails and glows move, so they are painted live: `floor` is the part that lies behind you, on the ground. */
@@ -163,8 +176,8 @@ function walker(c, def, p, r, t, squash = 0, fit = null, open = 0) {
 }
 /** The lobby preview: the chosen butt moving the way it does in a run. */
 export function preview(canvas, def, t, fit, move) {
-  const c = canvas.getContext('2d'), s = 320, big = canvas.width / s, m = STYLES[def.move], u = t % 5, moving = m.restless || u < 3.8, dir = Math.floor(t / 5) % 2 ? -1 : 1, hop = m.hop ? (t / m.hop.time) % 1 : 0, surge = m.surge && moving && t % m.surge.every < m.surge.time ? 1 : 0, rush = m.rush ? Math.min(1, u / m.rush.time) * moving : 0;
-  if (!move) c.clearRect(0, 0, canvas.width, canvas.height); c.save(); c.setTransform(big, 0, 0, big, 0, 0); c.translate(s / 2, s / 2 + (move ? (m.hop ? -10 : 17) : 0) + (m.hop ? 58 : 8)); c.scale(m.hop ? 2.5 : 3, m.hop ? 2.5 : 3); c.lineCap = c.lineJoin = 'round';
+  const c = canvas.getContext('2d'), s = 320, big = canvas.width / s, m = STYLES[def.move], u = t % 5, moving = move?.still ? false : m.restless || move?.going || u < 3.8, dir = Math.floor(t / 5) % 2 ? -1 : 1, hop = m.hop ? (t / m.hop.time) % 1 : 0, surge = m.surge && moving && t % m.surge.every < m.surge.time ? 1 : 0, rush = m.rush ? Math.min(1, u / m.rush.time) * moving : 0;
+  if (!move) c.clearRect(0, 0, canvas.width, canvas.height); c.save(); if (move?.at) { const [X, Y, K] = move.at; c.setTransform(K, 0, 0, K, X - 160 * K, Y - 168 * K); } else c.setTransform(big, 0, 0, big, 0, 0); c.translate(s / 2, s / 2 + (move ? (m.hop ? -10 : 17) : 0) + (m.hop ? 58 : 8)); c.scale(m.hop ? 2.5 : 3, m.hop ? 2.5 : 3); c.lineCap = c.lineJoin = 'round';
   const x = m.skip && moving ? (mix(Math.floor(t * 6.5)) - .5) * 15 : m.warp && moving ? [-12, 12, 0][Math.floor(t / m.warp.every) % 3] : surge * dir * 8, p = { x, y: 0, vx: moving ? dir * 150 * (1 + surge) : 0, vy: 0, fx: dir, fy: 0, moving, clock: m.warp ? t % m.warp.every : t, air: m.hop && moving && hop < m.hop.up ? Math.sin(hop / m.hop.up * Math.PI) : 0, turn: moving ? dir * t * (3 + rush * 4) : 0, rush, lunge: surge, hop: moving ? hop : 0, pole: Math.floor(t / 2.5) % 2 ? 1 : -1, junk: rush * .8, pump: .5, shell: 2 };
   p.low = .6; oval(c, x, 38, 32 - (move?.lift || 0) * .4, 8, '#0f203044'); if (move) { c.translate(x, -(move.lift || 0)); const w = move.turn ?? 1, high = ['float', 'buzz', 'leap'].includes(def.move), low = ['roll', 'wheel', 'sit', 'strut'].includes(def.move), n = (move.small || 1) * (high ? .84 : low ? .82 : 1), foot = low ? 4 : 38; c.translate(0, foot); c.scale((Math.abs(w) < .06 ? .06 : w) * n, n); c.translate(-x, -foot); } effects(c, fit, x, 0, 27, t, following(x, 0, dir, t, 27), move?.calm); walker(c, def, p, 27, t, move?.squash || 0, fit); c.restore();
 }
@@ -174,6 +187,7 @@ export function portrait(canvas, def, dark) { const c = canvas.getContext('2d'),
 // ---- Enemies -------------------------------------------------------------
 // Painted at radius ~50 on a 160px canvas.
 const FOES = {
+  dummy(c, f) { stroke(c, INK, 13, [0, 30], [0, 62]); stroke(c, '#9a6b3f', 7, [0, 30], [0, 62]); oval(c, 0, 62, 26, 7, INK); oval(c, 0, 61, 22, 4.5, '#9a6b3f'); stroke(c, INK, 13, [-52, 6], [52, 6]); stroke(c, '#9a6b3f', 7, [-50, 6], [50, 6]); box(c, -34, -36, 68, 74, 26); ink(c, f); circle(c, 0, 4, 20); ink(c, '#fff', 3); circle(c, 0, 4, 12); ink(c, '#ff5f6e', 3); oval(c, 0, 4, 4, 4, '#fff'); eyes(c, 0, -22, 11, 6); for (const y of [-6, 14, 28]) stroke(c, '#a5803f', 3, [-32, y], [-25, y + 3]); },
   germ(c, f) { c.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, r = 42 + Math.sin(a * 9) * 7; c.lineTo(Math.cos(a) * r, Math.sin(a) * r); } c.closePath(); ink(c, f); oval(c, -14, -20, 14, 8, '#fff5'); oval(c, 20, 22, 7, 7, '#4d9a3d'); oval(c, -26, 18, 5, 5, '#4d9a3d'); eyes(c, 0, -2); stroke(c, INK, 5, [-10, 20], [0, 15], [10, 20]); },
   fly(c, f) { for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 32, -20, 32, 16, s * -.5, 0, TAU); ink(c, '#d9efffcc', 3); } c.beginPath(); c.ellipse(0, 6, 28, 36, 0, 0, TAU); ink(c, f); stroke(c, '#2b3145', 6, [-22, 14], [22, 14]); stroke(c, '#2b3145', 6, [-18, 28], [18, 28]); for (const s of [-1, 1]) { circle(c, s * 14, -18, 14); ink(c, '#e2475b', 3); oval(c, s * 14 - 4, -23, 4, 4, '#fff'); } },
   soap(c, f) { box(c, -46, -28, 92, 60, 24); ink(c, f); box(c, -32, -20, 64, 18, 9); c.fillStyle = '#ffd3e5'; c.fill(); eyes(c, 0, 8, 14, 7); for (const [x, y, r] of [[-40, -36, 9], [-22, -44, 6], [38, -38, 11]]) { circle(c, x, y, r); ink(c, '#eefaff', 2.5); } },
@@ -205,9 +219,9 @@ export function outfitIcon(canvas, id) {
   const cut = cuts[id] ??= (() => {
     const t = document.createElement('canvas'); t.width = t.height = 400; const g = t.getContext('2d', { willReadFrequently: true }); g.lineCap = g.lineJoin = 'round'; g.translate(200, 200); WEAR[id + ':icon']?.(g); dress(g, BUTTS[0], [id], 320, true); dress(g, BUTTS[0], [id], 320);
     const d = g.getImageData(0, 0, 400, 400).data; let l = 400, r = 0, a = 400, b = 0; for (let y = 0; y < 400; y += 2) for (let x = 0; x < 400; x += 2) if (d[(y * 400 + x) * 4 + 3] > 40) { if (x < l) l = x; if (x > r) r = x; if (y < a) a = y; if (y > b) b = y; }
-    return { t, l, a, w: Math.max(8, r - l + 2), h: Math.max(8, b - a + 2) };
+    const w = Math.max(8, r - l + 2), h = Math.max(8, b - a + 2), z = Math.min(1, 190 / Math.max(w, h)), q = document.createElement('canvas'); q.width = Math.ceil(w * z); q.height = Math.ceil(h * z); const x = q.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(t, l, a, w, h, 0, 0, q.width, q.height); return { t: q, w, h };
   })(), k = Math.min(s * .94 / cut.w, s * .94 / cut.h, s / 60);
-  c.drawImage(cut.t, cut.l, cut.a, cut.w, cut.h, (s - cut.w * k) / 2, (s - cut.h * k) / 2, cut.w * k, cut.h * k);
+  c.drawImage(cut.t, (s - cut.w * k) / 2, (s - cut.h * k) / 2, cut.w * k, cut.h * k);
 }
 export function outfitPortrait(canvas, def, fit) { fit = [].concat(fit); const c = canvas.getContext('2d'), s = canvas.width; c.clearRect(0, 0, s, s); c.save(); c.translate(s / 2, s * .6); const z = s * .92; effects(c, fit, 0, 0, z * 78 / 320, 1.3, following(0, 0, 1, 1.3, z * 78 / 320, 1.25)); dress(c, def, fit, z, true); c.drawImage(buttSprite(def), -z / 2, -z / 2, z, z); dress(c, def, fit, z); c.restore(); }
 export function objectPortrait(canvas, id) { const c = canvas.getContext('2d'); c.clearRect(0, 0, canvas.width, canvas.height); c.drawImage(object(id), 0, 0, canvas.width, canvas.height); }
@@ -485,7 +499,7 @@ export class RunView {
     if (!run.meal) effects(c, this.fit, p.x, p.y, r, t, null, this.calm, false);
     if (run.glitched > t) for (let i = 0; i < 7; i++) { const q = i + Math.floor(t * 12) * 5; c.fillStyle = ['#ff2fa8aa', '#2fffe0aa', '#fff27aaa'][i % 3]; c.fillRect(p.x + (mix(q) - .5) * r * 3.4, p.y + (mix(q + 9) - .5) * r * 3.2, 6 + mix(q + 3) * 20, 5); }
     if (p.hidden > 0) c.globalAlpha *= .3; if (p.ghosted > 0 || run.butt.id === 'ghostly') c.globalAlpha *= p.ghosted > 0 ? .42 : .86; if (p.ghosted > 0) { circle(c, p.x, p.y, r * 1.8); c.strokeStyle = '#a9f5ec'; c.lineWidth = 3; c.setLineDash([7, 8]); c.stroke(); c.setLineDash([]); }
-    const high0 = p.high || 0, z0 = 1 + high0 / 900; walker(c, run.butt, high0 ? { ...p, y: p.y - high0 } : p, r * z0 * (1 + (p.junk || 0) * .22), t, this.squash, run.stage.fit ? [...this.fit || [], run.stage.fit] : this.fit, this.open); c.globalAlpha = 1;
+    const high0 = p.high || 0, z0 = 1 + high0 / 900; walker(c, this.skin?.id === run.butt.id ? this.skin : run.butt, high0 ? { ...p, y: p.y - high0 } : p, r * z0 * (1 + (p.junk || 0) * .22), t, this.squash, run.stage.fit ? [...this.fit || [], run.stage.fit] : this.fit, this.open); c.globalAlpha = 1;
     // Standing in something: it comes up over the feet.
     if (p.floor && p.floor !== 'ice' && !p.high && !(p.air > .2) && PATCHES[p.floor] && !run.butt.proof?.floors?.includes(p.floor) && !(run.style.solid && p.floor !== 'lava' && !run.style.sit)) { const look = PATCHES[p.floor], y = p.y + r * 1.22, moving = Math.min(1, Math.hypot(p.vx, p.vy) / 120); oval(c, p.x, y, r * 1.05, r * .34, look.color); c.strokeStyle = look.edge; c.lineWidth = 3; c.stroke(); for (let i = 0; i < 5; i++) { const u = (t * 1.6 + i * .2) % 1, a = i * 2.4 + 1, h = p.floor === 'lava' ? 1 : moving; if (h > .15) oval(c, p.x + Math.cos(a) * r * (.7 + u * .7), y - Math.sin(u * Math.PI) * r * .8 * h, 4.5 * (1 - u) + 1, 4.5 * (1 - u) + 1, look.edge); } }
     if (run.s.taken <= 0) { circle(c, p.x, p.y, r * 1.75); c.strokeStyle = '#ffd84f'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#ffd84f33'; c.fill(); }
@@ -493,5 +507,5 @@ export class RunView {
   }
 }
 /** The same brushes for the pictures of the stages: see run-scenes.mjs. */
-export const STUDIO = { ...KIT, picture, object, foe: foeSprite, butt: buttSprite, walker, effects, following, temple: TEMPLE, styles: STYLES, die: dieFace, duck: duckSprite };
+export const STUDIO = { ...KIT, picture, object, foe: foeSprite, butt: buttSprite, walker, effects, following, temple: TEMPLE, styles: STYLES, die: dieFace, duck: duckSprite, has: n => hasIcon(n) || n.includes(':') };
 export { BUTTS, WEAPONS, byId };

@@ -10,7 +10,6 @@ import { EVERY } from './run-crapendium.mjs';
 
 const TICK = '<svg class="st-tick" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.5l3.5 3.5L17 8.5"/></svg>';
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5C4 15 2 11 3 7.500 4 4 9 3 12 7c3-4 8-3 9 .5 1 3.500-1 7.500-9 13z"/></svg>';
-const CHEVRON = '<svg class="st-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>';
 const RIBBON = '<span class="st-ribbon" aria-hidden="true"><i></i><i></i><svg viewBox="0 0 60 60"><g class="a"><path d="M30 34L46 4l5 3-15 31z"/><circle cx="22" cy="46" r="8"/></g><g class="b"><path d="M30 34L14 4 9 7l15 31z"/><circle cx="38" cy="46" r="8"/></g></svg></span>';
 const TOLD = {
   standard: () => '', endless: e => `<b>No finish line.</b> The win screen never stops you, and a monster turns up every fifteen minutes. ${e.save.endless[e.at.id] ? `Your longest here: ${e.clock(e.save.endless[e.at.id])}.` : 'It keeps a record of its own.'}`,
@@ -59,12 +58,11 @@ export function stageScreen(env) {
     if (ui.mode !== 'daily' && !open(x)) return `<button class="go" data-act="start" disabled>LOCKED</button>`;
     return `<button class="go" data-act="start">${short ? 'START' : START[ui.mode]}</button>`;
   }
-  const bar = () => { const x = nowAt(), n = medals(save(), x).filter(m => m.done).length; return `<button data-act="sheet" aria-label="${x.name}: all the details"><canvas id="stThumb"></canvas><span><b>${x.name}</b><small>${open(x) || ui.mode === 'daily' ? ui.mode === 'standard' ? `${n} of 5 medals` : MODES.find(m => m[0] === ui.mode)[1] : 'Locked'}</small></span>${CHEVRON}</button>${go(x, true)}`; };
 
   function html() {
     wideNow = wide(); if (!byId(STAGES, ui.at)) ui.at = save().stage;
     return `<div class="st-modes" role="radiogroup" aria-label="Game mode">${MODES.map(([id, n, i]) => `<button role="radio" data-mode="${id}" aria-checked="${ui.mode === id}">${pic(i)}<span>${n}</span></button>`).join('')}</div>
-      <div class="st-wrap ${wideNow ? 'wide' : ''}"><div class="rs-scroll"><div class="st-filters"><div>${FILTERS.map(([id, n]) => `<button data-filter="${id}" aria-pressed="${ui.filter === id}">${n}</button>`).join('')}</div><button data-act="random">${pic('dice')}<span>Random Stage</span></button></div><div class="st-grid">${grid()}</div></div>${wideNow ? `<aside class="st-panel" aria-labelledby="stName">${panel()}</aside>` : ''}</div>${wideNow ? '' : ui.sheet ? `<button class="st-back" data-act="unsheet" aria-label="Back to the stages" tabindex="-1"></button><div class="st-sheet" role="dialog" aria-modal="true" aria-labelledby="stName"><button class="st-grab" data-act="unsheet" aria-label="Back to the stages"><i></i></button>${panel()}</div>` : `<div class="st-bar">${bar()}</div>`}`;
+      <div class="st-wrap ${wideNow ? 'wide' : ''}"><div class="rs-scroll"><div class="st-filters"><div>${FILTERS.map(([id, n]) => `<button data-filter="${id}" aria-pressed="${ui.filter === id}">${n}</button>`).join('')}</div><button data-act="random">${pic('dice')}<span>Random Stage</span></button></div><div class="st-grid">${grid()}</div></div>${wideNow ? `<aside class="st-panel" aria-labelledby="stName">${panel()}</aside>` : ''}</div>${wideNow ? '' : ui.sheet ? `<button class="st-back" data-act="unsheet" aria-label="Back to the stages" tabindex="-1"></button><div class="st-sheet" role="dialog" aria-modal="true" aria-labelledby="stName"><button class="st-grab" data-act="unsheet" aria-label="Back to the stages"><i></i></button>${panel()}</div>` : ''}`;
   }
 
   // ---- Painting ----------------------------------------------------------------------
@@ -73,7 +71,7 @@ export function stageScreen(env) {
   const big = (el, t, small) => { const x = nowAt(), d = env.daily(), s = save(); fit(el); scene(el, x, t, { small, calm: env.calm(), locked: !open(x) && ui.mode !== 'daily', butt: ui.mode === 'daily' ? d.butt : byId(BUTTS, s.butt) || BUTTS[0], fit: s.worn, known: id => discovered(s, x, id) }); };
   const faces = () => env.root().querySelectorAll('[data-boss]').forEach(el => foePortrait(el.querySelector('canvas'), byId(EVERY, el.dataset.boss), el.classList.contains('dark')));
   function after() {
-    const t = performance.now() / 1000, r = env.root(); cards = [...r.querySelectorAll('[data-art]')]; for (const el of cards) el.fresh = true; faces(); act = null; const v = $('#stView'); if (v) big(v, t); if ($('#stThumb')) big($('#stThumb'), t, true); for (const el of cards) if (seen(el)) { art(el, t); el.fresh = false; }
+    const t = performance.now() / 1000, r = env.root(); cards = [...r.querySelectorAll('[data-art]')]; for (const el of cards) el.fresh = true; faces(); act = null; const v = $('#stView'); if (v) big(v, t); if (null) big(null, t, true); for (const el of cards) if (seen(el)) { art(el, t); el.fresh = false; }
     $('.st-goals')?.addEventListener('toggle', e => { ui.more = e.target.open; }); const s = save(); if (s.lastWin && !s.lastWin.seen) { s.lastWin.seen = true; env.persist(); }
     if ($('.st-ribbon') && !cutAt) { cutAt = performance.now(); env.fx('ribbon'); }
     if ($('.st-sheet')) { for (const q of ['.rs-top', '.rs-tabs', '.st-modes', '.st-wrap']) $(q).inert = true; swipe($('.st-sheet')); }
@@ -86,14 +84,14 @@ export function stageScreen(env) {
     if (cutAt && now > cutAt + 2300) { cutAt = 0; const s = save(); env.root().querySelectorAll('.st-ribbon').forEach(el => { s.opened.push(el.parentNode.dataset.card); el.remove(); }); env.persist(); }
     if (act) { const u = t - act.at; if (u > 1.5 || env.calm()) { foePortrait(act.el, act.def, act.dark); act = null; } else if (!act.dark) bossPreview(act.el, act.def, t, { act: u < .9 ? 'hurt' : 'taunt' }); }
     if (env.calm()) { for (const el of cards) if (el.fresh && seen(el)) { el.fresh = false; art(el, t); } return; }
-    odd = !odd; if (v && odd) big(v, t); else if (!v && odd && $('#stThumb')) big($('#stThumb'), t, true); if (ui.sheet && !wideNow) return;
+    odd = !odd; if (v && odd) big(v, t); else if (!v && odd && null) big(null, t, true); if (ui.sheet && !wideNow) return;
     const hot = cards.find(el => el.closest('.st-card').matches(':hover,:focus-within')), up = cards.filter(seen); if (hot && !odd) art(hot, t); for (let i = 0; i < (up.length > 6 ? 2 : 1); i++) { const el = up[turn++ % (up.length || 1)]; if (el && el !== hot) { art(el, t); el.fresh = false; } }
   }
 
   // ---- Touching things ---------------------------------------------------------------
   const mark = x => env.root().querySelectorAll('.st-card').forEach(el => { const on = el.dataset.card === x.id; el.classList.toggle('on', on); el.querySelector('[data-stage]').setAttribute('aria-pressed', on); });
   /** The panel, the bar and the cards, without starting the whole screen over. */
-  function refresh(top) { const p = $('.st-panel') || $('.st-sheet'), y = p?.querySelector('.st-in').scrollTop || 0; if ($('.st-panel')) { p.innerHTML = panel(); p.querySelector('.st-in').scrollTop = top ? 0 : y; } else if ($('.st-bar')) $('.st-bar').innerHTML = bar(); act = null; faces(); const t = performance.now() / 1000; if ($('#stView')) big($('#stView'), t); if ($('#stThumb')) big($('#stThumb'), t, true); $('.st-goals')?.addEventListener('toggle', e => { ui.more = e.target.open; }); }
+  function refresh(top) { const p = $('.st-panel') || $('.st-sheet'), y = p?.querySelector('.st-in').scrollTop || 0; if ($('.st-panel')) { p.innerHTML = panel(); p.querySelector('.st-in').scrollTop = top ? 0 : y; } env.bar(); act = null; faces(); const t = performance.now() / 1000; if ($('#stView')) big($('#stView'), t); if (null) big(null, t, true); $('.st-goals')?.addEventListener('toggle', e => { ui.more = e.target.open; }); }
   function pick(x, show = false) {
     const s = save(); if (ui.mode === 'daily') { ui.mode = 'standard'; env.root().querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-checked', b.dataset.mode === 'standard')); }
     ui.at = x.id; if (open(x)) { s.stage = x.id; env.persist(); } mark(x); env.fx('amb-' + x.id); if (show) env.root().querySelector(`[data-card="${x.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: env.calm() ? 'auto' : 'smooth' });
@@ -119,5 +117,5 @@ export function stageScreen(env) {
     if (d.boss) { const def = byId(EVERY, d.boss), dark = el.classList.contains('dark'); if (act) foePortrait(act.el, act.def, act.dark); act = { el: el.querySelector('canvas'), def, dark, at: performance.now() / 1000 }; $('.st-who').innerHTML = dark ? 'You have not met this one yet.' : `<b>${def.name}</b> ${def.quote ? `"${def.quote}"` : ''}`; el.classList.remove('poke'); void el.offsetWidth; el.classList.add('poke'); if (!dark) env.voice(def); return true; }
     const own = { sheet: () => sheet(true), unsheet: () => sheet(false), random, soft() { ui.soft = !ui.soft; el.setAttribute('aria-checked', ui.soft); } }[d.act]; own?.(); return !!own;
   }
-  return { ui, html, after, frame, click, refresh, close: () => ui.sheet && !wideNow ? (sheet(false), true) : false, visit() { ui.at = save().stage; ui.sheet = false; hop = []; }, kind: () => ({ standard: '', sandbox: 'test' }[ui.mode] ?? ui.mode), label: () => ({ daily: 'Start Daily Run', rush: 'Start Boss Rush', endless: `Start Endless in ${byId(STAGES, save().stage).name}`, sandbox: 'Start Test Run' }[ui.mode]) };
+  return { ui, html, after, frame, click, refresh, at: nowAt, open(id, kind, back) { if (!back) { ui.mode = ui.mode === 'daily' ? 'standard' : ui.mode; ui.filter = 'all'; } ui.at = id; if (open(byId(STAGES, id))) { save().stage = id; env.persist(); } ui.sheet = !wide(); }, close: () => ui.sheet && !wideNow ? (sheet(false), true) : false, visit() { ui.at = save().stage; ui.sheet = false; hop = []; }, kind: () => ({ standard: '', sandbox: 'test' }[ui.mode] ?? ui.mode), label: () => ({ daily: 'Start Daily Run', rush: 'Start Boss Rush', endless: `Start Endless in ${byId(STAGES, save().stage).name}`, sandbox: 'Start Test Run' }[ui.mode]) };
 }

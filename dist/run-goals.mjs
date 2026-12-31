@@ -128,6 +128,8 @@ export const reached = (g, run, save) => g.have ? g.have(save) >= g.of : !(run.m
 const num = n => Math.floor(n).toLocaleString('en-US');
 /** Goals about a butt nobody has found yet are not on the list. */
 export const listed = save => GOALS.filter(g => !g.secret || save.found?.includes(g.secret) || save.goals.includes(g.id));
+/** How far along a goal is: [have, of]. */
+export const standing = (g, save) => save.goals.includes(g.id) ? [1, 1] : g.have ? [Math.min(g.of, g.have(save)), g.of] : [0, 1];
 export function goalsHtml(save, pic) {
   const GOALS = listed(save);
   const done = g => save.goals.includes(g.id), part = g => g.have ? Math.min(1, g.have(save) / g.of) : 0, bar = g => done(g) || !g.have ? '' : part(g) >= 1 ? '<p class="rs-news">Ready: pays out after your next run</p>' : g.of > 1 ? `<div class="rs-share"><u style="width:${part(g) * 100}%"></u></div><small>${num(Math.min(g.of, g.have(save)))} of ${num(g.of)}${g.unit ? ' ' + g.unit : ''}</small> ` : '';

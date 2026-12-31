@@ -10,7 +10,7 @@ export function rolled(was, now, tries, at) { show = { kind: 'roll', at, was, no
 export const still = () => { show = null; };
 
 /** One frame. With less movement the new look is simply there. */
-export function fitting(canvas, def, t, worn, calm) {
+export function fitting(canvas, def, t, worn, calm, o = {}) {
   let look = worn, pose = { calm }, dice = null, burst = -1; const u = show ? Math.max(0, t - show.at) : 9; if (show && (calm || u > 2.4)) show = null;
   if (show?.kind === 'twirl') { look = u < TWIRL * .28 ? show.was : show.now; pose = spin(u / TWIRL); burst = u - TWIRL * .8; }
   if (show?.kind === 'roll') {
@@ -18,9 +18,9 @@ export function fitting(canvas, def, t, worn, calm) {
     else { look = show.now; pose = spin((u - ROLL) / TWIRL); burst = u - ROLL - .1; }
     dice = u;
   }
-  const c = canvas.getContext('2d'), k = canvas.width / 320; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); c.setTransform(k, 0, 0, k, 0, 0); c.lineJoin = c.lineCap = 'round';
-  rays(c, calm ? 0 : t); preview(canvas, def, t, look, pose);
-  c.setTransform(k, 0, 0, k, 0, 0);
+  const c = canvas.getContext('2d'), k = Math.min(canvas.width, canvas.height) / 320, left = (canvas.width - 320 * k) / 2, z = o.zoom || 1; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); o.back?.(c, canvas); c.setTransform(k, 0, 0, k, left, 0); c.lineJoin = c.lineCap = 'round';
+  if (!o.back) rays(c, calm ? 0 : t); if (!show && o.act) pose[o.act === 'stand' ? 'still' : 'going'] = true; preview(canvas, def, o.act === 'run' ? t * 2.1 : t, look, { ...pose, at: [left + 160 * k, (z > 1 ? 178 : 168) * k, k * z] });
+  c.setTransform(k, 0, 0, k, left, 0);
   if (worn.length) [[36, 92, 13, 0], [286, 66, 11, 1.3], [292, 208, 9, 2.6]].forEach(([x, y, r, o]) => twinkle(c, x, y, r * (calm ? .8 : .55 + .45 * Math.sin(t * 2.4 + o)), '#fff6b8'));
   if (burst > 0 && burst < .7) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + .2, d = 60 + 120 * (1 - (1 - burst / .7) ** 3); twinkle(c, 160 + Math.cos(a) * d, 158 + Math.sin(a) * d * .85, 13 * (1 - burst / .7) + 1, ['#ffd84f', '#ffffff', '#ff7ab8'][i % 3]); }
   if (dice !== null) for (const s of [0, 1]) die(c, dice - s * .07, s, show.face);

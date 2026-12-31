@@ -96,6 +96,7 @@ export const gear = kit => {
     bowtie2(c, a, b) { sh(c, 'M0 -54Q-40 -86 -50 -58Q-46 -24 0 -46Q46 -24 50 -58Q40 -86 0 -54Z', a); li(c, b, 4, 'M-42 -58Q-26 -62 -12 -52M42 -58Q26 -62 12 -52'); circle(c, 0, -50, 10); ink(c, b, 3); },
     veil(c, a, b) { two(s => sh(c, `M${s * 20} -74Q${s * 104} -70 ${s * 100} 70Q${s * 84} 78 ${s * 72} 62Q${s * 84} -20 ${s * 24} -58Z`, a + 'cc')); sh(c, 'M-48 -58Q0 -84 48 -58Q0 -66 -48 -58Z', b, 3); for (let i = -2; i <= 2; i++) { circle(c, i * 18, -72 + Math.abs(i) * 3, 7); ink(c, i % 2 ? b : a, 3); } },
     // ---- On one cheek
+    sash(c, a, b, i) { sh(c, 'M-86 -30Q-40 6 0 30T72 58L56 70Q18 58 -14 44T-90 -4Z', a, 3.5); li(c, '#fff9', 3, 'M-84 -22Q-38 13 2 36T64 60'); circle(c, -2, 36, 17); ink(c, '#ffd24a', 3.5); circle(c, -2, 36, 12); ink(c, b, 2); icon(c, i, -2, 36, 22); },
     patch(c, a, b, i) { at(c, 45, -10, 1, () => { box(c, -31, -29, 62, 58, 12); ink(c, b); box(c, -25, -23, 50, 46, 8); c.fillStyle = a; c.fill(); icon(c, i, 0, 0, 44); }, .13); },
     // ---- From the hips down
     belt(c, a, b, i) { sh(c, 'M-88 14Q0 40 88 14L84 36Q0 62 -84 36Z', a); c.setLineDash([2, 18]); li(c, b, 6, 'M-80 26Q0 50 80 26'); c.setLineDash([]); box(c, -22, 22, 44, 36, 8); ink(c, b); icon(c, i, 0, 40, 30); },

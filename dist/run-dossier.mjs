@@ -213,11 +213,14 @@ const EXTRA = {
 };
 
 /** Which part of the body each shape belongs to. */
+import { BUTTS } from './run-data.mjs';
 export const SLOT_OF = {
   hat: 'bob beehive box2 brim band muffs hard bun orbithat globe pipehat straw bucket2 flowers wavehat crown beanie2 trapper sirenhat cap2 cap3 pharaoh peak hood2 tier fedora tophat2 hosehat showerhat flamehat stem windhat curls halo2 points bigear',
   eyes: 'round square goggles2 scope glow bugeyes cat emblem monocle2 shutters2 patch2 alieneyes galaxyeyes spiral2 pixelshades',
-  face: 'stachio beard gasmask fangs2 tongue grill chew nose beak smile2 goatee', neck: 'tie chain scarf collar collar3 bib lei boa bowtie2 veil', cheek: 'patch',
-  pants: 'belt gloves apron coat shorts2 vest diaper2 leotard2 armies wrap suspend tutu pinstripe suit towel2', back: 'cape2 cape3 tank pole tail tail2 sign fan arms wings2 wings3 shell2 ring2 skis2 tails jet', trail: 'trail',
+  face: 'stachio beard gasmask fangs2 tongue grill chew beak smile2 goatee', neck: 'tie chain scarf collar collar3 bib lei boa bowtie2 veil', cheek: 'patch',
+  pants: 'belt apron coat shorts2 vest diaper2 leotard2 armies wrap suspend tutu pinstripe suit towel2', back: 'cape2 cape3 tank pole sign fan arms wings2 wings3 shell2 ring2 skis2 tails jet', trail: 'trail',
+  // These hang where nothing else does, so they go with everything.
+  extra: 'gloves tail tail2 nose',
 };
 const slotOf = Object.fromEntries(Object.entries(SLOT_OF).flatMap(([s, list]) => list.split(' ').map(x => [x, s])));
 
@@ -225,7 +228,9 @@ const slotOf = Object.fromEntries(Object.entries(SLOT_OF).flatMap(([s, list]) =>
 const items = (boss, list, tag) => list.map((row, i) => { const [shape, name, a, b, icon, way] = row.split('|'); return { id: `${boss}_${i + 1}`, name, slot: slotOf[shape], boss, legend: shape === 'trail', gear: { shape, a, b, icon, way }, tag }; });
 /** What you get for a complete collection: a glow in that boss's colors. */
 const glow = (boss, a, b, icon) => ({ id: `${boss}_aura`, name: '', slot: 'aura', boss, whole: true, gear: { shape: 'aura', a, b, icon } });
-export const GEAR = [...Object.entries(F), ...Object.entries(EXTRA).map(([id, drops]) => [id, { drops }])].flatMap(([id, f]) => { const list = items(id, f.drops), t = list.at(-1).gear; return [...list, glow(id, t.a, t.b, t.icon)]; });
+export const GEAR = [...Object.entries(F), ...Object.entries(EXTRA).map(([id, drops]) => [id, { drops }])].flatMap(([id, f]) => { const list = items(id, f.drops), t = list.at(-1).gear; return [...list, glow(id, t.a, t.b, t.icon)]; }).concat(BUTTS.flatMap(b => RANKED(b)));
+/** What a butt earns you by being mastered: a sash at Veteran, a trail of its own at Expert. See run-classes.mjs. */
+function RANKED(b) { const ways = ['drift', 'spark', 'steps', 'drip', 'swarm', 'orbit', 'fire'], n = BUTTS.indexOf(b); return [{ id: `vet_${b.id}`, name: `${b.name.replace(/^The /, '')} Veteran Sash`, slot: 'extra', rank: b.id, need: 3, gear: { shape: 'sash', a: b.tones[0], b: b.tones[3], icon: `butt:${b.id}` } }, { id: `way_${b.id}`, name: `Trail of ${b.name}`, slot: 'trail', rank: b.id, need: 4, gear: { shape: 'trail', a: b.tones[0], b: b.tones[2], icon: b.sup.icon, way: ways[n % ways.length] } }]; }
 /** Shorter files on the secret bosses and the monsters. What they are is told in run-lore.mjs and run-monsters.mjs. */
 const short = 'sub idle end voice bits trick act2 last face p2 p3 weak food cause dare'.split(' ');
 const G = Object.fromEntries(Object.entries({

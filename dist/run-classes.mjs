@@ -69,9 +69,9 @@ export const dareOf = b => { const [name, text, need, count] = DARE[b.id]; retur
 // ---- Mastery ---------------------------------------------------------------------------
 export const RANKS = [
   { id: 'rookie', name: 'Rookie', reward: 'A badge on its card', medal: 'bronze' }, { id: 'seasoned', name: 'Seasoned', reward: 'A second color', medal: 'silver' }, { id: 'veteran', name: 'Veteran', reward: 'The veteran sash, for this butt only', medal: 'gold' },
-  { id: 'expert', name: 'Expert', reward: 'A trail in its own colors', medal: 'diamond' }, { id: 'master', name: 'Master', reward: 'A gold frame that moves', medal: 'rank5' }, { id: 'legend', name: 'Legendary', reward: 'The prestige color', medal: 'crown' },
+  { id: 'expert', name: 'Expert', reward: 'A trail in its own colors', medal: 'diamond' }, { id: 'master', name: 'Master', reward: 'A gold frame that moves', medal: 'trophy' }, { id: 'legend', name: 'Legendary', reward: 'The prestige color', medal: 'crown' },
 ];
-const blank = () => ({ dare: 0, at: 0, tint: 0, trail: false, sash: false, seen: 0 });
+const blank = () => ({ dare: 0, got: [], tint: 0 });
 export const recordOf = (save, b) => save.ranks?.[b.id] || blank();
 export const wonStages = (save, b) => STAGES.filter(x => (save.stats?.butts?.[b.id]?.stages?.[x.id]?.wins || 0) > 0 || save.mastery?.[x.id]?.butts.includes(b.id));
 /** The six ranks of a butt, each with what it asks and how far along you are. Each one is judged by itself. */
@@ -81,14 +81,22 @@ export function ranks(save, b) {
 }
 export const rankOf = (save, b) => ranks(save, b).filter(r => r.done).length;
 export const masteredButt = (save, b) => rankOf(save, b) === RANKS.length;
-/** After a run: the best go at the challenge is kept. Returns the ranks this run earned. */
+/** What the ranks pay out: the sash at Veteran, the trail at Expert. Colors and frames are read straight from the rank. */
+function pay(save, b, got) { const items = []; for (const [rank, id] of [['veteran', `vet_${b.id}`], ['expert', `way_${b.id}`]]) if (got.includes(rank) && !save.outfits.includes(id)) { save.outfits.push(id); items.push(id); } return items; }
+/** Brings the ranks up to date and says which are new: { ranks, items }. */
+function promote(save, b) { const r = (save.ranks ||= {})[b.id] ||= blank(), done = ranks(save, b).filter(x => x.done), fresh = done.filter(x => !r.got.includes(x.id)); r.got = done.map(x => x.id); return { ranks: fresh, items: pay(save, b, r.got) }; }
+/** After a run: the best go at the challenge is kept, and new ranks are handed out. */
 export function drill(save, run) {
-  if (run.test) return []; const b = run.butt, d = dareOf(b), r = (save.ranks ||= {})[b.id] ||= blank(), n = Number(d.count(run)) || 0; if (n > r.dare) r.dare = Math.floor(n);
-  const have = rankOf(save, b), list = ranks(save, b).filter(x => x.done); if (have <= r.at) { return []; } const fresh = list.slice(r.at - have); r.at = have; return fresh;
+  if (run.test) return { ranks: [], items: [] }; const b = run.butt, d = dareOf(b), r = (save.ranks ||= {})[b.id] ||= blank(), n = Math.floor(Number(d.count(run)) || 0); if (n > r.dare) r.dare = n; return promote(save, b);
 }
+/** On loading: whatever earlier versions already proved counts at once, without a fuss. */
+export const settle = save => { for (const b of BUTTS) if (save.stats?.butts?.[b.id]) promote(save, b); };
+/** The colors a butt may be painted in: 0 always, 1 from Seasoned, 2 from Legendary. */
+export const mayDye = (save, b, tint) => !tint || recordOf(save, b).got.includes(tint === 1 ? 'seasoned' : 'legend');
+export const tintOf = (save, b) => mayDye(save, b, recordOf(save, b).tint) ? recordOf(save, b).tint : 0;
 export function loadRanks(x) {
   const out = {}; if (!x || typeof x !== 'object' || Array.isArray(x)) return out;
-  for (const b of BUTTS) { const r = x[b.id]; if (!r || typeof r !== 'object') continue; const n = v => Number.isFinite(v) && v > 0 ? v : 0; out[b.id] = { dare: Math.floor(n(r.dare)), at: Math.min(RANKS.length, Math.floor(n(r.at))), tint: Math.min(2, Math.floor(n(r.tint))), trail: r.trail === true, sash: r.sash === true, seen: Math.min(RANKS.length, Math.floor(n(r.seen))) }; } return out;
+  for (const b of BUTTS) { const r = x[b.id]; if (!r || typeof r !== 'object') continue; const n = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0; out[b.id] = { dare: n(r.dare), got: RANKS.map(q => q.id).filter(id => Array.isArray(r.got) && r.got.includes(id)), tint: Math.min(2, n(r.tint)) }; } return out;
 }
 
 // ---- Filters ---------------------------------------------------------------------------------
