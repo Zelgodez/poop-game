@@ -124,7 +124,7 @@ export function stepBoss(r, e, dt) {
   if (e.errand && e.errand.until < r.t) e.errand = null; return false;
 }
 /** What a phase is called: 2 and 4 in its file, 3 after the attack it brings. */
-export function phaseName(def, ph, alt) { const f = { ...PLAIN, ...fileOf(def.id) }, third = signature({ def, alt }, 3)?.[0] || 'Third wind'; return ph === 2 ? f.p2 || signature({ def }, 2)?.[0] : ph === 3 ? third : def.monster ? signature({ def }, 4)[0] : f.p3; }
+export function phaseName(def, ph, alt) { const f = { ...PLAIN, ...fileOf(def.id) }, third = signature({ def, alt }, 3)?.[0] || 'Third wind'; return ph === 2 ? f.p2 || signature({ def }, 2)?.[0] : ph === 3 ? third : def.monster || !f.p3 || f.p3.toLowerCase() === third.toLowerCase() ? signature({ def }, 4)?.[0] || f.p3 : f.p3; }
 function change(r, e, f) {
   e.phase++; e.hp = Math.min(e.hp, e.max * STEPS[e.phase - 2]); if (e.phase === 2 && r.wild && !r.rush && r.rng() < .25) e.alt = true; e.turnNo = 0; e.high = 0; e.busyTo = 0; e.shield = e.hold = r.t + 1.35; e.changed = r.t; e.mode = ''; e.high = e.air = 0; e.guard = false; e.pull = e.push = 0; e.stun = 0; e.ghosted = false; e.swarm = 0; e.sucking = 0; e.clock = 1.9; e.speed *= 1.04; e.trickAt = r.t + 3;
   const name = phaseName(e.def, e.phase, e.alt); say(e, name + '!', 2.4); quiet(r, e); for (let i = 0; i < 2 + e.late; i++) scar(r, e, e.x + (r.rng() - .5) * e.r * 3, e.y + (r.rng() - .3) * e.r * 2, e.r * .8);

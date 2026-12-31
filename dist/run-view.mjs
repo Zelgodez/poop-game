@@ -234,8 +234,8 @@ const SHOWN = { walk: { go: 1 }, hurt: { hit: 1 }, stunned: { stun: true }, taun
 /** A boss moving in a frame of its own: introductions, the Crapendium, the boss map. o.phase 1 to 4; o.act a kind of attack
     (see run-fight.mjs), 'walk', 'hurt', 'stunned', 'taunt', 'enter' or 'death'; none means standing, with an attack now and then. */
 export function bossPreview(canvas, def, t, o = {}) {
-  if (typeof o === 'number') o = { phase: o }; const { phase = 1, calm = false, act = '', lost = false, alt = false } = o, c = canvas.getContext('2d'), w = canvas.width, h = canvas.height; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.lineCap = c.lineJoin = 'round';
-  const k = Math.min(w, h) / 300, e = canvas.boss?.def === def ? canvas.boss : canvas.boss = { def, id: 0, face: 1, shown: true }, x = w / 2 / k, y = h / 2 / k + 8, key = phase + act; c.scale(k, k); if (canvas.shown !== key) { canvas.shown = key; canvas.from = t; } const s = t - canvas.from;
+  if (typeof o === 'number') o = { phase: o }; const { phase = 1, calm = false, act = '', lost = false, alt = false, zoom = 1 } = o, c = canvas.getContext('2d'), w = canvas.width, h = canvas.height; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.lineCap = c.lineJoin = 'round';
+  const k = Math.min(w, h) / 300 * zoom, e = canvas.boss?.def === def ? canvas.boss : canvas.boss = { def, id: 0, face: 1, shown: true }, x = w / 2 / k, y = h / 2 / k + 8, key = phase + act; c.scale(k, k); if (canvas.shown !== key) { canvas.shown = key; canvas.from = t; } const s = t - canvas.from;
   Object.assign(e, { r: def.monster ? 62 : 58, x, y, phase, lost, alt, monster: !!def.monster, entry: 0, stun: 0, acting: null, pose: { gait: t * 6, ...(act ? SHOWN[act] : {}) } }); const cast = stage({ calm, player: { x: x + 200 * Math.cos(t * .6), y: y + 90 * Math.sin(t * .9) } });
   if (act === 'death') { const u = (s % (DYING + .7)) / DYING; if (u < 1) RIG.drawDeath(c, { def, x, y, r: e.r, face: 1, phase: 4 }, u, cast); return; }
   if (act === 'enter') { const u = s % 2.6; Object.assign(e, { born: t - u, entry: t - u + 1.4 }); }

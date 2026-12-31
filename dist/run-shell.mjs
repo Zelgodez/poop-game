@@ -6,6 +6,7 @@ import { scene } from './run-scenes.mjs';
 import { outfitPortrait, dyed } from './run-view.mjs';
 import { tintOf } from './run-classes.mjs';
 import { EVERY } from './run-crapendium.mjs';
+import { reachable } from './run-bossfile.mjs';
 import { fit } from './run-parts.mjs';
 
 export const TABS = [['butts', 'Butts'], ['looks', 'Outfits'], ['stages', 'Stages'], ['shop', 'Upgrades'], ['goals', 'Goals'], ['stats', 'Stats'], ['crap', 'Crapendium'], ['book', 'Guide']];
@@ -24,9 +25,9 @@ export function shell(env) {
   // ---- The run bar ------------------------------------------------------------------
   /** What will actually be played: the daily run picks for you. */
   function next() { const s = save(), m = env.mode(), d = m === 'daily' ? env.daily() : null, b = d ? d.butt : byId(BUTTS, s.butt) || BUTTS[0], x = d ? d.stage : byId(STAGES, s.stage) || STAGES[0]; return { b, x, m, d, ok: d || env.owned(b) }; }
-  function notes({ b, x }) {
+  function notes({ b, x, m }) {
     const s = save(), h = homeOf(b, x), w = weakOf(b, x), out = []; if (h) out.push(`<span class="up" title="${h.why}">${pic('door')} Home Turf</span>`); if (w) out.push(`<span class="down" title="${w.why}">${pic('hazard')} Vulnerable here</span>`);
-    if (s.bounty && byId(EVERY, s.bounty)) out.push(`<button data-link="boss:${s.bounty}">${pic('poster')} ${byId(EVERY, s.bounty).name}</button>`);
+    if (s.bounty && byId(EVERY, s.bounty)) out.push(!reachable(s, x.id, m) ? `<button class="down" data-link="hunt:${s.bounty}">${pic('poster')} ${byId(EVERY, s.bounty).name} is not here. Find a stage</button>` : `<button data-link="boss:${s.bounty}">${pic('poster')} ${byId(EVERY, s.bounty).name}</button>`);
     for (const id of s.tracked) { const g = byId(GOALS, id); if (!g) continue; const [have, of] = standing(g, s); out.push(`<button data-link="goal:${id}">${pic('pin')} ${g.name}${of > 1 ? ` <small>${Math.min(100, Math.floor(have / of * 100))}%</small>` : ''}</button>`); } return out;
   }
   const START = { standard: 'START RUN', daily: 'START DAILY RUN', rush: 'START BOSS RUSH', endless: 'START ENDLESS', sandbox: 'START TEST RUN' };

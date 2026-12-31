@@ -6,10 +6,10 @@ import { Run, xpNeeded } from './run-sim.mjs';
 import { bossSfx } from './run-sounds.mjs';
 import { award, loadTrophies, loadBounty, trophy, collection, progress } from './run-drops.mjs';
 import { fileOf, DARES, DARE_PAY } from './run-dossier.mjs';
-import { shelf, page, itemName, knows, loadSeen, seenOf } from './run-crapendium.mjs';
+import { itemName, knows, loadSeen, seenOf } from './run-crapendium.mjs';
+import { crapScreen } from './run-crapscreen.mjs';
 import { phaseName } from './run-boss.mjs';
 import { matter } from './run-hazards.mjs';
-import { Demo } from './run-demo.mjs';
 import { RunView, bossPreview, portrait, foePortrait, objectPortrait, outfitPortrait, dyed, pic } from './run-view.mjs';
 import { SECRETS, RIVALS, PROPS, JOBS, TWISTS, OUTFITS, BIOS, ending, titleFor } from './run-lore.mjs';
 import { RUSH_LENGTH, superReady } from './run-powers.mjs';
@@ -77,15 +77,14 @@ const where = () => ({ list: $('.rs-scroll')?.scrollTop || 0, side: $('.st-in')?
 const places_ = {}; let trail = []; // where you were on each tab, and the way back from a link
 /** Goes to a tab, to the place you left it. What was new on the last one has now been seen. */
 const seen = t => { if (save.news[t]) save.news[t] = []; }, under = t => t === 'plan' ? 'book' : t; // the planner lives under the Guide
-function turn(to, keepTrail = false) { places_[tab] = where(); if (to !== tab) { seen(tab); persist(); } if (!keepTrail) trail = []; const same = to === tab; tab = to; crap = ''; SCREENS[tab]?.visit(); lobby(); settleAt(same ? null : places_[to]); }
+function turn(to, keepTrail = false) { places_[tab] = where(); if (to !== tab) { seen(tab); persist(); } if (!keepTrail) trail = []; const same = to === tab; tab = to; SCREENS[tab]?.visit(); lobby(); settleAt(same ? null : places_[to]); }
 /** Follows a link such as 'weapon:lob' or 'stage:hell' to its page, and remembers the way back. */
 function follow(to) {
-  const [kind, id] = to.split(':'), back = { tab, at: where(), open: SCREENS[tab]?.at?.()?.id || '', crap }, go = (t, open) => { if (trail.length > 8) trail.shift(); trail.push(back); seen(tab); tab = t; crap = ''; SCREENS[t]?.visit(); open?.(); lobby(); settleAt(null); $('#rsPanel').querySelector('.hit')?.scrollIntoView({ block: 'center' }); };
-  if (kind === 'stage') return go('stages', () => places.open(id)); if (kind === 'butt') return go('butts', () => cheeks.open(id)); if (kind === 'boss') return go('crap', () => { crap = id; crapPhase = 1; crapAct = ''; }); if (kind === 'tab') return turn(id); if (kind === 'plan') return go('plan');
+  const [kind, id] = to.split(':'), back = { tab, at: where(), open: SCREENS[tab]?.at?.()?.id || '' }, go = (t, open) => { if (trail.length > 8) trail.shift(); trail.push(back); seen(tab); tab = t; SCREENS[t]?.visit(); open?.(); lobby(); settleAt(null); $('#rsPanel').querySelector('.hit')?.scrollIntoView({ block: 'center' }); };
+  if (kind === 'stage') return go('stages', () => places.open(id)); if (kind === 'butt') return go('butts', () => cheeks.open(id)); if (kind === 'boss') return go('crap', () => SCREENS.crap.open(id)); if (kind === 'crap') return go('crap', () => SCREENS.crap.open(id, 'list')); if (kind === 'hunt') return go('stages', () => places.hunt(id)); if (kind === 'tab') return turn(id); if (kind === 'plan') return go('plan');
   const t = { weapon: 'book', item: 'book', ail: 'book', deal: 'book', combo: 'book', foe: 'book', rule: 'book', goal: 'goals', perm: 'shop', fit: 'looks' }[kind]; if (t) go(t, () => SCREENS[t]?.open?.(id, kind));
 }
-function goBack() { const p = trail.pop(); if (!p) return; tab = p.tab; crap = p.crap; SCREENS[tab]?.visit(); if (p.open && SCREENS[tab]) SCREENS[tab].open(p.open, '', true); lobby(); settleAt(p.at); }
-let crap = '', crapPhase = 1, crapAct = '', demo = null, shelfAt = 0; // the open page of the Crapendium
+function goBack() { const p = trail.pop(); if (!p) return; tab = p.tab; SCREENS[tab]?.visit(); if (p.open && SCREENS[tab]) SCREENS[tab].open(p.open, '', true); lobby(); settleAt(p.at); }
 const everyBoss = [...BOSSES, ...SECRETS, ...MONSTERS];
 // ---- Daily run ---------------------------------------------------------------
 // The date picks the butt, the stage, the twist and every random number, so it is the same for everybody.
@@ -163,21 +162,19 @@ function steer(dx, dy) {
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }); } else if (dy) scrollBy(dy * 90);
 }
 const scrollBy = y => { const box = $('.rs-scroll') || $('#rsBody'); box.scrollTop += y; };
-function back() { if (cheer.open) { cheer.skip(); return; } if (screen === 'share') { uncard(); return; } if (screen === 'settings') leave(); else if (screen === 'lobby' && SCREENS[tab]?.close()) return; else if (screen === 'lobby' && trail.length) goBack(); else if (screen === 'lobby' && tab === 'crap' && crap) $('[data-act=shelf]').click(); else if (screen === 'buy') shop(); else if (screen === 'pause') hide(); }
+function back() { if (cheer.open) { cheer.skip(); return; } if (screen === 'share') { uncard(); return; } if (screen === 'settings') leave(); else if (screen === 'lobby' && SCREENS[tab]?.close()) return; else if (screen === 'lobby' && trail.length) goBack(); else if (screen === 'buy') shop(); else if (screen === 'pause') hide(); }
 function turnTab(d) { if (screen !== 'lobby') return; const i = TABS.findIndex(t => t[0] === tab); turn(TABS[(i + d + TABS.length) % TABS.length][0]); }
 
 const unlocker = b => b.need ? `<button class="go" disabled>${pic('lock')} ${NEEDS[b.need].text}: ${NEEDS[b.need].have(save)} / ${NEEDS[b.need].of}</button>` : `<button class="go" data-act="unlock" ${save.coins < b.cost ? 'disabled' : ''}>Unlock ${b.name} · ${pic('coin')} ${b.cost}</button>`;
 /** The stage screen, and what it needs from here. */
-const env = { foe: foePortrait, heading: (el, q) => heading(el, q, view.calm), outfit: (el, id, b) => outfitPortrait(el, b || byId(BUTTS, save.butt) || BUTTS[0], id), dressUp: () => { root.dataset.theme = save.theme; }, $: s => $(s), root: () => root, save: () => save, persist, pic, clock, chips, stageOpen, before, unlockTime: UNLOCK_TIME, daily, owned, visible, rushLength: RUSH_LENGTH, unlock: unlocker, calm: () => view.calm, zoom: () => opts.text / 100, fx: (n, f = .7) => fx(n, f, 0), voice: d => voice(d, 'crack', .5), redraw: () => again(() => {}), flashes: () => opts.flashes, badges: () => frame_.badges(), bar: () => frame_.refresh(tab), mode: () => places.ui.mode, go: to => follow(to), practice: o => dojo(o), dress, share: (kind, what) => share(kind, what), offer: (k, id) => offer(k, id), runBack: q => runBack(q), plan: p => { planner.use(p); follow('plan:'); }, title: d => titleFor(d),
-  heat: () => `<div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>` }, places = stageScreen(env), cheeks = buttScreen(env), closet = wardrobe(env), frame_ = shell(env), manual = manualScreen(env), program = programScreen(env), trophies = trophyScreen(env), career = careerScreen(env), cheer = cheers(env), planner = planScreen(env), SCREENS = { plan: planner, goals: trophies, stats: career, shop: program, stages: places, butts: cheeks, looks: closet, book: manual };
+const env = { foe: foePortrait, heading: (el, q) => heading(el, q, view.calm), outfit: (el, id, b) => outfitPortrait(el, b || byId(BUTTS, save.butt) || BUTTS[0], id), dressUp: () => { root.dataset.theme = save.theme; }, $: s => $(s), root: () => root, save: () => save, persist, pic, clock, chips, stageOpen, before, unlockTime: UNLOCK_TIME, daily, owned, visible, rushLength: RUSH_LENGTH, unlock: unlocker, calm: () => view.calm, zoom: () => opts.text / 100, fx: (n, f = .7) => fx(n, f, 0), voice: d => voice(d, 'crack', .5), redraw: () => again(() => {}), flashes: () => opts.flashes, badges: () => frame_.badges(), bar: () => frame_.refresh(tab), mode: () => places.ui.mode, go: to => follow(to), practice: o => dojo(o), dress, share: (kind, what) => share(kind, what), offer: (k, id) => offer(k, id), runBack: q => runBack(q), plan: p => { planner.use(p); follow('plan:'); }, title: d => titleFor(d), wear: id => closet.wear(id), slotOf: id => byId(OUTFITS, id)?.slot,
+  heat: () => `<div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>` }, places = stageScreen(env), cheeks = buttScreen(env), closet = wardrobe(env), frame_ = shell(env), manual = manualScreen(env), program = programScreen(env), trophies = trophyScreen(env), career = careerScreen(env), cheer = cheers(env), planner = planScreen(env), files = crapScreen(env), SCREENS = { crap: files, plan: planner, goals: trophies, stats: career, shop: program, stages: places, butts: cheeks, looks: closet, book: manual };
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M8 8l8 8M16 8l-8 8"/></svg>';
 function lobby() {
   const b = byId(BUTTS, save.butt) || BUTTS[0];
   const page_ = SCREENS[tab]; let body = page_ ? page_.html() : '';
-  if (tab === 'crap') body = crap ? page(save, crap, pic, crapPhase, crapAct) : shelf(save, pic);
   const from_ = trail.at(-1);
   show('lobby', `<div class="rs-top">${from_ ? `<button data-act="goBack" class="bk"><svg class="st-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${TABS.find(t => t[0] === under(from_.tab))[1]}</button>` : ''}<h2>Butt Survivors</h2><span class="rs-coins">${pic('coin')} ${num(save.coins)}</span><button data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 17h18"/><circle cx="8" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg></button><button data-act="exit">Simulator</button></div>${frame_.tabs(under(tab))}${page_ ? body : `<div class="rs-scroll">${body}</div>`}${frame_.foot(under(tab))}`, true); $('#rsPanel').classList.toggle('stages', !!page_); $('#rsPanel').dataset.tab = tab; $('#rsPanel').classList.toggle('split', !!$('.st-panel') && ['butts', 'stages'].includes(tab)); $('.rs-tabs [aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); page_?.after(); frame_.paint();
-  if (tab === 'crap') { root.querySelectorAll('[data-face]').forEach(el => { const d = byId(everyBoss, el.dataset.face); foePortrait(el, d, !knows(save, d)); }); root.querySelectorAll('[data-drop]').forEach(el => outfitPortrait(el.querySelector('canvas'), b, el.dataset.drop)); if ($('#crArt')?.dataset.dark) foePortrait($('#crArt'), byId(everyBoss, crap), true); }
 }
 // Nothing is ever bought by a single tap: every price gets its own yes or no.
 let offered = null;
@@ -256,7 +253,7 @@ function progressHtml() {
   return rows.length ? `<ul class="rs-prog">${rows.map(([i, n, m]) => `<li>${pic(i)}<span>${n}</span><b>${m}</b></li>`).join('')}</ul>` : '';
 }
 let results = () => {};
-function finish() { if (run.over && !run.test && run.killer && collection(run.killer.id).length) { trophy(save, run.killer.id).deaths++; }
+function finish() { if (run.over && !run.test && run.killer && collection(run.killer.id).length) { const T = trophy(save, run.killer.id); T.deaths++; T.run = 0; }
   const beat = run.won && !run.over, foe = run.over && run.killer?.quote && run.enemies.find(e => e.boss && !e.dead && e.def.id === run.killer.id); music.jingle(beat ? 'win' : 'over'); // winning at 15:00 and dying later is still dying
   const shut = STAGES.filter((s, i) => !stageOpen(i)), n = bank(), opened = shut.filter(s => stageOpen(STAGES.indexOf(s))), told_ = tell(save, 'stages', opened.map(x => x.id)), rush = run.mode === 'rush', day = run.mode === 'daily', mark = rush ? run.won ? RUSH_LENGTH : run.rush.done : day ? score(run) : Math.floor(run.t), was = bestWas, told = v => rush || day ? num(v) : clock(v);
   const versus = run.test ? 'Test run' : mark > was ? was ? `<b>New best!</b> Was ${told(was)}` : rush || day ? '' : 'First run here' : `Best ${rush ? '' : day ? 'today ' : 'here '}${told(was)}`;
@@ -279,7 +276,7 @@ function uncard() { const y = carded.y, over = carded.was === 'over'; carded = n
 // A room with dummies in it. Any butt or weapon may be tried here, owned or not, and nothing at all is saved.
 let dojoWas = null;
 function dojo(o = {}) {
-  dojoWas = { trail: [...trail], at: where(), open: SCREENS[tab]?.at?.()?.id || '', crap, o }; const set = { butt: o.butt || save.butt, weapon: o.weapon, level: 1, movers: 8, ...o }; fakeWin(''); mode = 'dojo'; run = set.boss ? spar(byId(everyBoss, set.boss), set.phase || 1, set.butt, !!set.auto) : room(set); run.set = set; run.set.weapon ??= run.butt.weapon; run.ease = 0;
+  dojoWas = { trail: [...trail], at: where(), open: SCREENS[tab]?.at?.()?.id || '', o }; const set = { butt: o.butt || save.butt, weapon: o.weapon, level: 1, movers: 8, ...o }; fakeWin(''); mode = 'dojo'; run = set.boss ? spar(byId(everyBoss, set.boss), set.phase || 1, set.butt, !!set.auto) : room(set); run.set = set; run.set.weapon ??= run.butt.weapon; run.ease = 0;
   root.classList.remove('slots'); view.fit = wearing(); view.skin = dyed(run.butt, tintOf(save, run.butt)); view.open = 0; loot = []; met = []; intros = []; superQueued = false; hordeUntil = 0; banked = true; run.viewR = view.size(); view.reset(); hide(); $('#rsHud').hidden = false; pauseNext = false; $('#rsBurst').hidden = $('#rsIntro').hidden = true; bannerLock = 0; root.classList.add('dojo'); dojoBar(); drawHud(); banner(set.boss ? `${pic('foe:' + set.boss)} ${set.auto ? 'Watch how it is done' : 'Your turn. The arrow shows the way out'}. Nothing here is saved` : `${pic('duck')} Practice. Nothing here is saved, and nothing here can stop you`, 3600);
 }
 function dojoBar() {
@@ -292,7 +289,7 @@ function dojoSet(what) {
   if (q) { if (what === 'phase') { const far = seenOf(save, q.def.id); q.phase = q.phase % Math.min(4, far) + 1; q.n = q.clean = 0; sparAgain(run); } if (what === 'auto') { q.auto = !q.auto; q.n = q.clean = 0; sparAgain(run); } if (what === 'hint') q.hint = !q.hint; if (what === 'replay') sparAgain(run); fx('swish', .5); hide(); dojoBar(); if (root.classList.contains('nav')) $(`[data-dojo=${what}]`)?.focus({ preventScroll: true }); return; } if (what === 'super') { charge(run); fx('ready', .8); } if (what === 'movers') { s.movers = s.movers ? s.movers > 10 ? 0 : 22 : 8; run.movers = s.movers; if (!s.movers) for (const e of run.enemies) if (e.roams) e.dead = true; }
   if (what === 'weapon') { const l = WEAPONS; s.weapon = l[(l.findIndex(w => w.id === s.weapon) + 1) % l.length].id; } if (what === 'level') s.level = s.level === 1 ? 8 : s.level === 8 ? 'evo' : 1; if (what === 'weapon' || what === 'level') arm(run, s.weapon, s.level); fx('swish', .5); hide(); dojoBar(); drawHud(); if (root.classList.contains('nav')) $(`[data-dojo=${what}]`).focus({ preventScroll: true });
 }
-function leaveDojo() { const was = dojoWas; run = null; mode = ''; root.classList.remove('dojo'); $('#rsDojo').hidden = true; $('#rsHud').hidden = true; $('#rsBanner').hidden = true; crap = was.crap; lobby(); settleAt(was.at); }
+function leaveDojo() { const was = dojoWas; run = null; mode = ''; root.classList.remove('dojo'); $('#rsDojo').hidden = true; $('#rsHud').hidden = true; $('#rsBanner').hidden = true; lobby(); settleAt(was.at); }
 
 /** The same butt on the same stage again, as in an earlier run. */
 function runBack(r) { const b = byId(BUTTS, r.b), i = STAGES.findIndex(x => x.id === r.s); if (owned(b)) save.butt = b.id; if (stageOpen(i)) save.stage = r.s; persist(); start(r.m === 'daily' ? '' : r.m); }
@@ -348,15 +345,10 @@ function click(e) {
   if (d.link) { follow(d.link); return; }
   if (d.dojo) { dojoSet(d.dojo); return; }
   if (screen === 'lobby' && SCREENS[tab]?.click(d, el)) return;
-  if (d.crap) { shelfAt = $('.rs-scroll').scrollTop; crap = d.crap; crapPhase = 1; crapAct = ''; lobby(); $('.rs-scroll').scrollTop = 0; $('.cr-back').focus({ preventScroll: true }); if (knows(save, byId(everyBoss, crap)) && !byId(everyBoss, crap).monster) voice(byId(everyBoss, crap), 'intro', .6); return; }
-  if (d.phase) { crapPhase = +d.phase; demo = null; if (crapAct === 'death') crapAct = ''; again(() => {}); if (crapPhase > 1) voice(byId(everyBoss, crap), crapPhase < 4 ? 'phase' : 'finale', .6); return; }
-  if (d.pose !== undefined) { crapAct = d.pose; demo = null; poseAt = performance.now() / 1000; again(() => {}); const q = byId(everyBoss, crap), kind = { enter: 'intro', attack: 'wind', hurt: 'crack', death: 'down', taunt: 'trick' }[crapAct]; if (kind) voice(q, kind, .6); return; }
-  if (d.drop) { again(() => closet.wear(d.drop)); return; }
   if (d.heat) { save.heat = Math.max(0, Math.min(MAX_HEAT, save.heat + +d.heat)); persist(); places.refresh(); (root.querySelector(`[data-heat="${d.heat}"]:not(:disabled)`) || root.querySelector('[data-heat]:not(:disabled)'))?.focus({ preventScroll: true }); return; }
   if (d.perm) { offer('perm', d.perm); return; }
   const act = { start: () => start(screen === 'over' ? run.marathon ? 'endless' : run.test ? 'test' : mode : places.kind()), exit, settings() { from = screen; settings(); }, leave, reset() { resetOpts(); settings(); }, fullscreen, close() { persist(); ask('quit'); }, lobby() { if (d.view) { tab = d.view; } run = null; $('#rsHud').hidden = true; fakeWin(''); SCREENS[tab]?.visit(); trail = []; lobby(); }, pause, resume: hide, quit: () => run.dojo ? leaveDojo() : finish(),
     allStages() { save.allStages = !save.allStages; if (!stageOpen(STAGES.findIndex(x => x.id === save.stage))) save.stage = 'lab'; persist(); again(() => {}); },
-    shelf() { const id = crap; crap = ''; lobby(); $('.rs-scroll').scrollTop = shelfAt; root.querySelector(`[data-crap="${id}"]`)?.focus({ preventScroll: true }); }, bounty() { save.bounty = save.bounty === crap ? '' : crap; persist(); fx('coins', .5, 0); again(() => {}); },
     report() { const k = `${run.number}:${run.began}`; run = null; $('#rsHud').hidden = true; fakeWin(''); trail = []; tab = 'stats'; career.visit(); career.open(k); lobby(); }, shareRun() { const q = save.reports.find(x => x.n === run.number && x.at === run.began); if (q) share('run', q); }, cardClose() { uncard(); }, cardSave() { keepCard('save'); }, cardCopy() { keepCard('copy'); }, cardSend() { keepCard('send'); },
     unlock() { offer('butt', d.buy || save.butt); }, goBack, foldBar() { frame_.fold(tab); }, buy, keep() { shop(); },
     reroll() { run.reroll(); pendingScreen(); }, reshuffle() { run.reshuffle(); pendingScreen(); }, banish() { banishing = !banishing; $('#rsPanel').classList.toggle('banishing', banishing); el.innerHTML = banishing ? 'Pick one to remove' : `${pic('nope')} Banish ${run.banishes}`; },
@@ -421,7 +413,7 @@ function gamepad() {
 }
 /** A boss is down: its drops go into the wardrobe at once. */
 function spoils(e) {
-  const f = fileOf(e.def.id), how = e.how || {}, dare = DARES[f.dare], got = award(save, e.def.id, { time: how.time, twice: how.wild === 'golden', sure: how.wild === 'shiny', rare: ['golden', 'shiny'].includes(how.wild), dare: !!dare && !!how.fight && dare.ok(run, how.fight), darePay: DARE_PAY }); persist();
+  const f = fileOf(e.def.id), how = e.how || {}, dare = DARES[f.dare], got = award(save, e.def.id, { time: how.time, clean: !!e.spotless, twice: how.wild === 'golden', sure: how.wild === 'shiny', rare: ['golden', 'shiny'].includes(how.wild), dare: !!dare && !!how.fight && dare.ok(run, how.fight), darePay: DARE_PAY }); persist();
   const p = progress(save, e.def.id), line = [got.items.length ? `${pic('gift')} ${got.items.map(itemName).join(' and ')} (${p.have} of ${p.of})` : '', got.whole ? `Collection complete! ${itemName(got.whole)}` : '', got.dare ? `Secret challenge done: ${dare.name}` : '', got.coins ? `${pic('coin')} +${got.coins}` : ''].filter(Boolean).join('. '); loot.push(...got.items, ...(got.whole ? [got.whole] : [])); if (line) spoil = { line, at: performance.now() + (e.monster ? 4200 : 2900), rich: got.items.length > 0 };
 }
 let spoil = null;
@@ -470,12 +462,6 @@ function conduct() {
   music.set(run.over ? 'calm' : boss.some(e => e.monster) ? 'monster' : boss.some(e => e.secret) ? 'secret' : boss.length ? 'boss' : crowd > .5 ? 'fight' : 'calm', !run.over && p.hp < run.s.hp * (music.danger ? .45 : .35));
   music.hush(screen === 'intro' ? 2 : screen && !['burst', 'picked'].includes(screen) ? 1 : 0);
 }
-/** The open page: standing around, one of its movements, or the attack itself on a small stage. */
-let poseAt = 0;
-function crapendium(t, dt) {
-  const def = byId(everyBoss, crap), live = $('#crLive'); if (crapAct !== 'attack') { demo = null; bossPreview($('#crArt'), def, view.calm && !crapAct ? 1 : t, { phase: crapPhase, act: crapAct, calm: view.calm }); return; }
-  if (demo?.canvas !== live) demo = new Demo(live, def, crapPhase, { butt: save.butt, calm: view.calm, flashes: opts.flashes }); demo.frame(dt);
-}
 /** Remember how far into this fight you have been. */
 const note = (def, phase) => { if (run.test || !(phase > (save.seen[def.id] || 1))) return; save.seen[def.id] = Math.min(4, phase); persist(); };
 const HITS = { wet: ['squelch', .5], fire: ['sizzle', .5], shard: ['shatter', .35], solid: ['stomp', .45], brick: ['stomp', .45], teeth: ['stomp', .4] };
@@ -483,7 +469,7 @@ const HITS = { wet: ['squelch', .5], fire: ['sizzle', .5], shard: ['shatter', .3
 function fakeWin(state, def) { const b = $('#rsFake'); if (!state) { b.hidden = true; b.className = ''; b.innerHTML = ''; return; } if (state === 'rip') { b.className = 'rip'; return; }
   const half = side => `<div class="half ${side}"><div><h2>You did it!</h2>${pic('foe:' + def.id)}<p>${def.name} is down.</p><b>${clock(run.t)}</b><span>${pic('coin')} ${Math.floor(run.coins)}</span></div></div>`; b.innerHTML = `${half('left')}${half('right')}<svg viewBox="-60 -60 120 120">${[-1, 1].map(s => `<g class="${s < 0 ? 'gl' : 'gr'}"><g>${[-36, -13, 10, 33].map(y => `<path d="M0 ${y - 7}Q${s * 24} ${y - 11} ${s * 31} ${y + 4}Q${s * 16} ${y + 1} 0 ${y + 8}Z"/>`).join('')}</g></g>`).join('')}</svg>`; b.className = ''; b.hidden = false; }
 function frame(now) {
-  if (!open) return; requestAnimationFrame(frame); cheer.frame(now); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby' && tab === 'crap' && crap && !$('#crArt').dataset.dark) crapendium(now / 1000, dt); if (screen === 'lobby') SCREENS[tab]?.frame(now, dt); conduct(); if (!run) return;
+  if (!open) return; requestAnimationFrame(frame); cheer.frame(now); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby') SCREENS[tab]?.frame(now, dt); conduct(); if (!run) return;
   if (pauseNext && !screen) { pauseNext = false; pause(); }
   if (!screen) {
     const move = input(); if (run.spar?.auto && run.spar.way) { move.x = run.spar.way.x; move.y = run.spar.way.y; } let left = dt * opts.speed / 100; while (left > 1e-4 && !run.pending && !run.over) { const step = Math.min(1 / 60, left); if (run.dojo) keep(run, step); run.update(step, move); if (run.dojo) keep(run, 0); move.dash = move.super = false; left -= step; }

@@ -16,7 +16,7 @@ export function landed(r, e, real, row, w) { if (e.boss && !e.mini) { row.b = (r
 export function felled(r, src, row) { if (!r.p.moving) r.tally.stillKills++; if (r.weapons.some(w => w.id === src && w.evo)) row.ek = (row.ek || 0) + 1; }
 export const arrived = (r, e) => { e.walk0 = r.p.walkedAll; mark(r, 'met', e.def.id); };
 /** A boss went down. */
-export function beaten(r, e, src) { const y = r.tally; mark(r, 'down', e.def.id); if (e.since === r.damageTaken) y.flawless++; if (e.walk0 !== undefined && r.p.walkedAll - e.walk0 < 160) y.rooted++; if (PAPER.includes(src)) y.wipeBoss++; }
+export function beaten(r, e, src) { const y = r.tally; mark(r, 'down', e.def.id); if (e.since === r.damageTaken) { y.flawless++; e.spotless = true; } if (e.walk0 !== undefined && r.p.walkedAll - e.walk0 < 160) y.rooted++; if (PAPER.includes(src)) y.wipeBoss++; }
 export const victory = r => { r.tally.lastHp = r.p.hp; mark(r, 'win', r.stage.id); };
 /** Once a step. */
 export function tick(r, dt) { const y = r.tally, p = r.p; if (p.air > 0 || p.high > 0 || r.style.fly) y.air += dt; if (y.cleanDash > y.dashRun) y.dashRun = y.cleanDash; if (r.t > 300) y.calmest = Math.max(y.calmest, r.t - Math.max(300, y.lastHit)); }

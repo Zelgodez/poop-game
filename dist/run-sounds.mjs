@@ -98,6 +98,7 @@ export const SCORES = {
   horn({ tone, noise }) { for (let i = 0; i < 7; i++) { noise(i * .06, .025, 7800, 5200, .3); tone(i * .06, 2637 + i * 5 % 3 * 420, 2500, .06, .05, 'sine'); } tone(.5, 1319, 1319, .4, .08, 'sine'); },
   tap({ noise, tone }) { noise(0, .04, 1600, 600, .8); tone(0, 260, 150, .08, .24, 'sine'); },
   pastdue({ tone }) { tone(0, 440, 415, .16, .13, 'square'); tone(.2, 440, 415, .16, .13, 'square'); tone(.4, 330, 294, .4, .14, 'square'); },
+  page({ noise }) { noise(0, .11, 1500, 4200, .45); noise(.09, .09, 3800, 1700, .35); },
   stamp({ noise, tone }) { noise(0, .09, 1300, 260, 1); tone(0, 190, 70, .14, .4, 'sine'); tone(.14, 988, 988, .2, .08); },
   throneflush({ tone, noise }) { tone(0, 420, 300, .1, .2, 'square'); noise(.1, 2, 2000, 220, 1, .7); tone(.15, 330, 60, 1.8, .2, 'sine'); for (let i = 0; i < 6; i++) tone(1.4 + i * .1, 260 + i * 30, 420 + i * 30, .07, .12, 'sine'); },
   // House rules.
