@@ -23,7 +23,7 @@ export const ACTIONS = [
   { id: 'up', name: 'Move up', key: 'KeyW', spare: ['ArrowUp'] }, { id: 'left', name: 'Move left', key: 'KeyA', spare: ['ArrowLeft'] },
   { id: 'down', name: 'Move down', key: 'KeyS', spare: ['ArrowDown'] }, { id: 'right', name: 'Move right', key: 'KeyD', spare: ['ArrowRight'] },
   { id: 'dash', name: 'Dash', key: 'Space', spare: ['ShiftLeft'] }, { id: 'super', name: 'Super', key: 'KeyE', spare: ['KeyQ'] },
-  { id: 'pause', name: 'Pause', key: 'KeyP', spare: ['Escape'] }, { id: 'favor', name: 'Favor (Commodus)', key: 'KeyF', spare: [] },
+  { id: 'pause', name: 'Pause', key: 'KeyP', spare: ['Escape'] }, { id: 'favor', name: 'Roulette wheel (Commodus)', key: 'KeyF', spare: [] },
 ];
 export const keyFor = (id, keys = opts.keys) => keys[id] || ACTIONS.find(a => a.id === id).key;
 export const actionOf = (code, keys = opts.keys) => (ACTIONS.find(a => keyFor(a.id, keys) === code) || ACTIONS.find(a => a.spare.includes(code)))?.id;

@@ -62,6 +62,7 @@ export function hazards(c, run, t, kit) {
   c.lineCap = c.lineJoin = 'round'; const calm = kit.calm;
   for (const h of run.ents) {
     const wait = h.warm && h.age < h.warm, u = h.warm ? clamp(h.age / h.warm) : 1, [body, light] = lookOf(h), left = min(1, (h.warm + h.live - h.age) * 6);
+    if (h.look === 'payline') continue; // drawn with its name on it by run-temple.mjs
     if (h.kind === 'lane' || h.kind === 'cone' || h.kind === 'arm') {
       c.save(); c.translate(h.x, h.y);
       if (h.kind === 'lane') {
