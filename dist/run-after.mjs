@@ -1,5 +1,6 @@
 // What a finished run leaves behind: its report, the discoveries, ranks and medals, and what is new behind each tab.
 // It can run several times for one run (a win, then carrying on), so everything here replaces or adds only the difference.
+import { goalPin, medalPin } from './run-pins.mjs';
 import { drill, RANKS } from './run-classes.mjs';
 import { medals } from './run-mastery.mjs';
 import { attempt, tierOf } from './run-goals.mjs';
@@ -31,9 +32,9 @@ export function aftermath(save, run, o, now = Date.now()) {
 /** The moments worth a small show, biggest last. Each: { art, name, title, line, kind }. */
 export function moments(save, run, o) {
   const g = run.gains, out = []; if (!g) return out; const legend = ['veteran', 'expert', 'master', 'legend'];
-  for (const q of o.goals.filter(q => tierOf(q) >= 3).slice(0, 2)) out.push({ kind: 'cup', art: q.icon || 'trophy', title: 'Achievement unlocked', name: q.name, line: q.text });
-  for (const id of g.ranks.filter(id => legend.includes(id)).slice(-1)) { const r = byId(RANKS, id); out.push({ kind: 'medal', art: r.medal, title: `${run.butt.name} mastery`, name: r.name, line: r.reward }); }
-  for (const id of g.medals.slice(-1)) { const m = medals(save, run.stage).find(q => q.id === id); out.push({ kind: id === 'crown' ? 'crown' : 'medal', art: id, title: run.stage.name, name: id === 'crown' ? 'The Porcelain Crown' : `${m.name} medal`, line: m.need }); }
+  for (const q of o.goals.filter(q => tierOf(q) >= 3).slice(0, 2)) out.push({ kind: 'cup', art: goalPin(q, true), title: 'Achievement unlocked', name: q.name, line: q.text });
+  for (const id of g.ranks.filter(id => legend.includes(id)).slice(-1)) { const r = byId(RANKS, id); out.push({ kind: 'medal', art: medalPin(r.medal, true, `butt:${run.butt.id}`), title: `${run.butt.name} mastery`, name: r.name, line: r.reward }); }
+  for (const id of g.medals.slice(-1)) { const m = medals(save, run.stage).find(q => q.id === id); out.push({ kind: id === 'crown' ? 'crown' : 'medal', art: medalPin(id, true, run.stage.icon), title: run.stage.name, name: id === 'crown' ? 'The Porcelain Crown' : `${m.name} medal`, line: m.need }); }
   if (g.tapes?.length && gold(save, run.stage.id)) out.push({ kind: 'crown', art: 'goldvinyl', title: 'Gold record', name: TITLES[run.stage.id], line: `Every arrangement of ${run.stage.name}. It hangs above the jukebox now.` });
   for (const f of o.loot.filter(q => q.id.endsWith('_aura')).slice(0, 2)) out.push({ kind: 'frame', fit: f.id, title: 'Collection complete', name: itemName(byId(OUTFITS, f.id) || f), line: 'Everything it owned is yours now.' });
   for (const b of o.met) out.push({ kind: 'butt', butt: b.id, title: 'Secret butt found', name: b.name, line: b.line || 'It was here all along.' }); return out;

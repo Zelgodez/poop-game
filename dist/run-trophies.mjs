@@ -4,9 +4,10 @@ import { GOODS } from './run-program.mjs';
 import { TRACKED } from './run-save.mjs';
 import { opts, setOpt } from './options.mjs';
 import { byId } from './run-data.mjs';
-import { TICK, bar, int, link, clock } from './run-parts.mjs';
+import { goalPin } from './run-pins.mjs';
+import { bar, int, link, clock } from './run-parts.mjs';
 
-const KINDS = ['Career', 'Single Run', 'Stage', 'Character', 'Secret'], WHAT = { Career: 'Adds up over all your runs', 'Single Run': 'All in one go', Stage: 'Needs one place', Character: 'Needs one butt', Secret: 'Nobody is telling' }, MEDAL = ['bronze', 'silver', 'gold', 'diamond', 'crown', 'search'];
+const KINDS = ['Career', 'Single Run', 'Stage', 'Character', 'Secret'], WHAT = { Career: 'Adds up over all your runs', 'Single Run': 'All in one go', Stage: 'Needs one place', Character: 'Needs one butt', Secret: 'Nobody is telling' };
 /** Adds or removes a goal from the three you follow. Returns what to tell the player if it cannot. */
 export function track(save, id) { if (save.tracked.includes(id)) { save.tracked = save.tracked.filter(x => x !== id); return ''; } if (save.tracked.length >= TRACKED) return `You can follow ${TRACKED} goals at a time. Let go of one first.`; save.tracked = [...save.tracked, id]; return ''; }
 
@@ -20,8 +21,8 @@ export function trophyScreen(env) {
   }
   function card(g) {
     const d = done(g), t = tierOf(g), k = kindOf(g), on = save().tracked.includes(g.id), page = !dark(g) && pageOf(g), fresh = save().news.goals.includes(g.id);
-    return `<article class="tb-card t${t}${d ? ' done' : ''}${ui.hit === g.id ? ' hit' : ''}" id="goal-${g.id}"><i class="tb-art">${pic(dark(g) ? 'search' : g.icon || CATEGORIES.find(c => c[0] === categoryOf(g))[2])}${d ? TICK : ''}</i><div class="tb-text"><h4>${dark(g) ? 'Something odd' : g.name}${fresh ? '<em class="nw">New</em>' : ''}</h4><p class="tb-quip">${dark(g) ? 'You will know it when it happens.' : quipOf(g)}</p><p>${dark(g) ? 'Keep your eyes open.' : g.text}</p>${progress(g)}</div>
-      <footer><span class="tb-tier">${pic(MEDAL[t])}${TIERS[t][1]}</span><span title="${WHAT[k]}">${k}</span><span class="tb-pay">${pic('coin')}${int(g.pay)}${d ? ' paid' : ''}</span>${d || dark(g) ? '' : `<button data-track="${g.id}" aria-pressed="${on}" aria-label="${on ? 'Stop tracking' : 'Track'} ${g.name}">${pic('pin')}${on ? 'Tracking' : 'Track Goal'}</button>`}${page ? `<button data-link="${page[0]}">${page[1]}</button>` : ''}</footer></article>`;
+    return `<article class="tb-card t${t}${t >= 3 ? ' rare' : ''}${d ? ' done' : ''}${ui.hit === g.id ? ' hit' : ''}" id="goal-${g.id}"><i class="tb-art" data-pin="${goalPin(g, d)}"></i><div class="tb-text"><h4>${dark(g) ? 'Something odd' : g.name}${fresh ? '<em class="nw">New</em>' : ''}</h4><p class="tb-quip">${dark(g) ? 'You will know it when it happens.' : quipOf(g)}</p><p>${dark(g) ? 'Keep your eyes open.' : g.text}</p>${progress(g)}</div>
+      <footer><span class="tb-tier">${TIERS[t][1]}</span><span class="tb-state">${d ? 'Earned' : 'Locked'}</span><span title="${WHAT[k]}">${k}</span><span class="tb-pay">${pic('coin')}${int(g.pay)}${d ? ' paid' : ''}</span>${d || dark(g) ? '' : `<button data-track="${g.id}" aria-pressed="${on}" aria-label="${on ? 'Stop tracking' : 'Track'} ${g.name}">${pic('pin')}${on ? 'Tracking' : 'Track Goal'}</button>`}${page ? `<button data-link="${page[0]}">${page[1]}</button>` : ''}</footer></article>`;
   }
   const shelf = (title, list, none, more = '') => `<section class="tb-row"><h4>${title}${more}</h4>${list.length ? `<div class="tb-grid">${list.map(card).join('')}</div>` : `<p class="st-dim">${none}</p>`}</section>`;
   function front() {
@@ -43,5 +44,7 @@ export function trophyScreen(env) {
     if (d.cat) { ui.cat = d.cat; ui.show = 'all'; ui.kind = ''; env.redraw(); $('.rs-scroll').scrollTop = 0; focus('.gd-head .bk'); return true; } if (d.show) { ui.show = d.show; env.redraw(); focus(`[data-show="${d.show}"]`); return true; }
     if (d.act === 'cats') { const was = ui.cat; ui.cat = ''; ui.hit = ''; env.redraw(); $('.rs-scroll').scrollTop = 0; focus(`[data-cat="${was}"]`); return true; } if (d.act === 'goalHud') { setOpt('goalHud', !opts.goalHud); env.redraw(); focus('[data-act=goalHud]'); return true; } return false;
   }
-  return { ui, html, after() { $('[data-gkind]')?.addEventListener('change', e => { ui.kind = e.target.value; env.redraw(); focus('[data-gkind]'); }); }, frame() {}, click, refresh: () => env.redraw(), at: () => ui.cat ? { id: `@${ui.cat}` } : null, open(id) { if (id[0] === '@') { ui.cat = id.slice(1); return; } const g = byId(GOALS, id); ui.hit = id; ui.cat = g ? categoryOf(g) : ''; ui.show = 'all'; ui.kind = ''; }, close() { if (!ui.cat) return false; click({ act: 'cats' }); return true; }, visit() { ui.hit = ''; ui.cat = ''; } };
+  /** Pins are drawn as they come into view: a hundred and eighty of them at once would hold everything up. */
+  let eyes = null; function pins() { eyes?.disconnect(); const put = el => { el.innerHTML = pic(el.dataset.pin); eyes.unobserve(el); }; eyes = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) put(e.target); }, { rootMargin: '500px' }); for (const el of env.root().querySelectorAll('[data-pin]')) eyes.observe(el); }
+  return { ui, html, after() { pins(); $('[data-gkind]')?.addEventListener('change', e => { ui.kind = e.target.value; env.redraw(); focus('[data-gkind]'); }); }, frame() {}, click, refresh: () => env.redraw(), at: () => ui.cat ? { id: `@${ui.cat}` } : null, open(id) { if (id[0] === '@') { ui.cat = id.slice(1); return; } const g = byId(GOALS, id); ui.hit = id; ui.cat = g ? categoryOf(g) : ''; ui.show = 'all'; ui.kind = ''; }, close() { if (!ui.cat) return false; click({ act: 'cats' }); return true; }, visit() { ui.hit = ''; ui.cat = ''; } };
 }

@@ -5,6 +5,7 @@ import { FIGHTS } from './run-fights.mjs';
 import { foeShots } from './run-bolts.mjs';
 import { TYPES, typeOf, describe, STYLES, BUTTS, WEAPONS, ENEMIES, BOSSES, GOBLIN, PATCHES, PATCH_CELL, patchIn, mix, byId } from './run-data.mjs';
 import { hasIcon, paintIcon } from './run-art.mjs';
+import { isPin, paintPin } from './run-pins.mjs';
 import { moreFoes, moreDeco } from './run-cast.mjs';
 import { deco6, UNDER_CREASE, pose6, behind, onTop, shots6, WAVE6, trail6, under6, over6 } from './run-cast6.mjs';
 import { deco7, UNDER7, last7, pose7, onTop7, shots7, WAVE7, trail7, under7, over7 } from './run-cast7.mjs';
@@ -245,18 +246,19 @@ export function bossPreview(canvas, def, t, o = {}) {
 }
 
 // ---- Small things --------------------------------------------------------
-/** Any drawn thing by name: an icon, 'foe:id', 'butt:id', or two of them joined with '+'. */
-const picture = (name, size = 64) => sprite('i' + name + size, size, c => {
+/** Any drawn thing by name: an icon, 'foe:id', 'butt:id', two of them joined with '+', or a pin (run-pins.mjs). */
+const picture = (name, size = 64) => sprite('i' + name + size, size, c => isPin(name) ? paintPin(c, name, size, paint) : paint(c, name, size));
+function paint(c, name, size) {
   const one = n => { const [kind, id] = n.split(':'); if (hasIcon(n)) paintIcon(c, n, size); else if (kind === 'butt') c.drawImage(buttSprite(byId(BUTTS, id)), -size * .56, -size * .54, size * 1.12, size * 1.12); else if (kind === 'foe') c.drawImage(foeSprite({ id, color: [...ENEMIES, ...BOSSES, GOBLIN, ...SECRETS, ...MONSTERS].find(f => f.id === id).color }), -size * .62, -size * .62, size * 1.24, size * 1.24); else throw Error('No art for ' + n); };
   const parts = name.split('+'); if (parts.length === 1) return one(name);
   parts.forEach((n, i) => { c.save(); c.translate(size * (i ? .17 : -.17), size * (i ? .15 : -.15)); c.scale(.66, .66); one(n); c.restore(); });
-});
+}
 let sheet; const known = new Set();
 /** The same drawing as an inline HTML element. Each one becomes a CSS rule once, so the HUD can redraw freely. */
 export function pic(name) {
-  const cls = 'i-' + name.replace(/[:+]/g, '_');
-  if (!known.has(cls)) { known.add(cls); if (!sheet) { sheet = document.createElement('style'); document.head.append(sheet); } sheet.sheet.insertRule(`.${cls}{background-image:url(${picture(name, 112).toDataURL()})}`, sheet.sheet.cssRules.length); } // a rule at a time: adding text would make the browser read every icon again
-  return `<ic-n class="${cls}"></ic-n>`;
+  const cls = 'i-' + name.replace(/[:+/]/g, '_');
+  if (!known.has(cls)) { known.add(cls); if (!sheet) { sheet = document.createElement('style'); document.head.append(sheet); } sheet.sheet.insertRule(`.${cls}{background-image:url(${picture(name, isPin(name) ? 160 : 112).toDataURL()})}`, sheet.sheet.cssRules.length); } // a rule at a time: adding text would make the browser read every icon again
+  return `<ic-n class="${cls}${isPin(name) ? ' pin' : ''}"></ic-n>`;
 }
 const lump = (c, r, seed, fill, dark = '#2f1c14') => { const pts = Array.from({ length: 11 }, (_, i) => { const a = i / 11 * TAU, k = .92 + .14 * Math.sin(seed * 7 + i * 2.7); return [Math.cos(a) * r * k, Math.sin(a) * r * k]; }), p = smooth(pts); c.strokeStyle = dark; c.lineWidth = r * .28; c.stroke(p); c.fillStyle = fill; c.fill(p); oval(c, -r * .3, -r * .35, r * .3, r * .18, '#ffffff55'); };
 const SHOTS = {

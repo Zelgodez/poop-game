@@ -8,8 +8,10 @@ import { bossPreview } from './run-view.mjs';
 import { opts, setOpt } from './options.mjs';
 import { HEART, layout, hold, fit, wide, bar } from './run-parts.mjs';
 import { sleeve, jukebox, partName } from './run-sleeves.mjs';
+import { partPin } from './run-pins.mjs';
 import { TRACKS, TITLES, TOTAL, PARTS, MAX_MIXES, TONE, BOARDS, track, has, count, gold, golds, collected, hidden, lacks, trackOf, guests, habits, starFor, plainMix, nameOf, sameMix, perform, board } from './run-dump.mjs';
 
+const PLAYS = { lead: 'note', comp: 'keys', bass: 'amp', drums: 'drum' };
 const svg = d => `<svg class="ad-i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, PLAY = svg('<path d="M7 4l13 8-13 8z"/>'), STOP = svg('<rect x="5" y="5" width="14" height="14" rx="2"/>'), NEXT = svg('<path d="M4 4l11 8-11 8zM17 4h3v16h-3z"/>'), MIX = svg('<path class="l" d="M3 7h4l9 10h5M3 17h4l3-3.300M13 9.500L16 7h5M18 4l3 3-3 3M18 14l3 3-3 3"/>');
 const TASTE = 10, SONG = 45, DESK = [['calm', 'Calm', 'log'], ['fight', 'Horde', 'foe:rat'], ['boss', 'Boss', 'skull']], VIEWS = [['records', 'Records'], ['mine', 'My Music'], ['board', 'Soundboard']];
 
@@ -66,7 +68,7 @@ export function dumpScreen(env) {
   function playing() {
     if (!cur) { status = ['Stopped', '']; const x = at(); return `<h3 id="adName">${TITLES[x.id]}</h3><p class="st-tag">${x.name}</p><p class="ad-none">Press Play, or pick any track below.</p>`; }
     const x = byId(STAGES, cur.stage), m = music(), hot = on && m ? m.hot : cur.low, L = lineup(cur.stage, cur.sec, hot, cur.sec === 'boss' && cur.guest ? starFor(cur.guest) : null), wait = on && m ? m.waiting : '';
-    const state = now() < tipTo ? 'Collect it to hear it in full' : !on ? 'Stopped' : opts.mute ? 'Everything is muted in Settings' : taste ? `Preview. ${Math.ceil(taste.left)} seconds left` : wait === 'roll' ? 'Drum roll...' : wait ? 'Changing on the next bar' : 'Now playing'; const names = PARTS.filter(k => cur.parts.includes(k)).map(k => `<span class="${k}">${k === 'drums' ? 'Drums' : TONE[L[k]]}</span>`).join('');
+    const state = now() < tipTo ? 'Collect it to hear it in full' : !on ? 'Stopped' : opts.mute ? 'Everything is muted in Settings' : taste ? `Preview. ${Math.ceil(taste.left)} seconds left` : wait === 'roll' ? 'Drum roll...' : wait ? 'Changing on the next bar' : 'Now playing'; const names = PARTS.filter(k => cur.parts.includes(k)).map(k => `<span class="${k}">${pic(partPin(k, PLAYS[k]))}${k === 'drums' ? 'Drums' : TONE[L[k]]}</span>`).join('');
     status = [state, wait]; return `<h3 id="adName">${nameOf(cur)}</h3><p class="st-tag">${TITLES[x.id]} · ${x.name}${cur.guest ? ` · ${cur.sec === 'boss' ? 'Guest' : 'Waiting for the boss theme'}: ${byId(BOSSES, cur.guest).name}` : ''}</p><div class="ad-band" aria-label="Playing now">${names || '<span>Nobody</span>'}</div>`;
   }
   function rows() {

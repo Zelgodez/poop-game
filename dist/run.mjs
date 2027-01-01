@@ -26,6 +26,7 @@ import { canBuy, priceOf, MAX_BUYS } from './run-commodus.mjs';
 import { HIDDEN, discover, loadClues, loadFound } from './run-secrets.mjs';
 import { PERKS, OVERTIME, MONSTERS, skipToMonster } from './run-monsters.mjs';
 import { GOALS, reached, live, bestTry, tierOf } from './run-goals.mjs';
+import { goalPin, medalPin } from './run-pins.mjs';
 import { ailFacts } from './run-facts.mjs';
 import { trophyScreen } from './run-trophies.mjs';
 import { planScreen, planned } from './run-plan.mjs';
@@ -177,7 +178,7 @@ const env = { music: () => music, sound: () => sound, foe: foePortrait, heading:
   heat: () => `<div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>` }, places = stageScreen(env), cheeks = buttScreen(env), closet = wardrobe(env), frame_ = shell(env), manual = manualScreen(env), program = programScreen(env), trophies = trophyScreen(env), career = careerScreen(env), cheer = cheers(env), planner = planScreen(env), files = crapScreen(env), dump = dumpScreen(env), SCREENS = { dump, crap: files, plan: planner, goals: trophies, stats: career, shop: program, stages: places, butts: cheeks, looks: closet, book: manual };
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M8 8l8 8M16 8l-8 8"/></svg>';
 /** Shimmering frames only shimmer while they are in sight: each one costs a repaint every frame, seen or not. */
-const SHINY = '.wd-item.r5,.gilt>button,.cp-card.s-master>button,.st-medals .got';
+const SHINY = '.tb-card.rare.done .tb-art,.wd-item.r5,.gilt>button,.cp-card.s-master>button,.st-medals .got';
 let watch = null; function doze() { watch ??= new IntersectionObserver(l => { for (const e of l) e.target.classList.toggle('asleep', !e.isIntersecting); }); watch.disconnect(); for (const el of root.querySelectorAll(SHINY)) { el.classList.add('asleep'); watch.observe(el); } }
 function lobby() {
   if (run) { run = null; $('#rsHud').hidden = true; fakeWin(''); } view.c.setTransform(1, 0, 0, 1, 0, 0); view.c.fillStyle = '#0b1b30'; view.c.fillRect(0, 0, view.canvas.width, view.canvas.height); // nothing of the last run may show behind a menu
@@ -258,13 +259,13 @@ function bank() {
 function rewards(n, opened) {
   const goals = [...fresh].sort((a, b) => b.pay - a.pay), extra = goals.reduce((a, g) => a + g.pay, 0), few = goals.length > 4 ? goals.slice(0, 3) : goals, rest = goals.slice(few.length); if (!(n + extra) && !loot.length && !opened.length && !met.length) return '';
   const line = (icon, name, more = '') => `<li>${pic(icon)}<span>${name}</span>${more ? `<b>${more}</b>` : ''}</li>`;
-  return `<section class="rs-earned"><div class="rs-sum">${loot.length ? '<canvas id="rsLoot" width="200" height="200"></canvas>' : ''}<div><b class="rs-total">${pic('coin')} +${num(n + extra)}</b>${extra ? `<small>${num(n)} from the run, ${num(extra)} from ${goals.length === 1 ? 'a goal' : 'goals'}</small>` : ''}${loot.length ? `<p>New ${loot.length > 1 ? 'outfits' : 'outfit'}: <b>${loot.slice(0, 4).map(itemName).join(', ')}${loot.length > 4 ? ` and ${loot.length - 4} more` : ''}</b></p>` : ''}</div></div>${opened.length || goals.length || met.length ? `<ul>${met.map(b => line(b.icon, `Secret butt found: ${b.name}`)).join('')}${opened.map(x => line(x.icon, `New stage: ${x.name}`)).join('')}${few.map(g => line('flag', g.name, `+${num(g.pay)}`)).join('')}${rest.length ? line('flag', `${rest.length} more goals`, `+${num(rest.reduce((a, g) => a + g.pay, 0))}`) : ''}</ul>` : ''}</section>`;
+  return `<section class="rs-earned"><div class="rs-sum">${loot.length ? '<canvas id="rsLoot" width="200" height="200"></canvas>' : ''}<div><b class="rs-total">${pic('coin')} +${num(n + extra)}</b>${extra ? `<small>${num(n)} from the run, ${num(extra)} from ${goals.length === 1 ? 'a goal' : 'goals'}</small>` : ''}${loot.length ? `<p>New ${loot.length > 1 ? 'outfits' : 'outfit'}: <b>${loot.slice(0, 4).map(itemName).join(', ')}${loot.length > 4 ? ` and ${loot.length - 4} more` : ''}</b></p>` : ''}</div></div>${opened.length || goals.length || met.length ? `<ul>${met.map(b => line(b.icon, `Secret butt found: ${b.name}`)).join('')}${opened.map(x => line(x.icon, `New stage: ${x.name}`)).join('')}${few.map(g => line(goalPin(g, true), g.name, `+${num(g.pay)}`)).join('')}${rest.length ? line('flag', `${rest.length} more goals`, `+${num(rest.reduce((a, g) => a + g.pay, 0))}`) : ''}</ul>` : ''}</section>`;
 }
 /** Ranks and medals this run earned, and how the followed goals moved. */
 function progressHtml() {
-  const g = run.gains, rows = []; if (!g) return ''; for (const id of g.ranks) { const q = byId(RANKS, id); rows.push([q.medal, `${run.butt.name}: ${q.name}`, q.reward]); } for (const id of g.medals) rows.push([id, id === 'crown' ? 'The Porcelain Crown' : `${id[0].toUpperCase() + id.slice(1)} medal`, run.stage.name]);
+  const g = run.gains, rows = []; if (!g) return ''; for (const id of g.ranks) { const q = byId(RANKS, id); rows.push([medalPin(q.medal, true, `butt:${run.butt.id}`), `${run.butt.name}: ${q.name}`, q.reward]); } for (const id of g.medals) rows.push([medalPin(id, true, run.stage.icon), id === 'crown' ? 'The Porcelain Crown' : `${id[0].toUpperCase() + id.slice(1)} medal`, run.stage.name]);
   const goals = save.tracked.map(id => byId(GOALS, id)).filter(x => x && !save.goals.includes(x.id)); save.tracked = save.tracked.filter(id => !save.goals.includes(id)); persist();
-  for (const x of goals) { const t = bestTry(x, save), [a, b] = x.have ? [x.have(save), x.of] : t ? [t.have, t.of] : [0, 1], say = v => t?.unit === 'time' ? clock(v) : num(Math.floor(v)); rows.push([x.icon || 'pin', x.name, b > 1 ? `${say(Math.min(a, b))} of ${say(b)}${t ? ', best try' : ''}` : 'Not yet']); }
+  for (const x of goals) { const t = bestTry(x, save), [a, b] = x.have ? [x.have(save), x.of] : t ? [t.have, t.of] : [0, 1], say = v => t?.unit === 'time' ? clock(v) : num(Math.floor(v)); rows.push([goalPin(x, false), x.name, b > 1 ? `${say(Math.min(a, b))} of ${say(b)}${t ? ', best try' : ''}` : 'Not yet']); }
   return rows.length ? `<ul class="rs-prog">${rows.map(([i, n, m]) => `<li>${pic(i)}<span>${n}</span><b>${m}</b></li>`).join('')}</ul>` : '';
 }
 /** What this run put on the stage's record. */
@@ -445,7 +446,7 @@ function followGoals() {
   const el = $('#rsGoals'), now = performance.now(), box = $('#rsToast'); if (run.dojo || run.test) { el.hidden = box.hidden = true; toasts = []; return; }
   if (now > goalsAt) {
     goalsAt = now + 1000; const mine = save.tracked.map(id => byId(GOALS, id)).filter(Boolean); run.earned ||= new Set(); run.half ||= new Set(); let then = save; if (mine.some(g => g.have && !save.goals.includes(g.id))) then = { ...save, stats: withRun(statsWas, run), kills: save.kills + run.kills - counted, runs: save.runs + (banked ? 0 : 1) };
-    for (const g of GOALS) { if (save.goals.includes(g.id) || run.earned.has(g.id)) continue; if (g.have ? mine.includes(g) && g.have(then) >= g.of : reached(g, run, save)) { run.earned.add(g.id); toasts.push([g.hush || g.secret ? 'search' : 'trophy', 'Achievement unlocked', g.name, 1]); } }
+    for (const g of GOALS) { if (save.goals.includes(g.id) || run.earned.has(g.id)) continue; if (g.have ? mine.includes(g) && g.have(then) >= g.of : reached(g, run, save)) { run.earned.add(g.id); toasts.push([goalPin(g, true), 'Achievement unlocked', g.name, 1]); } }
     for (const g of mine) { if (run.earned.has(g.id)) continue; const [a, b, u] = live(g, run, then); if (b > 3 && a / b >= .5 && !run.half.has(g.id)) { run.half.add(g.id); if ((g.have ? g.have(save) : 0) / b < .5) toasts.push(['pin', 'Halfway there', g.name]); } }
     const html = opts.goalHud ? mine.filter(g => !save.goals.includes(g.id) || run.earned.has(g.id)).map(g => { const [a, b, u] = run.earned.has(g.id) ? [1, 1] : live(g, run, then), say = n => u === 'time' ? clock(n) : num(Math.floor(n)); return `<span class="${a >= b ? 'ok' : ''}">${pic(a >= b ? 'check' : g.icon || 'pin')}<b>${g.name}</b>${b > 1 ? `<small>${say(a)}/${say(b)}</small><i style="width:${Math.min(100, a / b * 100)}%"></i>` : ''}</span>`; }).join('') : ''; if (el.dataset.v !== html) { el.dataset.v = html; el.innerHTML = html; } el.hidden = !html;
   }
