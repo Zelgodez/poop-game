@@ -4,7 +4,7 @@ const path = require('path'), { pathToFileURL } = require('url');
 if (process.env.BUTT_DATA) app.setPath('userData', process.env.BUTT_DATA); // for the test
 const GAME = app.isPackaged ? path.join(process.resourcesPath, 'game') : path.join(__dirname, '..', 'dist'), HOME = 'game://play/';
 const saves = require('./files.js')(path.join(app.getPath('userData'), 'saves'));
-const RULES = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; frame-src 'none'";
+const RULES = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; frame-src 'self'";
 protocol.registerSchemesAsPrivileged([{ scheme: 'game', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 let win = null;
 const from = e => { if (!e.senderFrame?.url.startsWith(HOME)) throw new Error('not the game'); };

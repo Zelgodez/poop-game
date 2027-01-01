@@ -12,6 +12,9 @@ const { _electron } = require('playwright'), assert = require('assert/strict'), 
   assert.equal(await p.evaluate(() => typeof require + typeof process), 'undefinedundefined', 'the page cannot reach the computer');
   assert.equal(await p.evaluate(() => fetch('https://example.com').then(() => 'online', () => 'blocked')), 'blocked'); errors.length = 0;
   assert.equal(await p.evaluate(() => fetch('game://play/..%2f..%2fdesktop%2fmain.js').then(r => r.status, () => 404)), 404); errors.length = 0;
+  // The stretch lab opens over the page, can be read and used, and goes away again.
+  await p.click('[data-act=exit]'); await p.click('#menuBtn'); await p.click('#labBtn'); await p.waitForTimeout(900); { const lab = p.frames().find(f => f.url().includes('lab.html')); assert.equal(await lab.evaluate(() => getComputedStyle(document.body).color), 'rgb(242, 238, 223)'); await lab.click('#start'); await lab.click('#jiggle'); assert.equal(await lab.textContent('#count'), '001'); await lab.click('#back'); }
+  await p.waitForTimeout(300); assert(!await p.$('iframe')); await p.click('#playRun'); await p.waitForSelector('[data-act=settings]');
   await p.click('[data-act=settings]'); await p.click('[data-opt=sfx]'); await p.click('[data-opt=music]'); await p.click('[data-key=dash]'); await p.keyboard.press('KeyF');
   const full = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen()); const was = await full(); await p.click('[data-act=fullscreen]'); await p.waitForTimeout(700); const now = await full(); if (process.platform !== 'linux') assert.notEqual(was, now);
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });

@@ -1,10 +1,14 @@
 import {drawAnus} from './anatomy.mjs?v=45';
+// Opened from the game it sits in a frame of its own: Back and Escape only close that, and it keeps quiet if the game does.
+const framed=parent!==window,leave=()=>parent.postMessage('lab:back','*');
+if(framed){document.getElementById('back').addEventListener('click',e=>{e.preventDefault();leave();});addEventListener('keydown',e=>{if(e.key==='Escape')leave();});}
 const $=s=>document.getElementById(s), canvas=$('canvas'),stage=$('stage');
 const gl=canvas.getContext('webgl',{alpha:true,antialias:true});
-let master, audio,muted=false,started=false,count=0,mode='stretch',rubber=.7,held=-1,pointer=null,last=0,time=0,captionTimer,gasCooldown=0,revealShown=0;
+let master, audio,muted=location.hash==='#quiet',started=false,count=0,mode='stretch',rubber=.7,held=-1,pointer=null,last=0,time=0,captionTimer,gasCooldown=0,revealShown=0;
 // Cheek gradient used by the lab body, shared with the perianal renderer so the
 // anatomy is always derived from the same flesh tones that are on screen.
 const LAB_TONE=['#eeb494','#d99679','#8f5540'];
+if(muted){$('sound').textContent='♪ SOUND OFF';$('sound').setAttribute('aria-pressed','true');}
 const nodes=Array.from({length:8},()=>({p:[0,0,0],d:[0,0,0],v:[0,0,0],active:false}));
 for(const e of ['pointerup','touchend','click','keydown'])addEventListener(e,()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}if(audio&&audio.state!=='running')audio.resume();},true);
 function unlock(){started=true;$('boot').classList.add('hidden');try{audio ||= new(window.AudioContext||window.webkitAudioContext)();audio.resume();if(!master){master=audio.createGain();master.connect(audio.destination);}master.gain.value=muted?0:1;}catch(e){$('toast').textContent='Audio unavailable in this browser.';}}

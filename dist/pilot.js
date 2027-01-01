@@ -5,7 +5,7 @@ import {Sound} from './audio.mjs?v=82';
 import {Renderer} from './render.mjs?v=49';
 import {Recorder,frameAt,SPEED} from './replay.mjs';
 import {pic} from './run-view.mjs';
-import {openRun,runRecord} from './run.mjs?v=103';
+import {openRun,runRecord} from './run.mjs?v=104';
 const $=id=>document.getElementById(id),canvas=$('world'),sound=new Sound();
 const SAVE=KEYS[1];let saved={medals:{},achievements:[],settings:{volume:.65,anatomy:true,bloody:true,shake:true},sandbox:null,total:0};
 {const x=loadSave(SAVE);if(x)saved={...saved,...x,settings:{...saved.settings,...x.settings}};}
@@ -104,6 +104,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopGas();
 function frame(now){if(state.paused){last=now;requestAnimationFrame(frame);return;}const dt=Math.min((now-(last||now))/1000,.2);last=now;if(!$('modal').open)gamepad();if(state.replay){state.replay.time+=dt*SPEED;const f=frameAt(state.replay.frames,state.replay.time);if(f)renderer.draw(f);else{endReplay();renderer.draw();}}else{let remaining=dt;while(remaining>0){const step=Math.min(1/120,remaining);update(step);remaining-=step;}renderer.draw();}uiClock+=dt;if(uiClock>.1){updateUI();uiClock=0;}requestAnimationFrame(frame);}
 function sheet(id){openModal('');$(id).classList.toggle('show',true);$('modal').scrollTop=0;}
 // Survival run: the sandbox is saved and frozen underneath until the player comes back.
+/** The first toy this game grew out of, in a frame over the page, so that nothing is lost by visiting it. */
+function openLab(){if($('modal').open)closeModal();endReplay();stopGas();persist();state.paused=true;const d=document.createElement('dialog'),f=document.createElement('iframe'),shut=e=>{if(e.source===f.contentWindow&&e.data==='lab:back')d.close();};d.className='lab';d.setAttribute('aria-label','Original stretch lab');f.title='Original stretch lab';f.src='lab.html'+(opts.sfx&&!opts.mute?'':'#quiet');d.append(f);document.body.append(d);addEventListener('message',shut);d.onclose=()=>{removeEventListener('message',shut);d.remove();state.paused=false;$('menuBtn').focus();};d.showModal();f.onload=()=>f.focus();}
+$('labBtn').onclick=openLab;
 function playRun(){if($('modal').open)closeModal();endReplay();stopGas();sound.unlock();persist();state.paused=true;openRun({sound,onExit(){state.paused=false;}});}
 $('playRun').onclick=$('runBtn').onclick=playRun;
 $('menuBtn').onclick=$('modes').onclick=()=>{$('recordCount').textContent=runRecord();sheet('menu');};$('tuning').onclick=()=>sheet('adjust');$('payload').onclick=()=>sheet('loadout');$('applyTune').onclick=$('applyType').onclick=closeModal;

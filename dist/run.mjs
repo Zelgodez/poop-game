@@ -84,7 +84,8 @@ const where = () => ({ list: $('.rs-scroll')?.scrollTop || 0, side: $('.st-in')?
 const places_ = {}; let trail = []; // where you were on each tab, and the way back from a link
 /** Goes to a tab, to the place you left it. What was new on the last one has now been seen. */
 const seen = t => { if (save.news[t]) save.news[t] = []; }, under = t => t === 'plan' ? 'book' : t; // the planner lives under the Guide
-function turn(to, keepTrail = false) { farewell = ''; places_[tab] = where(); if (to !== tab) { seen(tab); persist(); } if (!keepTrail) trail = []; const same = to === tab; tab = to; SCREENS[tab]?.visit(); lobby(); settleAt(same ? null : places_[to]); }
+let laterAt = 0; // writing the save can wait until the new page is up
+function turn(to, keepTrail = false) { farewell = ''; places_[tab] = where(); if (to !== tab) { seen(tab); clearTimeout(laterAt); laterAt = setTimeout(persist, 500); } if (!keepTrail) trail = []; const same = to === tab; tab = to; SCREENS[tab]?.visit(); lobby(); settleAt(same ? null : places_[to]); }
 /** Follows a link such as 'weapon:lob' or 'stage:hell' to its page, and remembers the way back. */
 function follow(to) {
   const [kind, id] = to.split(':'), back = { tab, at: where(), open: SCREENS[tab]?.at?.()?.id || '' }, go = (t, open) => { if (trail.length > 8) trail.shift(); trail.push(back); seen(tab); tab = t; SCREENS[t]?.visit(); open?.(); lobby(); settleAt(null); $('#rsPanel').querySelector('.hit')?.scrollIntoView({ block: 'center' }); };
@@ -399,6 +400,15 @@ function endIntro() { screen = ''; $('#rsIntro').hidden = true; last = 0; if (pa
 const WAYS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 function skipIntro() { if (screen === 'intro' && performance.now() - introFrom > 350) endIntro(); }
 let banishing = false;
+/** Gets the other big tabs ready while nothing is happening, a little at a time. */
+let warming = 0; const ready = new Set(), idle = f => globalThis.requestIdleCallback ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 50);
+function warmUp() {
+  const lists = []; for (const t of ['stages', 'looks']) if (!ready.has(t)) { ready.add(t); const l = SCREENS[t].warm(), first = l[0]; l[0] = () => tab === t || first(); lists.push(l); } const me = ++warming, next = () => { while (lists.length && !lists[0].length) lists.shift(); return lists[0]?.shift(); };
+  const step = () => { if (me !== warming) return; if (!open || run || screen !== 'lobby') { setTimeout(() => idle(step), 1000); return; } const from = performance.now(); while (performance.now() - from < 5) { const job = next(); if (!job) return; job(); } idle(step); }; setTimeout(() => idle(step), 350);
+}
+let pressed = { tab: '', at: 0 };
+/** With a mouse a tab opens as the button goes down, not when it comes back up. */
+function press(e) { if (e.pointerType !== 'mouse' || e.button || screen !== 'lobby' || cheer.open) return; const b = e.target.closest?.('.rs-tabs [data-tab],.dk [data-tab]'); if (!b || b.closest('[inert]') || b.dataset.tab === tab) return; e.preventDefault(); pressed = { tab: b.dataset.tab, at: performance.now() }; sound?.unlock(); turn(b.dataset.tab); }
 function click(e) {
   const el = e.target.closest('button') || (screen === 'chest' && e.target.closest('#rsBody') && $('[data-act=take]')); if (!el || !root.contains(el)) return; const d = el.dataset;
   // Ignore the tail end of frantic tapping when a panel pops up mid-fight.
@@ -409,7 +419,7 @@ function click(e) {
   if (d.hands) { setOpt('hands', d.hands); root.querySelectorAll('[data-hands]').forEach(b => b.setAttribute('aria-checked', b === el)); return; }
   if (d.opt) { setOpt(d.opt, !opts[d.opt]); el.setAttribute('aria-checked', opts[d.opt]); if (d.opt === 'sfx') play('boing', .6, 0); return; }
   if (d.key) { binding = binding === d.key ? '' : d.key; settings(); return; }
-  if (d.tab) { turn(d.tab); return; }
+  if (d.tab) { if (d.tab === pressed.tab && d.tab === tab && performance.now() - pressed.at < 700) { pressed.tab = ''; return; } turn(d.tab); return; }
   if (d.link) { follow(d.link); return; }
   if (d.dojo) { dojoSet(d.dojo); return; }
   if (screen === 'lobby' && SCREENS[tab]?.click(d, el)) return;
@@ -563,7 +573,7 @@ function frame(now) {
 function build() {
   root = document.createElement('section'); root.id = 'run'; root.setAttribute('aria-label', 'Butt Survivors');
   root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsJob" hidden></div><div id="rsGoals" hidden></div><div id="rsToast" role="status" hidden></div><div id="rsBoss" hidden></div><div id="rsWhoosh" aria-hidden="true" hidden></div><button id="rsFavor" class="shut" hidden></button><button id="rsSuper" aria-label="Super ability"></button><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsFake" hidden aria-hidden="true"></div><div id="rsDojo" role="toolbar" aria-label="Practice" hidden></div><div id="rsBurst" hidden></div><div id="rsCount" role="status" hidden></div><div id="rsIntro" role="alert" hidden></div><div id="rsPanel" role="dialog" aria-modal="true" tabindex="-1" hidden><div id="rsBody"></div></div>`;
-  document.body.append(root); env.dressUp(); view = new RunView($('#rsCanvas')); root.addEventListener('click', click); cheer.build(root);
+  document.body.append(root); env.dressUp(); view = new RunView($('#rsCanvas')); root.addEventListener('click', click); root.addEventListener('pointerdown', press); cheer.build(root);
   new ResizeObserver(() => { if (!open) return; view.size(); if (run) run.viewR = sight(); }).observe(root);
   $('#rsIntro').addEventListener('pointerdown', skipIntro);
   const cv = $('#rsCanvas'), pad = $('#rsStick');
@@ -601,4 +611,4 @@ function build() {
 function exit() { dump.quit(); music?.stop(); open = false; run = null; root.hidden = true; const under = document.querySelector('main'); if (under) under.inert = false; onExit?.(); }
 // A phone may close the game at any time after it leaves the screen, without another word.
 function keepRun() { if (!open || !run || run.over || run.ended) return; if (run.t > 20) bank(); putAway(); }
-export function openRun(from) { sound = from.sound; onExit = from.onExit; if (!root) build(); music ??= new Music(sound); music.on = opts.music; comfort(opts); const under = document.querySelector('main'); if (under) under.inert = true; open = true; root.hidden = false; run = null; $('#rsHud').hidden = true; $('#rsBanner').hidden = true; view.size(); findKept(); tab = 'butts'; trail = []; SCREENS[tab].visit(); places.visit(); lobby(); last = 0; requestAnimationFrame(frame); }
+export function openRun(from) { sound = from.sound; onExit = from.onExit; if (!root) build(); music ??= new Music(sound); music.on = opts.music; comfort(opts); const under = document.querySelector('main'); if (under) under.inert = true; open = true; root.hidden = false; run = null; $('#rsHud').hidden = true; $('#rsBanner').hidden = true; view.size(); findKept(); tab = 'butts'; trail = []; SCREENS[tab].visit(); places.visit(); lobby(); warmUp(); last = 0; requestAnimationFrame(frame); }

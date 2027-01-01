@@ -14,7 +14,7 @@ import { fitting, still } from './run-fitting.mjs';
 import { scene } from './run-scenes.mjs';
 import { Show } from './run-practice.mjs';
 import { outfitPortrait, outfitIcon, foePortrait, dyed, STUDIO } from './run-view.mjs';
-import { TICK, HEART, CROSS, fit, wide, inSight, layout, hold, link, bar, safe } from './run-parts.mjs';
+import { TICK, HEART, CROSS, fit, wide, layout, hold, link, bar, safe } from './run-parts.mjs';
 
 const byItem = new Map(OUTFITS.map(o => [o.id, o]));
 export { RARITY, rarityOf };
@@ -22,6 +22,7 @@ const ICON = { all: 'grid', hat: 'crown', eyes: 'eye', face: 'barber', neck: 'ne
 const SLOTS = LOOKS.map(l => l[0]), BACKS = [['room', 'Dressing room'], ['mirror', 'Bathroom mirror'], ['stage', 'Your stage'], ['plain', 'Plain'], ['dark', 'Dark'], ['light', 'Light']], ACTS = [['stand', 'Stand'], ['walk', 'Walk'], ['run', 'Run'], ['dash', 'Dash'], ['attack', 'Attack'], ['super', 'Super']];
 export const LOOK_NAMES = ['Corporate Misconduct', 'The Italian Stallion', 'Public Indecency', 'Casino Royale Flush', 'Licensed to Wipe', 'The Turd Shift', 'Business in the Back', 'Dress Code Violation', 'Laundry Day', 'Moon Landing', 'Cheek to Cheek', 'Number Two Energy', 'Formal Sitting', 'The Morning After Tacos', 'Seat Filler', 'Crack of Dawn'];
 
+const SPARE = globalThis.document?.createElement('canvas');
 export function wardrobe(env) {
   const ui = { cat: 'all', show: 'all', rare: '', at: '', set: '', look: -1, act: 'stand', back: 'room', zoom: false, bare: false, sheet: false, menu: false, trying: null, note: '', name: false }, { $, pic } = env; let isWide = null, cards = [], show = null, past = [];
   const save = () => env.save(), butt = () => byId(BUTTS, save().butt) || BUTTS[0], has = o => owned().has(o.id), worn = () => ui.trying || save().worn, boss = o => o.boss && byId(EVERY, o.boss), dark = o => !has(o) && !!o.boss && !knows(save(), boss(o)), title = o => dark(o) ? '???' : itemName(o), item = id => byItem.get(id);
@@ -50,10 +51,16 @@ export function wardrobe(env) {
       ${s.looks.length ? `<div class="wd-grid big">${order.map(i => lookCard(s.looks[i], i)).join('')}</div>` : `<div class="mt-none">${pic('savestar')}<b>No saved looks yet</b><p>Put something on, then save it here. A look can belong to one butt, and it wears it whenever you pick it.</p></div>`}`;
   }
   /** The tiles as they are on the page now, so that a click only has to change the ones it changes. */
-  let drawn = new Map(), made = ''; const plain = () => SLOTS.includes(ui.cat) || ui.cat === 'all', tiles = l => { drawn = new Map(l.map(o => [o.id, tile(o)])); return [...drawn.values()].join(''); }, setting = () => [ui.cat, ui.show, ui.rare].join();
+  /** Three hundred tiles at once make opening the tab slow, so it opens with the ones you can see and hangs up the rest right after. depth: how far down the list you were. */
+  let rest = [], depth = 0, hanging = 0, tall = 158; // tall: how high a tile really is inside, for the ones not drawn yet
+  function hang(n = 24) {
+    clearTimeout(hanging); const grid = $('.wd-body > .wd-grid'); if (!rest.length || !grid) return; const t = document.createElement('template'); t.innerHTML = rest.splice(0, n).join(''); const more = [...t.content.querySelectorAll('[data-icon]')]; for (const el of more) el.fresh = true; cards.push(...more); grid.append(t.content); looked = '';
+    if (rest.length) hanging = setTimeout(hang, 30); else env.doze();
+  }
+  let drawn = new Map(), made = ''; const plain = () => SLOTS.includes(ui.cat) || ui.cat === 'all', tiles = l => { drawn = new Map(l.map(o => [o.id, tile(o)])); const all = [...drawn.values()], n = Math.max(48, depth, l.findIndex(o => o.id === ui.at) + 24); rest = all.slice(n); return all.slice(0, n).join(''); }, setting = () => [ui.cat, ui.show, ui.rare].join();
   function body() {
     if (ui.cat === 'sets') { const d = byId(EVERY, ui.set); if (d) return setPage(d); const s = save(), l = bosses(), rank = q => { const p = progress(s, q.id); return (s.trackSet === q.id ? -10 : 0) + (p.whole ? 2 : p.have ? 0 : knows(s, q) ? 1 : 3) - p.have / p.of; }; return `<p class="st-dim">${l.filter(d => progress(s, d.id).whole).length} of ${l.length} complete. The last piece brings a glow that cannot be had any other way.</p><div class="wd-sets">${[...l].sort((a, b) => rank(a) - rank(b)).map(setCard).join('')}</div>`; }
-    if (ui.cat === 'looks') return lookPage(); const l = list(); return l.length ? `<div class="wd-grid">${tiles(l)}</div>` : `<div class="mt-none">${pic('hanger')}<b>Nothing here</b><p>${ui.show === 'new' ? 'You have seen everything you own.' : 'Try another filter.'}</p></div>`;
+    if (ui.cat === 'looks') return lookPage(); const l = list(); return l.length ? `<div class="wd-grid" style="--th:${tall}px">${tiles(l)}</div>` : `<div class="mt-none">${pic('hanger')}<b>Nothing here</b><p>${ui.show === 'new' ? 'You have seen everything you own.' : 'Try another filter.'}</p></div>`;
   }
   const cats = () => ['all', ...SLOTS, 'sets', 'looks'].map(k => { const [a, b] = k === 'sets' ? [bosses().filter(d => progress(save(), d.id).whole).length, bosses().length] : k === 'looks' ? [save().looks.length, 0] : count(k); return `<button data-cat="${k}" aria-pressed="${ui.cat === k}">${pic(ICON[k])}<span>${k === 'all' ? 'All' : k === 'sets' ? 'Sets' : k === 'looks' ? 'Looks' : SHORT[k]}</span><small>${b ? `${a}/${b}` : a}</small></button>`; }).join('');
 
@@ -96,11 +103,15 @@ export function wardrobe(env) {
   /** Paints what has come into sight, for at most so many milliseconds. Nothing is measured while the list stands still. */
   let looked = '';
   function reveal(most) {
-    const box2 = $('.st-wrap .rs-scroll'), key = [box2.scrollTop, box2.scrollHeight, box2.clientHeight, box2.clientWidth].join(); if (key === looked) return; const from = performance.now(); let left = false;
-    for (const [el, r] of inSight(cards.filter(q => q.fresh), box2)) { if (performance.now() - from > most) { left = true; break; } paint(el, r); el.fresh = false; } if (!left) looked = key;
+    const box2 = $('.st-wrap .rs-scroll'), key = [box2.scrollTop, box2.scrollHeight, box2.clientHeight, box2.clientWidth].join(); if (key === looked) return; if (!rest.length && box2.scrollHeight) depth = box2.scrollTop < 40 ? 0 : Math.ceil((box2.scrollTop + box2.clientHeight * 1.5) / box2.scrollHeight * cards.length); const from = performance.now(); let left = false;
+    // The box around a picture is measured, not the picture: tiles the browser has skipped so far would each need a layout of their own.
+    const b = box2.getBoundingClientRect(), sizes = {}, near = cards.filter(q => q.fresh).filter(el => { const r = el.parentElement.getBoundingClientRect(); return r.width > 0 && r.bottom > b.top && r.top < b.bottom; }).map(el => [el, sizes[el.parentElement.className.split(' ')[0]] ??= el.getBoundingClientRect()]);
+    if (near[0]?.[0].dataset.icon) { const q = near[0][0].parentElement, s = getComputedStyle(q), h = Math.round(q.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)); if (h > 60 && h !== tall) { tall = h; q.parentElement.style.setProperty('--th', h + 'px'); } }
+    for (const [el, r] of near) { if (performance.now() - from > most) { left = true; break; } paint(el, r); el.fresh = false; } if (!left) looked = key;
   }
   /** After a click: only the tiles that look different now, the counts and the mirror. Anything bigger draws the whole tab. */
   function redraw() {
+    hang(1e4);
     const p = $('.st-panel'), grid = $('.wd-body > .wd-grid'); if (!p || !grid || !isWide || !wide(env) || !plain() || made !== setting()) return env.redraw();
     const l = list(); if (l.length !== drawn.size || [...drawn.keys()].some((id, i) => id !== l[i].id)) return env.redraw();
     const held = document.activeElement, inP = p.contains(held) && Object.entries(held.dataset)[0], y = p.querySelector('.st-in').scrollTop;
@@ -109,11 +120,13 @@ export function wardrobe(env) {
     if (inP) [...p.querySelectorAll('button:not(:disabled),select')].find(q => q.dataset[inP[0]] === inP[1])?.focus({ preventScroll: true }); big(performance.now() / 1000, .016);
   }
   function after() {
-    const t = performance.now() / 1000; show = null; cards = [...env.root().querySelectorAll('[data-icon],[data-face2],[data-looked]')]; for (const el of cards) el.fresh = true; looked = ''; reveal(60); hooks(); $('.wd-cats [aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); big(t, .016); if ($('.st-sheet')) hold(env, () => sheet(false)); listen(env.root()); }
+    const t = performance.now() / 1000; show = null; cards = [...env.root().querySelectorAll('[data-icon],[data-face2],[data-looked]')]; for (const el of cards) el.fresh = true; looked = ''; clearTimeout(hanging); hanging = setTimeout(hang, 120); reveal(60); hooks(); $('.wd-cats [aria-pressed=true]')?.scrollIntoView({ inline: 'center', block: 'nearest' }); big(t, .016); if ($('.st-sheet')) hold(env, () => sheet(false)); listen(env.root()); }
   function listen(root) {
     const on = (q, f) => root.querySelectorAll(q).forEach(el => el.addEventListener('change', f)); on('[data-back]', e => { ui.back = e.target.value; show = null; }); on('[data-rare]', e => { ui.rare = e.target.value; env.redraw(); }); on('[data-lookname]', e => { rename(e.target.value); }); on('[data-lookbutt]', e => { mark(); const l = save().looks[ui.look]; if (e.target.value) for (const q of save().looks) if (q.butt === e.target.value) q.butt = ''; l.butt = e.target.value; env.persist(); env.redraw(); });
   }
   function frame(at, dt) { if (isWide !== wide(env)) { ui.sheet = false; env.redraw(); return; } const t = at / 1000; big(t, dt); if (ui.sheet && !isWide) return; reveal(6); }
+  /** Pictures to have ready before the tab is opened. */
+  const warm = () => [() => html(), ...list().slice(0, 64).filter(o => !['trail', 'aura'].includes(o.slot) && !dark(o)).map(o => () => outfitIcon(SPARE, o.id))];
 
   // ---- Changing clothes -------------------------------------------------------------------
   const copy = () => save().looks.map(l => ({ ...l, items: [...l.items] })), mark = () => { past.push({ worn: [...save().worn], looks: copy() }); if (past.length > 40) past.shift(); };
@@ -144,6 +157,6 @@ export function wardrobe(env) {
       nameLook: () => rename(freeName()), copyLook: () => go(() => { if (s.looks.length >= MAX_LOOKS) { ui.note = `You can keep ${MAX_LOOKS} looks.`; return; } mark(); s.looks = [...s.looks, { ...L, items: [...L.items], name: `${L.name} 2`.slice(0, 28), butt: '', fav: false }]; ui.look = s.looks.length - 1; env.persist(); }), swapLook: () => go(() => { mark(); L.items = [...s.worn]; env.persist(); ui.note = `${L.name} is now what you wear.`; }), closeLook: () => go(() => { ui.look = -1; }), shareLook: () => env.share('look', { butt: byId(BUTTS, L.butt) || byId(BUTTS, save().butt) || BUTTS[0], look: L, names: L.items.map(id => title(item(id))) }),
       dropLook: () => go(() => { mark(); s.looks = s.looks.filter((_, i) => i !== ui.look); ui.look = -1; ui.note = 'Look deleted. Undo brings it back.'; env.persist(); }) }[d.act]; own?.(); return !!own;
   }
-  return { ui, html, after, frame, click, refresh: () => env.redraw(), wear, dress,
+  return { ui, html, after, warm, frame, click, refresh: () => env.redraw(), wear, dress,
     open(id) { const o = item(id); if (!o) return; ui.cat = o.slot; ui.show = 'all'; ui.rare = ''; ui.at = id; ui.trying = has(o) || dark(o) ? null : putOn(save().worn, id).worn; ui.sheet = !wide(env); }, close() { if (ui.sheet && !isWide) { sheet(false); return true; } if (ui.trying || ui.set || ui.look >= 0) { ui.trying = null; ui.at = ''; if (ui.set) ui.set = ''; ui.look = -1; redraw(); return true; } return false; }, visit() { still(); Object.assign(ui, { at: '', trying: null, sheet: false, note: '', look: -1, bare: false }); }, at: () => null };
 }

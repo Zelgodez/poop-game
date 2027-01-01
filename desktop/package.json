@@ -1,7 +1,7 @@
 {
   "name": "butt-survivors",
   "productName": "Butt Survivors",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "A silly toilet survival game.",
   "author": "Zelgodez",
   "private": true,
@@ -18,7 +18,7 @@
   "build": {
     "appId": "com.zelgodez.buttsurvivors",
     "files": ["main.js", "preload.js", "files.js"],
-    "extraResources": [{ "from": "../dist", "to": "game", "filter": ["**/*", "!lab.html", "!game.js"] }],
+    "extraResources": [{ "from": "../dist", "to": "game" }],
     "directories": { "output": "out", "buildResources": "art" },
     "win": { "target": "zip", "signAndEditExecutable": false },
     "mac": { "target": { "target": "zip", "arch": "universal" }, "category": "public.app-category.games", "identity": "-" },
