@@ -1,4 +1,6 @@
 // What the Guide says, worked out from the numbers the game really uses. Nothing here draws anything, so the tests can read it.
+import { shut, goalText } from './run-arms.mjs';
+import { met as metBoss } from './run-bossfile.mjs';
 import { BUTTS, WEAPONS, PASSIVES, DEALS, COMBOS, EVENTS, BOOSTS, AILMENTS, STAGES, ENEMIES, GOBLIN, AI_TEXT, BOSSES, STATS, BASE, SLOTS, SUPER_LEVEL, describe, byId } from './run-data.mjs';
 import { SECRETS, PROPS, JOBS } from './run-lore.mjs';
 import { MONSTERS, PERKS, OVERTIME } from './run-monsters.mjs';
@@ -94,9 +96,9 @@ const words = mods => describe(mods).map(m => m.text).join(', ');
 /** list: every entry as { id, name, icon, text }; found(save): the ids you have met yourself, or null if that means nothing. */
 export const SECTIONS = [
   { id: 'start', icon: 'bulb', name: 'Getting Started', text: 'Learn the basics in under a minute', list: () => BASICS },
-  { id: 'weapon', icon: 'poop', name: 'Weapons', text: 'Explore attacks and evolutions', list: () => WEAPONS.map(w => ({ id: w.id, name: w.name, icon: w.icon, text: w.text, more: `${typeLine(w.id).type} ${w.evo.name}` })), found: s => WEAPONS.filter(w => by(s)[w.id]).map(w => w.id) },
+  { id: 'weapon', icon: 'poop', name: 'Weapons', text: 'Explore attacks and evolutions', list: s => WEAPONS.map(w => shut(s, w.id) ? { id: w.id, name: w.name, icon: w.icon, text: goalText(s, w.id, metBoss), more: typeLine(w.id).type, off: true } : { id: w.id, name: w.name, icon: w.icon, text: w.text, more: `${typeLine(w.id).type} ${w.evo.name}` }).sort((a, b) => !!a.off - !!b.off), found: s => WEAPONS.filter(w => by(s)[w.id]).map(w => w.id) },
   { id: 'item', icon: 'suitcase', name: 'Items', text: 'Learn passive effects', list: () => PASSIVES.map(p => ({ id: p.id, name: p.name, icon: p.icon, text: `${words(p.mods)} for each level` })), found: s => met(s, 'item') },
-  { id: 'evo', icon: 'dna', name: 'Evolutions', text: 'Discover upgrade recipes', list: () => WEAPONS.map(w => ({ id: w.id, name: w.evo.name, icon: w.evo.icon, text: `${w.name} and ${byId(PASSIVES, w.with).name}`, more: w.evo.text })), found: s => WEAPONS.filter(w => by(s)[w.id]?.e).map(w => w.id) },
+  { id: 'evo', icon: 'dna', name: 'Evolutions', text: 'Discover upgrade recipes', list: s => WEAPONS.map(w => shut(s, w.id) ? { id: w.id, name: '???', icon: w.evo.icon, text: `Unlock ${w.name} first`, off: true } : { id: w.id, name: w.evo.name, icon: w.evo.icon, text: `${w.name} and ${byId(PASSIVES, w.with).name}`, more: w.evo.text }), found: s => WEAPONS.filter(w => by(s)[w.id]?.e).map(w => w.id) },
   { id: 'combo', icon: 'hands', name: 'Combos', text: 'Find powerful pairs', list: () => COMBOS.map(c => ({ id: c.id, name: c.name, icon: c.needs.map(id => byId(WEAPONS, id).icon).join('+'), text: `${either(c.needs.map(id => byId(WEAPONS, id).name))}: ${words(c.mods)}` })), found: s => met(s, 'combo') },
   { id: 'deal', icon: 'imp', name: 'Dubious Deals', text: 'Understand risks and rewards', list: () => DEALS.map(d => ({ id: d.id, name: d.name, icon: d.icon, text: words(d.mods) })), found: s => DEALS.filter(d => s.deals?.[d.id]).map(d => d.id) },
   { id: 'event', icon: 'toilet', name: 'Bathroom Events', text: 'When the whole room changes its mind', list: () => EVENTS.map(e => ({ id: e.id, name: e.name, icon: e.icon, text: words(e.mods) })), found: s => met(s, 'event') },

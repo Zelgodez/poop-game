@@ -15,7 +15,7 @@ for (const w of WEAPONS) {
 }
 for (const d of DEALS) { const f = F.dealFacts(d); assert(f.up.length && f.down.length, `${d.id} has two sides`); assert(f.risk >= 0 && f.risk < 4); } assert(new Set(DEALS.map(F.riskOf)).size === 4, 'deals differ in risk');
 { const r = new Run({}); for (const a of AILMENTS) { r.effects = []; r.addEffect(a, true); r.addEffect(a, true); assert.equal(r.effects.length, 1, `${a.id} never stacks`); const f = F.ailFacts(a); for (const b of f.immune) { const q = new Run({ butt: b.id }); assert.equal(q.addEffect(a, true), false, `${b.id} is immune to ${a.id}`); } } }
-const save = { ...extras(), stats: { butts: {} }, reached: {}, found: [] }, ids = new Set();
+const save = { ...extras(), stats: { butts: {} }, reached: {}, found: [], met: [], seen: {}, trophies: {}, secrets: [], monsters: [] }, ids = new Set();
 for (const s of F.SECTIONS) { const l = s.list(save); assert(l.length, s.id); for (const e of l) { assert(e.id && e.name && e.text && e.icon, `${s.id} ${e.id}`); assert(!/undefined|NaN/.test(e.name + e.text), `${s.id} ${e.id}: ${e.text}`); assert(!ids.has(`${s.id}:${e.id}`), `${s.id} ${e.id} twice`); ids.add(`${s.id}:${e.id}`); } for (const id of s.found?.(save) || []) assert.fail(`${s.id} ${id} is new to a new player`); }
 const rule = id => F.RULES.find(r => r.id === id).text; assert(/70%, 40% and 15%/.test(rule('phases'))); assert(/Regular bosses own 5/.test(rule('drops')), rule('drops')); assert.equal(collection('janitor').length, 5);
 assert.equal(F.search('poop lob')[0].e.id, 'lob'); assert(F.search('poison').length > 4); assert.equal(F.search('  ').length, 0); assert.equal(F.search('zzzz').length, 0); assert(!F.search('pit crew', save).some(o => o.s.id === 'super'), 'hidden butts stay hidden');

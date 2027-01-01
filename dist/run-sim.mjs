@@ -32,14 +32,14 @@ export const littler = (minute, endless) => .28 + (endless ? Math.max(0, Math.mi
 /** How long a run stays empty at the start, in seconds. */
 export const CALM = 3.5;
 export class Run {
-  constructor({ butt = 'classic', stage = 'lab', heat = 0, perms = {}, rng = Math.random, mode = '', twist = null, wild = false, small = false } = {}) {
+  constructor({ butt = 'classic', stage = 'lab', heat = 0, perms = {}, rng = Math.random, mode = '', twist = null, wild = false, small = false, shut = [] } = {}) {
     this.rng = rng; this.butt = byId(BUTTS, butt) || BUTTS[0]; this.stage = byId(STAGES, stage) || STAGES[0]; this.heat = heat; this.perms = perms; this.mode = mode; this.twist = twist; this.wild = wild; this.small = small; this.darkUntil = 0;
     // Extras, see run-powers.mjs.
     this.ents = []; this.props = []; this.plans = []; this.job = null; this.jobAt = 48; this.propClock = 9; this.charge = 0; this.sup = null; this.tally = newTally(); this.killer = null; this.snacks = 0;
     this.t = 0; this.level = 1; this.xp = 0; this.kills = 0; this.coins = 0; this.over = false; this.won = false; this.endless = false;
     this.p = { x: 0, y: 0, vx: 0, vy: 0, hp: 100, fx: 1, fy: 0, hurt: 0, dash: 0, dashCd: 0, moving: false, air: 0, hop: 0, rush: 0, turn: 0, clock: 0, calm: 0, far: 0, walked: 0, lunge: 0, high: 0, walkedAll: 0, pole: 1, pump: 0, pumped: 0, ghosted: 0, dashes: 0, shell: 0 }; this.home = homeOf(this.butt, this.stage); this.weak = weakOf(this.butt, this.stage); this.p.shell = this.style.shell?.hits || 0; this.past = [];
     this.beaten = []; this.rematchAt = Infinity; this.met = 0; this.beating = 0; this.kickAt = 0;
-    this.weapons = []; this.passives = []; this.deals = []; this.perks = {}; this.giants = []; this.effects = []; this.banned = new Set();
+    this.weapons = []; this.passives = []; this.deals = []; this.perks = {}; this.giants = []; this.effects = []; this.banned = new Set(); this.shut = new Set(shut);
     this.enemies = []; this.shots = []; this.foeShots = []; this.zones = []; this.mines = []; this.drops = []; this.blasts = []; this.bolts = []; this.waves = []; this.scars = [];
     this.events = []; this.queue = []; this.pending = null; this.grid = new Map(); this.nextId = 1; this.viewR = 560; this.dealt = {};
     this.combos = []; this.bossKills = 0; this.goblins = 0; this.cleanTime = 0; this.wind = null; this.eruptClock = 25; this.windClock = 14; this.eventAt = 130; this.goblinAt = 95 + rng() * 60;
@@ -96,7 +96,7 @@ export class Run {
   pool() {
     const out = [], push = (kind, list, own, max) => {
       for (const d of list) {
-        if (this.banned.has(d.id + kind)) continue;
+        if (this.banned.has(d.id + kind) || (kind === 'weapon' && this.shut?.has(d.id) && !own.some(o => o.id === d.id))) continue; // not found yet, see run-arms.mjs
         const have = own.find(o => o.id === d.id);
         if (have ? have.level < max && !have.evo : own.length < SLOTS) out.push({ kind, id: d.id, level: have ? have.level + 1 : 1, weight: have ? 1.7 : 1 });
       }

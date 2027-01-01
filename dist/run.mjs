@@ -46,6 +46,7 @@ import { spar, again as sparAgain } from './run-demo.mjs';
 import { manualScreen } from './run-manual.mjs';
 import { programScreen, GOODS, suiteOpen } from './run-program.mjs';
 import { settle, tintOf, RANKS } from './run-classes.mjs';
+import { shutNow, allArms, newArms, countArms } from './run-arms.mjs';
 import { extras, loadExtras, loadLooks, tell, loadBasics } from './run-save.mjs';
 
 const KEY = KEYS[0];
@@ -249,7 +250,7 @@ function pendingScreen() {
   if (p.type === 'legend') { const got = loot.filter(o => o.boss === run.legend.id); show('win', `<h2>${run.legend.name} is no more</h2><p>${clock(run.t)}, ${run.kills} kills. There is nothing bigger than that in here. Retire a legend, or keep going: another monster turns up in fifteen minutes.</p><div class="rs-trophy"><canvas id="rsTrophy" width="360" height="360"></canvas>${got.length ? `<p class="rs-news">${pic('party')} ${got.map(itemName).join(', ')}</p>` : ''}</div>${loadout()}<div class="rs-row"><button class="go" data-act="quit">Retire a legend</button><button data-act="legendOn">Keep going</button></div>`); foePortrait($('#rsTrophy'), run.legend); }
 }
 // Can run twice for one run (tab hidden, then resumed), so it only ever adds the difference.
-let bestWas = 0, statsWas = newStats(), fxShown = null, paid = 0, counted = 0, fresh = [];
+let bestWas = 0, statsWas = newStats(), fxShown = null, paid = 0, counted = 0, fresh = [], armsWas = null;
 function bank() {
   if (run.test) return 0; // a skipped-ahead test run counts for nothing
   const n = run.payout(), id = run.stage.id; save.coins = Math.max(0, save.coins + n - paid); paid = n; save.kills += run.kills - counted; counted = run.kills; save.best = Math.max(save.best, Math.floor(run.t));
@@ -260,13 +261,13 @@ function bank() {
   if (!run.mode) save.reached[id] = Math.max(save.reached[id] || 0, Math.floor(run.t)); if (run.marathon) save.endless[id] = Math.max(save.endless[id] || 0, Math.floor(run.t)); master(save, run, Date.now());
   save.stats = withRun(statsWas, run);
   for (const g of GOALS) if (!save.goals.includes(g.id) && (run.earned?.has(g.id) || reached(g, run, save))) { save.goals.push(g.id); save.coins += g.pay; fresh.push(g); }
-  met.push(...discover(save, run)); if (met.length) tell(save, 'butts', met.map(b => b.id)); aftermath(save, run, { title: titleFor(run), goals: fresh, loot, worn: wearing() }); save.live = { id: idOf(run), paid, kills: counted, won: !!run.counted, over: !!run.ended }; persist(); return n;
+  arm_(); met.push(...discover(save, run)); if (met.length) tell(save, 'butts', met.map(b => b.id)); aftermath(save, run, { title: titleFor(run), goals: fresh, loot, worn: wearing() }); save.live = { id: idOf(run), paid, kills: counted, won: !!run.counted, over: !!run.ended }; persist(); return n;
 }
 /** Everything the run earned, in one box: coins, outfits, stages and goals. */
 function rewards(n, opened) {
-  const goals = [...fresh].sort((a, b) => b.pay - a.pay), extra = goals.reduce((a, g) => a + g.pay, 0), few = goals.length > 4 ? goals.slice(0, 3) : goals, rest = goals.slice(few.length); if (!(n + extra) && !loot.length && !opened.length && !met.length) return '';
+  const arms = (run.gains?.arms || []).map(id => byId(WEAPONS, id)), goals = [...fresh].sort((a, b) => b.pay - a.pay), extra = goals.reduce((a, g) => a + g.pay, 0), few = goals.length > 4 ? goals.slice(0, 3) : goals, rest = goals.slice(few.length); if (!(n + extra) && !loot.length && !opened.length && !met.length && !arms.length) return '';
   const line = (icon, name, more = '') => `<li>${pic(icon)}<span>${name}</span>${more ? `<b>${more}</b>` : ''}</li>`;
-  return `<section class="rs-earned"><div class="rs-sum">${loot.length ? '<canvas id="rsLoot" width="200" height="200"></canvas>' : ''}<div><b class="rs-total">${pic('coin')} +${num(n + extra)}</b>${extra ? `<small>${num(n)} from the run, ${num(extra)} from ${goals.length === 1 ? 'a goal' : 'goals'}</small>` : ''}${loot.length ? `<p>New ${loot.length > 1 ? 'outfits' : 'outfit'}: <b>${loot.slice(0, 4).map(itemName).join(', ')}${loot.length > 4 ? ` and ${loot.length - 4} more` : ''}</b></p>` : ''}</div></div>${opened.length || goals.length || met.length ? `<ul>${met.map(b => line(b.icon, `Secret butt found: ${b.name}`)).join('')}${opened.map(x => line(x.icon, `New stage: ${x.name}`)).join('')}${few.map(g => line(goalPin(g, true), g.name, `+${num(g.pay)}`)).join('')}${rest.length ? line('flag', `${rest.length} more goals`, `+${num(rest.reduce((a, g) => a + g.pay, 0))}`) : ''}</ul>` : ''}</section>`;
+  return `<section class="rs-earned"><div class="rs-sum">${loot.length ? '<canvas id="rsLoot" width="200" height="200"></canvas>' : ''}<div><b class="rs-total">${pic('coin')} +${num(n + extra)}</b>${extra ? `<small>${num(n)} from the run, ${num(extra)} from ${goals.length === 1 ? 'a goal' : 'goals'}</small>` : ''}${loot.length ? `<p>New ${loot.length > 1 ? 'outfits' : 'outfit'}: <b>${loot.slice(0, 4).map(itemName).join(', ')}${loot.length > 4 ? ` and ${loot.length - 4} more` : ''}</b></p>` : ''}</div></div>${opened.length || goals.length || met.length || arms.length ? `<ul>${arms.map(w => line(w.icon, `New weapon: ${w.name}`)).join('')}${met.map(b => line(b.icon, `Secret butt found: ${b.name}`)).join('')}${opened.map(x => line(x.icon, `New stage: ${x.name}`)).join('')}${few.map(g => line(goalPin(g, true), g.name, `+${num(g.pay)}`)).join('')}${rest.length ? line('flag', `${rest.length} more goals`, `+${num(rest.reduce((a, g) => a + g.pay, 0))}`) : ''}</ul>` : ''}</section>`;
 }
 /** Ranks and medals this run earned, and how the followed goals moved. */
 function progressHtml() {
@@ -279,6 +280,11 @@ function progressHtml() {
 function tapesHtml() { const l = run.gains?.tapes || [], id = run.stage.id; return l.length ? `<section class="rs-tapes"><canvas id="rsSleeve" width="168" height="168"></canvas><div><small>New in the Audio Dump</small><b>${TITLES[id]}</b><ul>${l.map(t => `<li>${pic('note')} ${track(t).name}</li>`).join('')}</ul><span>${count(save, id)} of ${TRACKS.length} collected</span></div><button data-act="hear">Listen</button></section>` : ''; }
 /** Anything the run has just earned for the Audio Dump is kept at once. A note says so; the results show it properly. */
 function tapes() { const l = grant(save, run.stage.id, listen(run, run.events)); if (!l.length) return; ((run.gains ||= {}).tapes ||= []).push(...l); tell(save, 'dump', l.map(t => `${run.stage.id}:${t}`)); for (const t of l) toasts.push(['vinyl', 'New in the Audio Dump', track(t).name]); persist(); }
+/** A weapon whose goal is met joins the level-ups at once, and for good. */
+function arm_() {
+  if (run.test || run.dojo) return; const l = countArms(save, run, armsWas); if (!l.length) return; ((run.gains ||= {}).arms ||= []).push(...l); tell(save, 'book', l.map(id => 'arm:' + id));
+  for (const id of l) { run.shut?.delete(id); const w = byId(WEAPONS, id); toasts.unshift([w.icon, 'New weapon unlocked', w.name, 1]); } persist();
+}
 let results = () => {};
 function finish() { run.ended = true; soon = false; if (run.over && !run.test && run.killer && collection(run.killer.id).length) { const T = trophy(save, run.killer.id); T.deaths++; T.run = 0; }
   const beat = run.won && !run.over, foe = run.over && run.killer?.quote && run.enemies.find(e => e.boss && !e.dead && e.def.id === run.killer.id); music.jingle(beat ? 'win' : 'over'); // winning at 15:00 and dying later is still dying
@@ -314,7 +320,7 @@ function dojoBar() {
 function dojoSet(what) {
   if (what === 'done') return leaveDojo(); const s = run.set, q = run.spar;
   if (q) { if (what === 'phase') { const far = seenOf(save, q.def.id); q.phase = q.phase % Math.min(4, far) + 1; q.n = q.clean = 0; sparAgain(run); } if (what === 'auto') { q.auto = !q.auto; q.n = q.clean = 0; sparAgain(run); } if (what === 'hint') q.hint = !q.hint; if (what === 'replay') sparAgain(run); fx('swish', .5); hide(); dojoBar(); if (root.classList.contains('nav')) $(`[data-dojo=${what}]`)?.focus({ preventScroll: true }); return; } if (what === 'super') { charge(run); fx('ready', .8); } if (what === 'movers') { s.movers = s.movers ? s.movers > 10 ? 0 : 22 : 8; run.movers = s.movers; if (!s.movers) for (const e of run.enemies) if (e.roams) e.dead = true; }
-  if (what === 'weapon') { const l = WEAPONS; s.weapon = l[(l.findIndex(w => w.id === s.weapon) + 1) % l.length].id; } if (what === 'level') s.level = s.level === 1 ? 8 : s.level === 8 ? 'evo' : 1; if (what === 'weapon' || what === 'level') arm(run, s.weapon, s.level); fx('swish', .5); hide(); dojoBar(); drawHud(); if (root.classList.contains('nav')) $(`[data-dojo=${what}]`).focus({ preventScroll: true });
+  if (what === 'weapon') { const l = WEAPONS.filter(w => w.id === s.weapon || !shutNow(save).includes(w.id)); s.weapon = l[(l.findIndex(w => w.id === s.weapon) + 1) % l.length].id; } if (what === 'level') s.level = s.level === 1 ? 8 : s.level === 8 ? 'evo' : 1; if (what === 'weapon' || what === 'level') arm(run, s.weapon, s.level); fx('swish', .5); hide(); dojoBar(); drawHud(); if (root.classList.contains('nav')) $(`[data-dojo=${what}]`).focus({ preventScroll: true });
 }
 function leaveDojo() { const was = dojoWas; run = null; mode = ''; root.classList.remove('dojo'); $('#rsDojo').hidden = true; $('#rsHud').hidden = true; $('#rsBanner').hidden = true; lobby(); settleAt(was.at); }
 
@@ -335,12 +341,12 @@ const idOf = r => 'r' + r.began, waiting = () => { found_ ??= loadRuns(); return
 /** Writes the run down. True if it will still be there after the game is closed. */
 function putAway() {
   if (!open || !run || run.over || run.ended || run.test || run.dojo) return false; keptAt = performance.now();
-  try { kept = { id: idOf(run), head: { butt: run.butt.id, stage: run.stage.id, mode, day: run.day || '', t: run.t, level: run.level, coins: run.payout() }, it: pack({ run, loot, fresh, met, statsWas, bestWas }) }; return storeRun(kept); } catch (e) { console.warn('This run cannot be put away:', e.message); return false; }
+  try { kept = { id: idOf(run), head: { butt: run.butt.id, stage: run.stage.id, mode, day: run.day || '', t: run.t, level: run.level, coins: run.payout() }, it: pack({ run, loot, fresh, met, statsWas, bestWas, armsWas }) }; return storeRun(kept); } catch (e) { console.warn('This run cannot be put away:', e.message); return false; }
 }
 function dropKept() { kept = null; storeRun(null); return true; }
 /** Brings a kept run back to life, with what it has been paid according to the main save, which is always right. */
 function wake(k) {
-  const it = unpack(k.it), was = save.live?.id === k.id ? save.live : null; run = it.run; mode = k.head.mode; ({ loot, fresh, met, statsWas, bestWas } = it); fresh = fresh.filter(g => save.goals.includes(g.id)); paid = was?.paid || 0; counted = was?.kills || 0; banked = !!was; if (was?.won) run.counted = true;
+  const it = unpack(k.it), was = save.live?.id === k.id ? save.live : null; run = it.run; mode = k.head.mode; ({ loot, fresh, met, statsWas, bestWas } = it); armsWas = it.armsWas || structuredClone(save.arms); if (mode !== 'daily') run.shut = new Set(shutNow(save)); fresh = fresh.filter(g => save.goals.includes(g.id)); paid = was?.paid || 0; counted = was?.kills || 0; banked = !!was; if (was?.won) run.counted = true;
 }
 /** Looks once for a run from last time, and makes sure it can still be played. */
 function findKept() {
@@ -373,8 +379,8 @@ function start(kind = '', sure = false) {
   fakeWin(''); save.recent = [save.stage, ...save.recent.filter(x => x !== save.stage)].slice(0, 5);
   mode = kind; const marathon = kind === 'endless', test = kind === 'test'; if (marathon || test) kind = ''; const perms = { ...save.perms, trophies: save.secrets.length };
   if (kind === 'daily') { const d = daily(); run = new Run({ small: Math.min(root.clientWidth, root.clientHeight) < 560, butt: d.butt.id, stage: d.stage.id, twist: d.twist, rng: seeded(d.seed), mode: kind }); run.day = d.day; }
-  else run = new Run({ butt: save.butt, stage: save.stage, heat: save.heat, perms, mode: kind, wild: !kind && save.cleared[save.stage] !== undefined, small: Math.min(root.clientWidth, root.clientHeight) < 560 });
-  run.began = Date.now(); run.number = save.runs + 1; setOut(save, run); run.marathon = marathon; run.test = test; run.soft = test && places.ui.soft; loot = []; banked = false; statsWas = save.stats; bestWas = kind === 'rush' ? save.rush : kind === 'daily' ? save.daily.day === run.day ? save.daily.best : 0 : marathon ? save.endless[run.stage.id] || 0 : save.reached[run.stage.id] || 0; paid = counted = 0; fresh = []; met = []; setOff(); const extra = kind || test || marathon || run.home || run.weak; whoosh(run.stage, () => extra && banner(kind === 'daily' ? `${pic(run.stage.icon)} Daily run: ${run.twist.name}. ${describe(run.twist.mods).map(m => m.text).join(', ')}` : kind === 'rush' ? `${pic('skull')} Boss rush` : test ? `${pic('todo')} Test run: nothing is saved` : `${pic(run.stage.icon)} ${run.stage.name}${marathon ? ', endless' : ''}${run.home ? `<br>${pic('door')} Home Turf. ${run.home.why}` : run.weak ? `<br>${pic('hazard')} Careful. ${run.weak.why}` : ''}`, 3200)); drawHud();
+  else run = new Run({ butt: save.butt, stage: save.stage, heat: save.heat, perms, shut: shutNow(save), mode: kind, wild: !kind && save.cleared[save.stage] !== undefined, small: Math.min(root.clientWidth, root.clientHeight) < 560 });
+  run.began = Date.now(); run.number = save.runs + 1; setOut(save, run); run.marathon = marathon; run.test = test; run.soft = test && places.ui.soft; loot = []; banked = false; statsWas = save.stats; armsWas = structuredClone(save.arms); bestWas = kind === 'rush' ? save.rush : kind === 'daily' ? save.daily.day === run.day ? save.daily.best : 0 : marathon ? save.endless[run.stage.id] || 0 : save.reached[run.stage.id] || 0; paid = counted = 0; fresh = []; met = []; setOff(); const extra = kind || test || marathon || run.home || run.weak; whoosh(run.stage, () => extra && banner(kind === 'daily' ? `${pic(run.stage.icon)} Daily run: ${run.twist.name}. ${describe(run.twist.mods).map(m => m.text).join(', ')}` : kind === 'rush' ? `${pic('skull')} Boss rush` : test ? `${pic('todo')} Test run: nothing is saved` : `${pic(run.stage.icon)} ${run.stage.name}${marathon ? ', endless' : ''}${run.home ? `<br>${pic('door')} Home Turf. ${run.home.why}` : run.weak ? `<br>${pic('hazard')} Careful. ${run.weak.why}` : ''}`, 3200)); drawHud();
 }
 function banner(text, ms = 2200, kind = '') { if (run?.meal) return; const b = $('#rsBanner'); if (performance.now() < bannerLock && !kind) return; bannerLock = kind ? performance.now() + ms : 0; b.className = kind; b.innerHTML = text; b.hidden = false; bannerUntil = performance.now() + ms; }
 
@@ -432,6 +438,7 @@ function click(e) {
   if (d.heat) { save.heat = Math.max(0, Math.min(MAX_HEAT, save.heat + +d.heat)); persist(); places.refresh(); (root.querySelector(`[data-heat="${d.heat}"]:not(:disabled)`) || root.querySelector('[data-heat]:not(:disabled)'))?.focus({ preventScroll: true }); return; }
   if (d.perm) { offer('perm', d.perm); return; }
   const act = { hear: () => { const id = run.stage.id; run = null; $('#rsHud').hidden = true; fakeWin(''); trail = []; follow('tape:' + id); }, carryOn, stow, anew: () => start(wanted, true), notNow: () => lobby(), farewell() { farewell = ''; lobby(); }, start: () => start(screen === 'over' ? run.marathon ? 'endless' : run.test ? 'test' : mode : places.kind()), exit, settings() { from = screen; settings(); }, leave, reset() { resetOpts(); settings(); }, fullscreen, close() { keepRun(); persist(); ask('quit'); }, lobby() { if (d.view) { tab = d.view; } run = null; $('#rsHud').hidden = true; fakeWin(''); SCREENS[tab]?.visit(); trail = []; lobby(); }, pause, resume: hide, quit: () => run.dojo ? leaveDojo() : finish(),
+    allArms() { save.arms = shutNow(save).length ? allArms() : newArms(); persist(); again(() => {}); },
     allStages() { save.allStages = !save.allStages; if (!stageOpen(STAGES.findIndex(x => x.id === save.stage))) save.stage = 'lab'; persist(); again(() => {}); },
     report() { const k = `${run.number}:${run.began}`; run = null; $('#rsHud').hidden = true; fakeWin(''); trail = []; tab = 'stats'; career.visit(); career.open(k); lobby(); }, shareRun() { const q = save.reports.find(x => x.n === run.number && x.at === run.began); if (q) share('run', q); }, cardClose() { uncard(); }, cardSave() { keepCard('save'); }, cardCopy() { keepCard('copy'); }, cardSend() { keepCard('send'); },
     unlock() { offer('butt', d.buy || save.butt); }, goBack, foldBar() { frame_.fold(tab); }, buy, keep() { shop(); },
@@ -461,7 +468,7 @@ let toastAt = 0, goalsAt = 0, toasts = [];
 function followGoals() {
   const el = $('#rsGoals'), now = performance.now(), box = $('#rsToast'); if (run.dojo || run.test) { el.hidden = box.hidden = true; toasts = []; return; }
   if (now > goalsAt) {
-    goalsAt = now + 1000; const mine = save.tracked.map(id => byId(GOALS, id)).filter(Boolean); run.earned ||= new Set(); run.half ||= new Set(); let then = save; if (mine.some(g => g.have && !save.goals.includes(g.id))) then = { ...save, stats: withRun(statsWas, run), kills: save.kills + run.kills - counted, runs: save.runs + (banked ? 0 : 1) };
+    goalsAt = now + 1000; arm_(); const mine = save.tracked.map(id => byId(GOALS, id)).filter(Boolean); run.earned ||= new Set(); run.half ||= new Set(); let then = save; if (mine.some(g => g.have && !save.goals.includes(g.id))) then = { ...save, stats: withRun(statsWas, run), kills: save.kills + run.kills - counted, runs: save.runs + (banked ? 0 : 1) };
     for (const g of GOALS) { if (save.goals.includes(g.id) || run.earned.has(g.id)) continue; if (g.have ? mine.includes(g) && g.have(then) >= g.of : reached(g, run, save)) { run.earned.add(g.id); toasts.push([goalPin(g, true), 'Achievement unlocked', g.name, 1]); } }
     for (const g of mine) { if (run.earned.has(g.id)) continue; const [a, b, u] = live(g, run, then); if (b > 3 && a / b >= .5 && !run.half.has(g.id)) { run.half.add(g.id); if ((g.have ? g.have(save) : 0) / b < .5) toasts.push(['pin', 'Halfway there', g.name]); } }
     const html = opts.goalHud ? mine.filter(g => !save.goals.includes(g.id) || run.earned.has(g.id)).map(g => { const [a, b, u] = run.earned.has(g.id) ? [1, 1] : live(g, run, then), say = n => u === 'time' ? clock(n) : num(Math.floor(n)); return `<span class="${a >= b ? 'ok' : ''}">${pic(a >= b ? 'check' : g.icon || 'pin')}<b>${g.name}</b>${b > 1 ? `<small>${say(a)}/${say(b)}</small><i style="width:${Math.min(100, a / b * 100)}%"></i>` : ''}</span>`; }).join('') : ''; if (el.dataset.v !== html) { el.dataset.v = html; el.innerHTML = html; } el.hidden = !html;

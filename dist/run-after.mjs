@@ -4,7 +4,7 @@ import { goalPin, medalPin } from './run-pins.mjs';
 import { drill, RANKS } from './run-classes.mjs';
 import { medals } from './run-mastery.mjs';
 import { attempt, tierOf } from './run-goals.mjs';
-import { STAGES, byId } from './run-data.mjs';
+import { STAGES, WEAPONS, byId } from './run-data.mjs';
 import { itemName } from './run-crapendium.mjs';
 import { OUTFITS } from './run-lore.mjs';
 import { endOf } from './run-stats.mjs';
@@ -37,6 +37,7 @@ export function moments(save, run, o) {
   for (const id of g.medals.slice(-1)) { const m = medals(save, run.stage).find(q => q.id === id); out.push({ kind: id === 'crown' ? 'crown' : 'medal', art: medalPin(id, true, run.stage.icon), title: run.stage.name, name: id === 'crown' ? 'The Porcelain Crown' : `${m.name} medal`, line: m.need }); }
   if (g.tapes?.length && gold(save, run.stage.id)) out.push({ kind: 'crown', art: 'goldvinyl', title: 'Gold record', name: TITLES[run.stage.id], line: `Every arrangement of ${run.stage.name}. It hangs above the jukebox now.` });
   for (const f of o.loot.filter(q => q.id.endsWith('_aura')).slice(0, 2)) out.push({ kind: 'frame', fit: f.id, title: 'Collection complete', name: itemName(byId(OUTFITS, f.id) || f), line: 'Everything it owned is yours now.' });
+  for (const id of (g.arms || []).slice(0, 3)) { const w = byId(WEAPONS, id); out.push({ kind: 'cup', art: w.icon, title: 'New weapon', name: w.name, line: `${w.text} It can turn up in any run from now on.` }); }
   for (const b of o.met) out.push({ kind: 'butt', butt: b.id, title: 'Secret butt found', name: b.name, line: b.line || 'It was here all along.' }); return out;
 }
 export const stageOf = id => byId(STAGES, id);

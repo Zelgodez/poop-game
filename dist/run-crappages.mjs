@@ -1,6 +1,7 @@
 // The Crapendium in words: the front page with its bounty board, the cards, and the file on every boss.
 // HTML only, so it can be checked without a browser. run-crapscreen.mjs puts it on screen and makes it move.
-import { STAGES, slotsOf, lengthOf, monsterAt, AILMENTS, byId } from './run-data.mjs';
+import { ARMS, shut } from './run-arms.mjs';
+import { STAGES, WEAPONS, slotsOf, lengthOf, monsterAt, AILMENTS, byId } from './run-data.mjs';
 import { SECRETS, RIVALS, BIOS } from './run-lore.mjs';
 import { MONSTERS } from './run-monsters.mjs';
 import { fileOf, DARES, DARE_PAY } from './run-dossier.mjs';
@@ -56,9 +57,11 @@ const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '';
 const placeList = (d, pic) => places(d).map(h => `<button class="ln" data-link="stage:${h.stage.id}">${pic(h.stage.icon)}<span>${h.stage.name}</span><small>${d.monster ? `${clock(h.at)}, after the win` : h.at ? clock(h.at) : 'Secret'}</small></button>`).join('');
 const aimButton = (save, d, pic) => { const on = save.bounty === d.id, p = progress(save, d.id); return `<button data-aim="${d.id}" class="cp-aim" aria-pressed="${on}">${pic('poster')}<span><b>${on ? 'Bounty is on' : 'Set a bounty'}</b><small>${p.whole ? 'Nothing left to win, but it pays extra coins' : `Always drops something new, and pays ${BOUNTY_PAY} coins more. One boss at a time`}</small></span></button>`; };
 
+/** The weapon you get for beating this one. */
+function bounty(save, d, pic) { const a = ARMS.find(q => q.boss === d.id); if (!a) return ''; const w = byId(WEAPONS, a.id), off = shut(save, a.id); return `<h4>${off ? 'Beat it to unlock' : 'Weapon unlocked'}</h4><div class="cp-where"><button class="ln arm-ln${off ? ' off' : ''}" data-link="weapon:${w.id}">${pic(w.icon)}<span>${w.name}</span><small>${off ? 'Locked' : 'Yours'}</small></button></div>`; }
 function overview(save, d, pic) {
   const f = fileOf(d.id), secret = SECRETS.includes(d), rival = Object.values(RIVALS).find(r => r.slice(0, 2).includes(d.id)), other = rival && byId(EVERY, rival.slice(0, 2).find(id => id !== d.id));
-  return `<p class="cp-bio">${d.bio || BIOS[d.id] || f.intro || ''}</p><dl class="cp-dl">${fact('Threat level', `<span class="cp-threat" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= danger(d) + 1 ? 'on' : ''}"></i>`).join('')}</span> ${LEVELS[danger(d)]}`)}${fact('Occupation', f.job)}${fact('Weakness', f.weak)}${fact('Favorite food', f.food)}${fact('Cause of digestive distress', f.cause)}${fact('Says', `"${d.quote}"`)}${other ? fact('Cannot stand', met(save, other) ? `<button class="cp-link" data-crap="${other.id}">${other.name}</button>` : 'Somebody you have not met') : ''}</dl><h4>${secret ? 'Hides in' : 'Found in'}</h4><div class="cp-where">${placeList(d, pic)}</div>${aimButton(save, d, pic)}`;
+  return `<p class="cp-bio">${d.bio || BIOS[d.id] || f.intro || ''}</p><dl class="cp-dl">${fact('Threat level', `<span class="cp-threat" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= danger(d) + 1 ? 'on' : ''}"></i>`).join('')}</span> ${LEVELS[danger(d)]}`)}${fact('Occupation', f.job)}${fact('Weakness', f.weak)}${fact('Favorite food', f.food)}${fact('Cause of digestive distress', f.cause)}${fact('Says', `"${d.quote}"`)}${other ? fact('Cannot stand', met(save, other) ? `<button class="cp-link" data-crap="${other.id}">${other.name}</button>` : 'Somebody you have not met') : ''}</dl><h4>${secret ? 'Hides in' : 'Found in'}</h4><div class="cp-where">${placeList(d, pic)}</div>${bounty(save, d, pic)}${aimButton(save, d, pic)}`;
 }
 function combat(save, d, pic, ui) {
   const far = seenOf(save, d.id), g = GUIDE[d.id], moves = movesOf(d), ail = d.ail && byId(AILMENTS, d.ail);

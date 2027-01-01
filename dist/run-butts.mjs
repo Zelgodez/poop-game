@@ -9,6 +9,8 @@ import { stage, portraitCard } from './run-show.mjs';
 import { Show } from './run-practice.mjs';
 import { dyed } from './run-view.mjs';
 import { EVERY } from './run-crapendium.mjs';
+import { met } from './run-bossfile.mjs';
+import { shut, goalText } from './run-arms.mjs';
 import { TICK, HEART, fit, wide, seen, inSight, layout, hold, link, bar, clock, int } from './run-parts.mjs';
 
 const ACTS = [['idle', 'Idle', 'coldface'], ['move', 'Move', 'shoe'], ['dash', 'Dash', 'gas'], ['attack', 'Attack', 'swords'], ['evo', 'Evolution', 'dna'], ['super', 'Super', 'star'], ['defeat', 'Defeat', 'skull'], ['victory', 'Victory', 'trophy']], POSES = ['idle', 'move', 'defeat', 'victory'];
@@ -47,7 +49,7 @@ export function buttScreen(env) {
       <dl class="bt-rate">${ratings(b).map(([n, v]) => `<div><dt>${n}</dt><dd>${dots(v, n)}</dd></div>`).join('')}</dl>
       <div class="st-two even"><section><h4>Advantages</h4><div class="rs-chips">${up.length ? chips(up) : '<span>None</span>'}</div></section><section><h4>Disadvantages</h4><div class="rs-chips">${down.length ? chips(down) : '<span>None</span>'}</div></section></div>
       <h4>Signature movement</h4><p class="bt-p">${pic('shoe')}<span><b>${STYLES[b.move].name}.</b> ${STYLES[b.move].text}</span></p>${shrugs(b).length ? `<p class="bt-p">${pic('shield')}<span>Shrugs off ${[...shrugs(b).filter(n => !(proof.ails || []).some(id => byId(AILMENTS, id).name.toLowerCase() === n)).map(n => `<b>${n}</b>`), ...(proof.ails || []).map(id => link(`ail:${id}`, byId(AILMENTS, id).name, 'word'))].join(', ')}</span></p>` : ''}
-      <h4>Starting weapon</h4>${link(`weapon:${w.id}`, `${pic(w.icon)}<span><b>${w.name}</b> ${w.text}</span>`)}${link(`weapon:${w.id}`, `${pic(w.evo.icon)}<span><small>Evolves into</small><b>${w.evo.name}</b> ${w.evo.text}</span>`)}
+      <h4>Starting weapon</h4>${link(`weapon:${w.id}`, `${pic(w.icon)}<span><b>${w.name}</b> ${w.text}</span>`)}${shut(s, w.id) ? `<p class="st-dim">${pic('lock')} ${b.name} always carries it. For everybody else: ${goalText(s, w.id, met).replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())}.</p>` : ''}${shut(s, w.id) && !own ? '' : link(`weapon:${w.id}`, `${pic(w.evo.icon)}<span><small>Evolves into</small><b>${w.evo.name}</b> ${w.evo.text}</span>`)}
       <h4>Super</h4><p class="bt-p">${pic(b.sup.icon)}<span><b>${b.sup.name}.</b> ${b.sup.text} <small>From level ${SUPER_LEVEL}.</small></span></p>
       <h4>Home Turf</h4>${turf(home.home, 'door', 'Home Turf', 'good')}${turf(home.weak, 'hazard', 'Vulnerable', 'bad')}
       <h4>Mastery <small>${got.filter(q => q.done).length} of ${got.length}</small></h4><ol class="bt-ranks">${got.map(q => `<li class="${q.done ? 'got' : ''}"><i>${pic(medalPin(q.medal, q.done, `butt:${b.id}`))}</i><div><b>${q.name}</b><span>${q.text}</span>${q.done ? '' : `${bar(q.have, q.of)}<small>${int(q.have)} / ${int(q.of)}</small>`}<em>${pic('gift')} ${q.reward}</em></div></li>`).join('')}</ol>

@@ -4,6 +4,8 @@ import { BUTTS, WEAPONS, PASSIVES, DEALS, COMBOS, EVENTS, BOOSTS, AILMENTS, STAG
 import { RIVALS, BIOS } from './run-lore.mjs';
 import { SECTIONS, BASICS, RISKS, typeLine, modifiers, sheet as numbersOf, levels, starters, dealFacts, ailFacts, stageFacts, controls, search } from './run-facts.mjs';
 import { EVERY, knows } from './run-crapendium.mjs';
+import { met } from './run-bossfile.mjs';
+import { shut, goalText, part, partText, foundOf } from './run-arms.mjs';
 import { Show } from './run-practice.mjs';
 import { TICK, fit, wide, seen, layout, hold, link, bar, empty, clock, int, safe } from './run-parts.mjs';
 
@@ -22,11 +24,13 @@ export function manualScreen(env) {
 
   // ---- A chapter -------------------------------------------------------------------------------
   function item(e, s, away = false) {
-    const f = got(s), met = !f || f.includes(e.id), foe = s.id === 'foe'; return `<button class="gd-item${!away && now()?.id === e.id ? ' on' : ''}${met ? '' : ' fresh'}${foe && !met ? ' dark' : ''}" data-entry="${s.id}:${e.id}" ${away ? '' : `aria-pressed="${now()?.id === e.id}"`}>${foe ? `<canvas data-foe2="${e.id}" width="84" height="84"></canvas>` : `<i>${pic(e.icon)}</i>`}<span><b>${foe && !met ? '???' : e.name}</b><small>${foe && !met ? 'Not beaten yet' : `${away ? `${s.name}. ` : ''}${e.text}`}</small></span>${f && met ? TICK : ''}</button>`;
+    const f = got(s), met = !f || f.includes(e.id), foe = s.id === 'foe'; if (e.off) return `<button class="gd-item off${!away && now()?.id === e.id ? ' on' : ''}" data-entry="${s.id}:${e.id}" ${away ? '' : `aria-pressed="${now()?.id === e.id}"`} aria-label="${e.name === '???' ? 'Unknown evolution' : e.name}. Locked. ${e.text}"><i>${pic(e.icon)}</i><span><b>${e.name}</b><small>${e.text}</small>${s.id === 'weapon' ? meter(e.id) : ''}</span><em class="gd-lock">${pic('lock')}</em></button>`; return `<button class="gd-item${!away && now()?.id === e.id ? ' on' : ''}${met ? '' : ' fresh'}${foe && !met ? ' dark' : ''}" data-entry="${s.id}:${e.id}" ${away ? '' : `aria-pressed="${now()?.id === e.id}"`}>${foe ? `<canvas data-foe2="${e.id}" width="84" height="84"></canvas>` : `<i>${pic(e.icon)}</i>`}<span><b>${foe && !met ? '???' : e.name}</b><small>${foe && !met ? 'Not beaten yet' : `${away ? `${s.name}. ` : ''}${e.text}`}</small></span>${f && met ? TICK : ''}</button>`;
   }
+  /** How far along a locked weapon is, when there is something to count. */
+  function meter(id) { const t = partText(save(), id), [n, of] = part(save(), id); return t ? `<u class="gd-far"><s style="width:${n / of * 100}%"></s><q>${t}</q></u>` : ''; }
   const first = () => `<div class="gd-basics">${BASICS.map((b, i) => `<article><canvas data-clip="${b.id}" role="img" aria-label="${b.name}"></canvas><h4><em>${i + 1}</em>${b.name}</h4><p>${b.text}</p></article>`).join('')}</div>`;
   function chapter() {
-    const s = sec(), f = got(s), n = list().length, head = `<div class="gd-head"><button data-act="chapters" class="bk"><svg class="st-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Guide</button><h3>${pic(s.icon)}${s.name}</h3><small>${f ? `${f.length} of ${n} discovered` : ''}</small></div>`;
+    const s = sec(), f = got(s), n = list().length, head = `<div class="gd-head"><button data-act="chapters" class="bk"><svg class="st-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Guide</button><h3>${pic(s.icon)}${s.name}</h3><small>${s.id === 'weapon' ? `${foundOf(save())} of ${n} unlocked` : f ? `${f.length} of ${n} discovered` : ''}</small></div>`;
     if (s.id === 'start') return `<div class="st-wrap"><div class="rs-scroll">${head}${first()}<div class="gd-more"><button data-act="tryNow" class="go">${pic('duck')}<span><b>Try it</b>A room where nothing can stop you</span></button><button data-sec="keys">${pic('pad')}<span><b>Controls</b>Keyboard, controller and touch</span></button></div></div></div>`;
     if (s.id === 'keys') return `<div class="st-wrap"><div class="rs-scroll">${head}<div class="gd-keys">${controls().map(c => `<section><h4>${pic(c.icon)}${c.name}</h4><dl>${c.rows.map(r => row(...r)).join('')}</dl></section>`).join('')}</div><div class="gd-more"><button data-act="settings">${pic('gear')}<span><b>Change them</b>Every key and button can be moved in Settings</span></button></div></div></div>`;
     return layout(isWide, `${head}<div class="gd-list">${list().map(e => item(e, s)).join('')}</div>`, panel, ui.sheet && now());
@@ -38,6 +42,7 @@ export function manualScreen(env) {
   const PAGES = {
     weapon(id) {
       const w = byId(WEAPONS, id), t = typeLine(id), p = byId(PASSIVES, w.with), by = starters(id).filter(b => env.visible(b)), mine = byWeapon(id), pairs = COMBOS.filter(c => c.needs.includes(id));
+      if (shut(save(), id)) return { off: true, head: `<div class="gd-off">${head(w.icon, w.name, 'Locked')}</div>`, body: `<div class="gd-find1"><h4>${pic('lock')} How to unlock it</h4><p>${goalText(save(), id, met)}</p>${meter(id)}</div><p>${w.text}</p><dl class="st-facts">${row('Type', t.type)}${row('Targeting', t.aim)}</dl><p class="st-dim">Once unlocked, it can turn up in every level-up from then on. Its evolution stays a secret until then.</p>${by.length ? `<h4>Carries it anyway</h4>${faces(by)}` : ''}` };
       return { head: head(ui.evo ? w.evo.icon : w.icon, ui.evo ? w.evo.name : w.name, ui.evo ? w.evo.text : w.text), body: `${live(`${ui.evo ? w.evo.name : w.name} in use`, `<div class="gd-swap" role="group" aria-label="Before and after"><button data-act="base" aria-pressed="${!ui.evo}">${pic(w.icon)}Before</button><button data-act="evolved" aria-pressed="${ui.evo}">${pic(w.evo.icon)}After</button></div>`)}
         <dl class="st-facts">${row('Type', t.type)}${row('Targeting', t.aim)}${by.length ? row('Starting butt', by.map(b => link(`butt:${b.id}`, b.name, 'word')).join(', ')) : ''}</dl>
         <h4>${ui.evo ? 'Evolved numbers' : 'Numbers at level 1'}</h4><dl class="st-facts three">${numbersOf(w, ui.evo ? 'evo' : 1).map(r => row(...r)).join('')}</dl><p class="st-dim">Changed by ${modifiers(id).map(k => STATS[k][0]).join(', ')}.</p>
@@ -51,7 +56,7 @@ export function manualScreen(env) {
       const p = byId(PASSIVES, id), w = WEAPONS.filter(q => q.with === id);
       return { head: head(p.icon, p.name, 'Passive item, five levels'), body: `<h4>Each level</h4>${set(describe(p.mods))}<h4>At level 5</h4>${set(describe(p.mods, 5))}<h4>Evolves</h4>${w.map(q => link(`weapon:${q.id}`, `${pic(q.icon)}<span><b>${q.name}</b> into ${q.evo.name}</span>`)).join('')}<h4>Goes well with</h4>${faces(BUTTS.filter(b => env.visible(b) && Object.keys(p.mods).some(k => (b.mods[k] || 0) * STATS[k][2] > 0)).slice(0, 5))}` };
     },
-    combo(id) { const c = byId(COMBOS, id); return { head: head(c.icon || byId(WEAPONS, c.needs[0]).icon, c.name, 'Switches on by itself'), body: `<h4>Carry both</h4>${c.needs.map(n => { const w = byId(WEAPONS, n); return link(`weapon:${n}`, `${pic(w.icon)}<span><b>${w.name}</b> ${w.text}</span>`); }).join('')}<h4>And you get</h4>${set(describe(c.mods))}<p class="st-dim">Any level will do, and evolving one does not break it up.</p>` }; },
+    combo(id) { const c = byId(COMBOS, id); return { head: head(c.icon || byId(WEAPONS, c.needs[0]).icon, c.name, 'Switches on by itself'), body: `<h4>Carry both</h4>${c.needs.map(n => { const w = byId(WEAPONS, n); return link(`weapon:${n}`, `${pic(w.icon)}<span><b>${w.name}</b> ${shut(save(), n) ? `Locked. ${goalText(save(), n, met)}` : w.text}</span>`, shut(save(), n) ? 'arm-ln off' : ''); }).join('')}<h4>And you get</h4>${set(describe(c.mods))}<p class="st-dim">Any level will do, and evolving one does not break it up.</p>` }; },
     deal(id) {
       const d = byId(DEALS, id), f = dealFacts(d), n = save().deals[id] || 0, butts = f.butts.filter(b => env.visible(b)), avoid = f.avoid.filter(b => env.visible(b));
       return { head: '', body: `<div class="gd-deed"><small>Binding agreement</small><i>${pic(d.icon)}</i><h3 id="pnName">${d.name}</h3><div class="gd-terms"><section><h4>You get</h4>${f.up.map(m => `<b class="up">${m.text}</b>`).join('')}</section><section><h4>You give</h4>${f.down.map(m => `<b class="down">${m.text}</b>`).join('')}</section></div><p class="gd-sign">${n ? 'Your mark' : 'Sign here'}<u></u></p><em class="gd-stamp r${f.risk}">${RISKS[f.risk]} risk</em></div>
