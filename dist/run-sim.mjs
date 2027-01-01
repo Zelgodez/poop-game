@@ -29,6 +29,8 @@ export const xpNeeded = level => Math.round(level * 5 + Math.max(0, level - 12) 
 const NEW_MOVES = ['sweep', 'sprinkler', 'blow', 'spills', 'cage', 'chase'];
 /** How much of its old health a beaten boss comes back with: 28%, growing to half between 15:00 and 30:00. */
 export const littler = (minute, endless) => .28 + (endless ? Math.max(0, Math.min(1, (minute - 15) / 15)) * .22 : 0);
+/** How long a run stays empty at the start, in seconds. */
+export const CALM = 3.5;
 export class Run {
   constructor({ butt = 'classic', stage = 'lab', heat = 0, perms = {}, rng = Math.random, mode = '', twist = null, wild = false, small = false } = {}) {
     this.rng = rng; this.butt = byId(BUTTS, butt) || BUTTS[0]; this.stage = byId(STAGES, stage) || STAGES[0]; this.heat = heat; this.perms = perms; this.mode = mode; this.twist = twist; this.wild = wild; this.small = small; this.darkUntil = 0;
@@ -275,6 +277,7 @@ export class Run {
   rim(a = this.rng() * TAU, r = this.viewR + 40) { return [this.p.x + Math.cos(a) * r, this.p.y + Math.sin(a) * r]; }
   direct(dt) {
     if (this.meal) { stepMeal(this, dt); return; }
+    if (this.t < CALM) return this.hazards(dt); // a few steps to yourself first, though the room is what it is
     // Introduce each kind of enemy the moment it can first turn up.
     while (this.met < this.foes.length && this.foes[this.met].from <= this.t / 60) { const { def } = this.foes[this.met++]; if (this.foes.findIndex(f => f.def === def) === this.met - 1) this.events.push({ e: 'meet', def }); }
     const m = this.t / 60, s = this.s, open = this.foes.filter(e => e.from <= m).map(f => f.def), pick = () => { if (this.guests && this.rng() < .85) return this.guests[Math.floor(this.rng() * this.guests.length)]; const recent = open.slice(-5), d = this.rng() < .72 ? recent[Math.floor(this.rng() * recent.length)] : open[Math.floor(this.rng() * open.length)]; return d.ai === 'nest' && this.enemies.filter(e => e.def === d).length > 3 ? open[0] : d; };

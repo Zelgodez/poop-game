@@ -203,9 +203,15 @@ function offer(kind, id) {
 }
 /** A butt you just paid for makes an entrance. */
 const enter = b => cheer.show([{ kind: 'butt', butt: b.id, title: 'New butt', name: b.name, line: lineOf(b) }]);
-/** The stage rushes at you for a moment. The run is already going underneath, and nothing waits for it. */
-function whoosh(stage) { const el = $('#rsWhoosh'); el.style.setProperty('--l', stage.accent); el.innerHTML = `<i></i><div>${pic(stage.icon)}<b>${stage.name}</b></div>`; el.hidden = false; el.className = calm.matches ? 'still' : ''; el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; fx('swish', .6, 0); fx('amb-' + stage.id); clearTimeout(whooshed); whooshed = setTimeout(() => { el.hidden = true; }, 760); }
-let whooshed = 0;
+/** The stage introduces itself. The run waits behind it, then the curtain opens on an empty room: whoever lives there
+    shows up a little later (CALM in run-sim.mjs). A tap, Space or a step opens it sooner, once there was time to read it. words: what the banner says once it is open. */
+const SPLASH = 1500; let splashed = 0, splashEnd = 0, whooshed = 0, after_ = null;
+function whoosh(stage, words) {
+  const el = $('#rsWhoosh'); el.style.setProperty('--l', stage.accent); el.innerHTML = `<i></i><div>${pic(stage.icon)}<b>${stage.name}</b></div>`; el.className = calm.matches ? 'still' : ''; el.hidden = false; clearTimeout(whooshed);
+  screen = 'splash'; splashed = performance.now(); splashEnd = splashed + SPLASH; after_ = words; fx('swish', .6, 0); fx('amb-' + stage.id);
+}
+function raise() { const el = $('#rsWhoosh'); screen = ''; last = 0; el.classList.add('go'); whooshed = setTimeout(() => { el.hidden = true; }, 640); after_?.(); after_ = null; }
+const skipSplash = () => { if (screen === 'splash' && performance.now() - splashed > 900) raise(); };
 function buy() { const w = offered && wares(offered.kind, offered.id); if (w?.free && save.coins >= w.cost) { save.coins -= w.cost; save.spent[{ perm: 'perms', butt: 'butts', fit: 'fits', show: 'vanity' }[offered.kind]] += w.cost; w.take(); persist(); fx('coins', 1, 0); const b = offered.kind === 'butt' && byId(BUTTS, offered.id); shop(); if (b) enter(b); return; } shop(); }
 /** Back to the list, where you left it. */
 function shop() { const o = offered; offered = null; lobby(); if (!o) return; $('.rs-scroll').scrollTop = o.y; if (root.classList.contains('nav')) root.querySelector(`[data-${o.kind}="${o.id}"]`)?.focus({ preventScroll: true }); }
@@ -222,7 +228,7 @@ function pauseMore() {
   const goals = run.dojo || run.test ? [] : save.tracked.map(id => byId(GOALS, id)).filter(Boolean), then = goals.length ? { ...save, stats: withRun(statsWas, run), kills: save.kills + run.kills - counted } : save;
   return `${ails ? `<h4>On you right now</h4><ul class="rs-book ps">${ails}</ul>` : ''}${goals.length ? `<h4>Tracked goals</h4><ul class="rs-book ps">${goals.map(g => { const [a, b, u] = run.earned?.has(g.id) ? [1, 1] : live(g, run, then), say = n => u === 'time' ? clock(n) : num(Math.floor(n)); return `<li><i>${pic(a >= b ? 'check' : g.icon || 'pin')}</i><div><b>${g.name}</b><p>${g.text}</p>${b > 1 ? `<div class="rs-share"><u style="width:${a / b * 100}%"></u></div><small>${say(a)} of ${say(b)}</small>` : a >= b ? '<small>Done</small>' : ''}</div></li>`; }).join('')}</ul>` : ''}`;
 }
-function pause() { if (!run || run.over) return; if (screen === 'count') { $('#rsCount').hidden = true; screen = ''; soon = true; } if (screen) { if (/burst|picked/.test(screen)) pauseNext = true; return; } show('pause', `<h2>Paused</h2><p>${clock(run.t)} · level ${run.level} · ${run.kills} kills</p><p>${pic(run.butt.sup.icon)} <b>${run.butt.sup.name}</b>${run.level < SUPER_LEVEL ? `, from level ${SUPER_LEVEL}` : ''}. ${run.butt.sup.text}</p>${pauseMore()}${loadout()}<div class="rs-row"><button class="go" data-act="resume">Resume</button><button data-act="settings">Settings</button>${toggle('sfx', 'Sounds')}${toggle('music', 'Music')}${run.dojo || run.test ? '' : '<button data-act="stow">Save and leave</button>'}<button data-act="quit">${run.dojo ? 'Leave practice' : 'End run'}</button></div><p id="rsStow" role="alert" hidden></p>`); putAway(); }
+function pause() { if (!run || run.over) return; if (screen === 'splash') raise(); if (screen === 'count') { $('#rsCount').hidden = true; screen = ''; soon = true; } if (screen) { if (/burst|picked/.test(screen)) pauseNext = true; return; } show('pause', `<h2>Paused</h2><p>${clock(run.t)} · level ${run.level} · ${run.kills} kills</p><p>${pic(run.butt.sup.icon)} <b>${run.butt.sup.name}</b>${run.level < SUPER_LEVEL ? `, from level ${SUPER_LEVEL}` : ''}. ${run.butt.sup.text}</p>${pauseMore()}${loadout()}<div class="rs-row"><button class="go" data-act="resume">Resume</button><button data-act="settings">Settings</button>${toggle('sfx', 'Sounds')}${toggle('music', 'Music')}${run.dojo || run.test ? '' : '<button data-act="stow">Save and leave</button>'}<button data-act="quit">${run.dojo ? 'Leave practice' : 'End run'}</button></div><p id="rsStow" role="alert" hidden></p>`); putAway(); }
 // Levelling up: a quick ring bursts out of your butt before the cards slide in.
 // Picking one makes it flash while the rest drop away. Both are skipped with reduced motion.
 let burstEnd = 0, closeAt = 0, closedAt = -1e9;
@@ -368,7 +374,7 @@ function start(kind = '', sure = false) {
   mode = kind; const marathon = kind === 'endless', test = kind === 'test'; if (marathon || test) kind = ''; const perms = { ...save.perms, trophies: save.secrets.length };
   if (kind === 'daily') { const d = daily(); run = new Run({ small: Math.min(root.clientWidth, root.clientHeight) < 560, butt: d.butt.id, stage: d.stage.id, twist: d.twist, rng: seeded(d.seed), mode: kind }); run.day = d.day; }
   else run = new Run({ butt: save.butt, stage: save.stage, heat: save.heat, perms, mode: kind, wild: !kind && save.cleared[save.stage] !== undefined, small: Math.min(root.clientWidth, root.clientHeight) < 560 });
-  run.began = Date.now(); run.number = save.runs + 1; setOut(save, run); run.marathon = marathon; run.test = test; run.soft = test && places.ui.soft; loot = []; banked = false; statsWas = save.stats; bestWas = kind === 'rush' ? save.rush : kind === 'daily' ? save.daily.day === run.day ? save.daily.best : 0 : marathon ? save.endless[run.stage.id] || 0 : save.reached[run.stage.id] || 0; paid = counted = 0; fresh = []; met = []; setOff(); banner(kind === 'daily' ? `${pic(run.stage.icon)} Daily run: ${run.twist.name}. ${describe(run.twist.mods).map(m => m.text).join(', ')}` : kind === 'rush' ? `${pic('skull')} Boss rush` : test ? `${pic('todo')} Test run: nothing is saved` : `${pic(run.stage.icon)} ${run.stage.name}${marathon ? ', endless' : ''}${run.home ? `<br>${pic('door')} Home Turf. ${run.home.why}` : run.weak ? `<br>${pic('hazard')} Careful. ${run.weak.why}` : ''}`, kind || run.home || run.weak ? 4200 : 2200); whoosh(run.stage); drawHud();
+  run.began = Date.now(); run.number = save.runs + 1; setOut(save, run); run.marathon = marathon; run.test = test; run.soft = test && places.ui.soft; loot = []; banked = false; statsWas = save.stats; bestWas = kind === 'rush' ? save.rush : kind === 'daily' ? save.daily.day === run.day ? save.daily.best : 0 : marathon ? save.endless[run.stage.id] || 0 : save.reached[run.stage.id] || 0; paid = counted = 0; fresh = []; met = []; setOff(); const extra = kind || test || marathon || run.home || run.weak; whoosh(run.stage, () => extra && banner(kind === 'daily' ? `${pic(run.stage.icon)} Daily run: ${run.twist.name}. ${describe(run.twist.mods).map(m => m.text).join(', ')}` : kind === 'rush' ? `${pic('skull')} Boss rush` : test ? `${pic('todo')} Test run: nothing is saved` : `${pic(run.stage.icon)} ${run.stage.name}${marathon ? ', endless' : ''}${run.home ? `<br>${pic('door')} Home Turf. ${run.home.why}` : run.weak ? `<br>${pic('hazard')} Careful. ${run.weak.why}` : ''}`, 3200)); drawHud();
 }
 function banner(text, ms = 2200, kind = '') { if (run?.meal) return; const b = $('#rsBanner'); if (performance.now() < bannerLock && !kind) return; bannerLock = kind ? performance.now() + ms : 0; b.className = kind; b.innerHTML = text; b.hidden = false; bannerUntil = performance.now() + ms; }
 
@@ -478,14 +484,14 @@ function input() {
 let held = '', heldAt = 0, favorHeld = false, favorQueued = false;
 function gamepad() {
   const pad = navigator.getGamepads?.()?.find(Boolean); if (!pad) return; const hit = i => pad.buttons[i]?.pressed && !padWas[i], now = performance.now(), [ax = 0, ay = 0, , ry = 0] = pad.axes;
-  if (pad.buttons.some(b => b.pressed) || Math.hypot(ax, ay) > .5) { padUsed = true; root.classList.add('nav'); if (screen && !['intro', 'count'].includes(screen) && !$('#rsBody').contains(document.activeElement)) home()?.focus({ preventScroll: true }); }
-  if (hit(0)) { sound?.unlock(); if (screen === 'intro') skipIntro(); else if (!screen) dashQueued = true; else if (document.activeElement?.matches?.('#rsBody *')) document.activeElement.click(); }
+  if (pad.buttons.some(b => b.pressed) || Math.hypot(ax, ay) > .5) { padUsed = true; root.classList.add('nav'); if (screen && !['intro', 'count', 'splash'].includes(screen) && !$('#rsBody').contains(document.activeElement)) home()?.focus({ preventScroll: true }); }
+  if (hit(0)) { sound?.unlock(); if (screen === 'intro') skipIntro(); else if (screen === 'splash') skipSplash(); else if (!screen) dashQueued = true; else if (document.activeElement?.matches?.('#rsBody *')) document.activeElement.click(); }
   if (!screen) { if (hit(2) || hit(1)) superQueued = true; } else if (hit(1)) back();
   if (hit(4)) turnTab(-1); if (hit(5)) turnTab(1);
   if (hit(9)) { if (screen === 'pause') hide(); else if (screen === 'settings') leave(); else pause(); }
   // Hold a direction to keep going.
   const on = i => pad.buttons[i]?.pressed, way = on(12) || ay < -.6 ? 'up' : on(13) || ay > .6 ? 'down' : on(14) || ax < -.6 ? 'left' : on(15) || ax > .6 ? 'right' : '';
-  if (way !== held) { held = way; heldAt = now + 260; if (way && screen && screen !== 'count') steer(...WAYS[way]); } else if (way && screen && screen !== 'count' && now > heldAt + 110) { heldAt = now; steer(...WAYS[way]); }
+  if (way !== held) { held = way; heldAt = now + 260; if (way && screen && !['count', 'splash'].includes(screen)) steer(...WAYS[way]); } else if (way && screen && !['count', 'splash'].includes(screen) && now > heldAt + 110) { heldAt = now; steer(...WAYS[way]); }
   if (screen && Math.abs(ry) > .25) scrollBy(ry * 14);
   padWas = pad.buttons.map(b => b.pressed);
 }
@@ -540,7 +546,7 @@ function conduct() {
   crowd += ((near > 34 || run.t < hordeUntil || run.sup ? 1 : 0) - crowd) * .03;
   const lead = boss.find(e => !e.monster && !e.secret); music.star(lead ? { ...starFor(lead.def.id), phase: lead.phase || 1 } : null);
   music.set(run.over ? 'calm' : boss.some(e => e.monster) ? 'monster' : boss.some(e => e.secret) ? 'secret' : boss.length ? 'boss' : crowd > .5 ? 'fight' : 'calm', !run.over && p.hp < run.s.hp * (music.danger ? HEALED : LOW));
-  music.hush(screen === 'intro' ? 2 : screen && !['burst', 'picked'].includes(screen) ? 1 : 0);
+  music.hush(screen === 'intro' ? 2 : screen && !['burst', 'picked', 'splash'].includes(screen) ? 1 : 0);
 }
 /** Remember how far into this fight you have been. */
 const note = (def, phase) => { if (run.test || !(phase > (save.seen[def.id] || 1))) return; save.seen[def.id] = Math.min(4, phase); persist(); };
@@ -552,7 +558,7 @@ let drewAt = 0, pace = 16; // menus: when they were last drawn, and the usual ti
 function frame(now) {
   if (!open) return; requestAnimationFrame(frame); cheer.frame(now); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby' && now - drewAt > 14) { const gap = Math.min(100, now - drewAt); pace += (gap - pace) * .06; drewAt = now; SCREENS[tab]?.frame(now, Math.min(.05, gap / 1000)); } conduct(); if (!run) return;
   if (pauseNext && !screen) { pauseNext = false; pause(); }
-  if (soon && !screen) countdown(now); if (screen === 'count') countOn(now);
+  if (soon && !screen) countdown(now); if (screen === 'count') countOn(now); if (screen === 'splash' && now > splashEnd) raise();
   if (!screen) {
     const move = input(); if (run.spar?.auto && run.spar.way) { move.x = run.spar.way.x; move.y = run.spar.way.y; } let left = dt * opts.speed / 100; while (left > 1e-4 && !run.pending && !run.over) { const step = Math.min(1 / 60, left); if (run.dojo) keep(run, step); run.update(step, move); if (run.dojo) keep(run, 0); move.dash = move.super = false; left -= step; }
     events(); hud += dt; if (hud > .1) { hud = 0; drawHud(); }
@@ -577,7 +583,7 @@ function build() {
   new ResizeObserver(() => { if (!open) return; view.size(); if (run) run.viewR = sight(); }).observe(root);
   $('#rsIntro').addEventListener('pointerdown', skipIntro);
   const cv = $('#rsCanvas'), pad = $('#rsStick');
-  cv.addEventListener('pointerdown', e => { if ((screen && screen !== 'count') || stick.id !== null) return; stick.id = e.pointerId; cv.setPointerCapture(e.pointerId); const r = root.getBoundingClientRect(); stick.ox = e.clientX; stick.oy = e.clientY; pad.hidden = false; pad.style.left = e.clientX - r.left + 'px'; pad.style.top = e.clientY - r.top + 'px'; pad.firstChild.style.transform = ''; e.preventDefault(); });
+  cv.addEventListener('pointerdown', e => { skipSplash(); if ((screen && !['count', 'splash'].includes(screen)) || stick.id !== null) return; stick.id = e.pointerId; cv.setPointerCapture(e.pointerId); const r = root.getBoundingClientRect(); stick.ox = e.clientX; stick.oy = e.clientY; pad.hidden = false; pad.style.left = e.clientX - r.left + 'px'; pad.style.top = e.clientY - r.top + 'px'; pad.firstChild.style.transform = ''; e.preventDefault(); });
   cv.addEventListener('pointermove', e => { if (e.pointerId !== stick.id) return; const dx = e.clientX - stick.ox, dy = e.clientY - stick.oy, l = Math.hypot(dx, dy), k = Math.min(1, l / 46); stick.x = l > 6 ? dx / l * k : 0; stick.y = l > 6 ? dy / l * k : 0; pad.firstChild.style.transform = `translate(${stick.x * 46}px,${stick.y * 46}px)`; });
   const end = e => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.y = 0; pad.hidden = true; };
   for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(t, end);
@@ -590,6 +596,7 @@ function build() {
     if (binding) { e.preventDefault(); if (e.code !== 'Escape') setOpt('keys', bind(binding, e.code)); binding = ''; settings(); return; }
     padUsed = false; const act = actionOf(e.code); down.add(e.code); // still held when a menu closes? Then keep walking.
     if (screen === 'intro') { if (['Space', 'Enter', 'Escape'].includes(e.code)) { e.preventDefault(); if (!e.repeat) skipIntro(); } else if (WAYS[act]) keys.add(act); return; }
+    if (screen === 'splash') { e.preventDefault(); if (WAYS[act]) keys.add(act); if (!e.repeat) { if (act === 'pause' || e.code === 'Escape') pause(); else skipSplash(); } return; }
     if (screen === 'count') { e.preventDefault(); if (WAYS[act]) keys.add(act); else if (!e.repeat && (act === 'pause' || e.code === 'Escape')) pause(); return; }
     if (!screen) { if (WAYS[act]) keys.add(act); else if (act && !e.repeat) { if (act === 'dash') dashQueued = true; if (act === 'super') superQueued = true; if (act === 'favor') { keys.add('favor'); favorQueued = true; } if (act === 'pause') pause(); } if (act || e.code === 'Space') e.preventDefault(); return; }
     // Whatever was being mashed in the fight must not press a button that just appeared.
