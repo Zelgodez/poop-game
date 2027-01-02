@@ -199,7 +199,9 @@ function steer(dx, dy) {
   for (const el of all) { if (el === now) continue; const b = el.getBoundingClientRect(); if (view && box.contains(el) && (b.bottom > view.bottom + 4 || b.top < view.top - 4)) continue; if (inside && dy && !box.contains(el) && (dy > 0 ? b.top < edge.bottom - 4 : b.bottom > edge.top + 4)) continue; const mx = (b.left + b.right - a.left - a.right) / 2, my = (b.top + b.bottom - a.top - a.bottom) / 2; if (dx * mx + dy * my < 4 || (dx && gap(a.top, a.bottom, b.top, b.bottom) > 0)) continue; const along = dx ? gap(a.left, a.right, b.left, b.right) : gap(a.top, a.bottom, b.top, b.bottom), side = dx ? Math.abs(my) : gap(a.left, a.right, b.left, b.right) * 2 + Math.abs(mx) * .1, cost = along + side; if (cost < low) { low = cost; best = el; } }
   // At the edge of a row that goes on, the next page comes in.
   if (dx && now.closest('[data-turns]') && !best?.closest('[data-turns]')) { const b = root.querySelector(`[data-act=${dx > 0 ? 'pageNext' : 'pageBack'}]:not(:disabled)`); if (b) { SCREENS[tab]?.click(b.dataset, b); return; } }
-  if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }); } else if (dy) scrollBy(dy * 90);
+  if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }); } else if (dy) { scrollBy(dy * 90);
+    // A page with nothing to press on it: the focus waits on the page buttons rather than on something out of sight.
+    if (inside) { const b = now.getBoundingClientRect(); if (b.bottom < edge.top + 8 || b.top > edge.bottom - 8) (all.find(el => { const c = el.getBoundingClientRect(); return box.contains(el) && c.top >= edge.top - 4 && c.bottom <= edge.bottom + 4; }) || root.querySelector('.pgr button:not(:disabled)'))?.focus({ preventScroll: true }); } }
 }
 const scrollBy = y => { const box = $('.rs-scroll') || $('#rsBody'); box.scrollTop += y; };
 function back() { if (cheer.open) { cheer.skip(); return; } if (screen === 'share') { uncard(); return; } if (screen === 'over' && $('.rs-scroll')) { results(); return; } if (screen === 'settings') leave(); else if (screen === 'lobby' && SCREENS[tab]?.close()) return; else if (screen === 'lobby' && tab !== 'home') goBack(); else if (screen === 'buy') shop(); else if (screen === 'pause') hide(); else if (screen === 'count') pause(); else if (screen === 'drop') lobby(); }
@@ -651,7 +653,7 @@ function build() {
     if (!screen) { if (WAYS[act]) keys.add(act); else if (act && !e.repeat) { if (act === 'dash') dashQueued = true; if (act === 'super') superQueued = true; if (act === 'favor') { keys.add('favor'); favorQueued = true; } if (act === 'pause') pause(); } if (act || e.code === 'Space') e.preventDefault(); return; }
     // Whatever was being mashed in the fight must not press a button that just appeared.
     if (e.repeat && ['Space', 'Enter'].includes(e.code)) { e.preventDefault(); return; }
-    if (e.code === 'Tab') root.classList.add('nav');
+    if (e.code === 'Tab' || screen && ['Enter', 'Space'].includes(e.code) && !e.target.matches?.('input')) root.classList.add('nav');
     const arrow = e.code.startsWith('Arrow') && e.code.slice(5).toLowerCase(), typing = document.activeElement?.matches?.('input[type=text]'), field = typing ? ['left', 'right'].includes(arrow) : document.activeElement?.matches?.('select,input[type=range]') && (arrow === 'left' || arrow === 'right' || document.activeElement.tagName === 'SELECT');
     if (arrow && !field) { e.preventDefault(); steer(...WAYS[arrow]); return; }
     if (typing && e.code !== 'Escape') { if (e.code === 'Enter') document.activeElement.blur(); return; }

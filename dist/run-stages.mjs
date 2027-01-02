@@ -50,10 +50,10 @@ export function stageScreen(env) {
   }
 
   // ---- Everything about one stage ------------------------------------------------------
-  /** The other two ways a butt and a stage can go together. Your own butt is always spelled out. */
-  /** Faces of the butts this place is good or bad for. Touching one says why. */
-  const folk = (name, icon, every, mine, all = every.filter(o => env.visible(o.butt))) => all.length ? `<section><h5 class="st-kind ${icon}">${pic(icon)} ${name}</h5><div class="st-kins">${all.map(o => `<button data-kin="${o.butt.id}" data-why="${o.why}" class="${o.butt.id === mine ? 'me' : ''}" aria-label="${o.butt.name}. ${o.why}">${pic('butt:' + o.butt.id)}</button>`).join('')}</div></section>` : '';
-  const faced = (s, x) => `<div class="st-bosses">${x.bosses.map((id, i) => { const d = byId(EVERY, id), met = discovered(s, x, id); return `<button data-boss="${id}" class="${met ? '' : 'dark'}" aria-label="${met ? d.name : 'Not met yet'}, ${clock(slotsOf(x)[i].at)}"><canvas width="112" height="112"></canvas><small>${clock(slotsOf(x)[i].at)}</small></button>`; }).join('')}</div><p class="st-who" role="status">Tap a boss to poke it.</p>`;
+  /** The butts this place is good or bad for, and why. */
+  const folk = (name, icon, every, mine, all = every.filter(o => env.visible(o.butt))) => all.length ? `<h5 class="sb-head ${icon}">${pic(icon)}${name}</h5><ul class="sb">${all.map(o => `<li><button class="${o.butt.id === mine ? 'me' : ''}" data-link="butt:${o.butt.id}">${pic('butt:' + o.butt.id)}<span><b>${o.butt.name}</b><small>${o.why}</small></span></button></li>`).join('')}</ul>` : '';
+  const beaten = (s, id) => { const n = Math.max(s.trophies[id]?.n || 0, Object.values(s.stats.butts).reduce((q, b) => q + (b.kinds?.[id] || 0), 0)); return n ? `Beaten ${n === 1 ? 'once' : `${n} times`}` : 'Not beaten yet'; };
+  const faced = (s, x) => `<ul class="sb">${x.bosses.map((id, i) => { const d = byId(EVERY, id), met = discovered(s, x, id); return `<li><button data-boss="${id}" class="${met ? '' : 'dark'}"><canvas width="112" height="112"></canvas><span><b>${met ? d.name : 'Somebody unknown'}</b><small>${met ? beaten(s, id) : 'You have not met this one yet'}</small></span><em>${clock(slotsOf(x)[i].at)}</em></button></li>`; }).join('')}</ul><p class="st-who" role="status">Tap a boss to poke it.</p>`;
   /** The place itself: name, the facts, what to look out for and how your butt likes it. */
   function who(x = nowAt(), s = save()) {
     const on = open(x), p = PLACES[x.id], extra = describe(x.mods), fact = (n, v) => `<div><dt>${n}</dt><dd>${v}</dd></div>`;
@@ -74,7 +74,7 @@ export function stageScreen(env) {
       const items = wardrobe(x), have = items.filter(o => s.outfits.includes(o.id)).length, down = x.bosses.filter(id => s.trophies[id]?.n || Object.values(s.stats.butts).some(b => b.kinds?.[id])).length, sec = secretOf(x), beast = beastOf(x), row = (name, val, of) => `<li><span>${name}</span><b>${val}</b>${of ? `<i style="--p:${val.split(' ')[0] / of}"></i>` : ''}</li>`;
       return `<ul class="st-have">${row('Bosses defeated', `${down} / ${x.bosses.length}`, x.bosses.length)}${row('Cosmetics collected', `${have} / ${items.length}`, items.length)}${row('Secret boss', s.secrets.includes(sec?.id) ? sec.name : 'Undiscovered')}${row('Overtime monster', s.monsters.includes(beast?.id) ? beast.name : 'Undiscovered')}</ul>${ARMS.filter(a => a.stage === x.id || (a.boss && x.bosses.includes(a.boss))).map(a => { const w = byId(WEAPONS, a.id), off = shut(s, a.id); return `<button class="ln arm-ln${off ? ' off' : ''}" data-link="weapon:${w.id}">${pic(w.icon)}<span><b>${w.name}</b>${off ? `${goalText(s, a.id, met)}${partText(s, a.id) ? `. ${partText(s, a.id)}` : ''}` : 'Weapon unlocked'}</span></button>`; }).join('')}`;
     },
-    folk(x) { const mine = save().butt, home = turf(x).filter(h => env.visible(h.butt)); return `<div class="st-kin">${folk('Home Turf', 'door', home, mine)}${folk('Resistant', 'shield', sturdy(x), mine)}${folk('Vulnerable', 'hazard', weaklings(x), mine)}</div><div class="st-why"><p class="st-who" role="status">Pick a butt to see why.</p></div>`; },
+    folk(x) { const mine = save().butt, home = turf(x).filter(h => env.visible(h.butt)); return `${folk('Home Turf', 'door', home, mine)}${folk('Resistant', 'shield', sturdy(x), mine)}${folk('Vulnerable', 'hazard', weaklings(x), mine)}`; },
   };
   /** How your butt and this place get along. */
   function fitness(x) { const b = byId(BUTTS, save().butt) || BUTTS[0], h = homeOf(b, x), w = weakOf(b, x); return h ? `<div class="st-fit good">${pic('door')}<div><b>Home Turf for ${b.name}</b><p>${h.why}</p></div></div>` : w ? `<div class="st-fit bad">${pic('hazard')}<div><b>${b.name} is vulnerable here</b><p>${w.why}</p></div></div>` : ''; }
@@ -120,8 +120,7 @@ export function stageScreen(env) {
     if (d.fav) { const s = save(), id = d.fav, on = !s.favs.includes(id); s.favs = on ? [...s.favs, id] : s.favs.filter(q => q !== id); env.persist(); env.fx('swish', .6); el.setAttribute('aria-pressed', on); return true; }
     if (d.filter) { ui.filter = d.filter; ui.page = 0; ui.at = ''; hop = []; env.redraw(); return true; }
     if (d.pane) { ui.pane = d.pane; env.fx('swish', .4); env.redraw(); env.first(); return true; }
-    if (d.kin) { $('.st-who').innerHTML = `<b>${byId(BUTTS, d.kin).name}</b> ${d.why}`; env.fx('step-' + byId(BUTTS, d.kin).move, .6); return true; }
-    if (d.boss) { const def = byId(EVERY, d.boss), dark = el.classList.contains('dark'); if (act) foePortrait(act.el, act.def, act.dark); act = { el: el.querySelector('canvas'), def, dark, at: performance.now() / 1000 }; $('.st-who').innerHTML = dark ? 'You have not met this one yet.' : `<b>${def.name}</b> ${def.quote ? `"${def.quote}"` : ''}`; el.classList.remove('poke'); void el.offsetWidth; el.classList.add('poke'); if (!dark) env.voice(def); return true; }
+    if (d.boss) { const def = byId(EVERY, d.boss), dark = el.classList.contains('dark'); if (act) foePortrait(act.el, act.def, act.dark); act = { el: el.querySelector('canvas'), def, dark, at: performance.now() / 1000 }; $('.st-who').innerHTML = dark ? 'You have not met this one yet.' : `${def.quote ? `"${def.quote}" ` : ''}<button class="ln word" data-link="boss:${def.id}">Open the boss file</button>`; el.classList.remove('poke'); void el.offsetWidth; el.classList.add('poke'); if (!dark) env.voice(def); return true; }
     const own = { unhunt() { ui.hunt = ''; ui.page = 0; env.redraw(); }, random, takeStage: () => take(), pageBack: () => leaf(-1), pageNext: () => leaf(1) }[d.act]; own?.(); return !!own;
   }
   /** Every room is painted once. Doing that beforehand, one at a time, keeps the first visit quick. */
