@@ -126,7 +126,7 @@ function card(o) {
   if (o.kind === 'evo') { const w = byId(WEAPONS, o.id); return { type: 'weapon', icon: w.evo.icon, name: w.evo.name, tag: 'Evolution!', text: w.evo.text, lines: [], evo: true }; }
   if (o.kind === 'passive') { const p = byId(PASSIVES, o.id), mate = WEAPONS.find(w => w.with === p.id && run.weapons.some(x => x.id === w.id && !x.evo)); return { type: typeOf(p.mods), icon: p.icon, name: p.name, tag: o.level === 1 ? 'New item' : `Level ${o.level}`, lines: describe(p.mods), hint: mate ? `Evolves ${pic(mate.icon)} ${mate.name}` : '' }; }
   if (o.kind === 'deal') { const d = byId(DEALS, o.id); return { type: typeOf(d.mods), icon: d.icon, name: d.name, tag: 'Lasts all run', lines: describe(d.mods) }; }
-  if (o.kind === 'over') { const p = byId(PERKS, o.id); return { type: typeOf(p.mods), icon: p.icon, name: p.name, tag: `Endless, x${o.level}`, lines: describe(p.mods) }; }
+  if (o.kind === 'over') { const p = byId(PERKS, o.id); return { type: typeOf(p.mods), icon: p.icon, name: p.name, tag: `Endless x${o.level}`, lines: describe(p.mods) }; }
   if (o.kind === 'heal') return { type: 'health', icon: 'burrito', name: 'Suspicious Burrito', tag: 'Snack', lines: [{ text: `Heal ${Math.round(Math.max(40, run.s.hp * .3))} health`, good: true }] };
   return { type: 'loot', icon: 'coin', name: 'Pocket Change', tag: 'Coins', lines: [{ text: 'A few extra coins', good: true }] };
 }

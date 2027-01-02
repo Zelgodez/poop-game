@@ -15,20 +15,19 @@ const RAYS = `<svg class="ray" viewBox="0 0 40 90" aria-hidden="true"><path d="M
 /** A shout: large leaning letters, a yellow stroke under them and a few lines flying off. */
 export const shout = (words, under = '') => `<div class="sh" style="--n:${words.length}">${RAYS}<div><h2>${words}</h2></div>${RAYS}${under ? `<p>${under}</p>` : ''}</div>`;
 
-// ---- The color behind a picture -------------------------------------------
-const hues = {};
-/** The color a picture mostly is, so that the burst behind it belongs to it. Gray things get the color of their kind. */
-function hueOf(icon, other) {
-  if (hues[icon] !== undefined) return hues[icon] ?? other; let x = 0, y = 0, all = 0;
-  const c = document.createElement('canvas'); c.width = c.height = 28; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(STUDIO.picture(icon, 64), 0, 0, 28, 28); const d = g.getImageData(0, 0, 28, 28).data;
-  for (let i = 0; i < d.length; i += 4) { const a = max(d[i], d[i + 1], d[i + 2]), b = min(d[i], d[i + 1], d[i + 2]), s = a - b; if (d[i + 3] < 120 || a < 60) continue; all++; if (s < 46) continue; const h = (a === d[i] ? (d[i + 1] - d[i + 2]) / s : a === d[i + 1] ? 2 + (d[i + 2] - d[i]) / s : 4 + (d[i] - d[i + 1]) / s) / 6 * TAU; x += cos(h) * s; y += sin(h) * s; }
-  const strong = Math.hypot(x, y) / max(1, all); hues[icon] = strong < 26 ? null : `hsl(${Math.round((Math.atan2(y, x) / TAU * 360 + 360) % 360)} 74% 47%)`; return hues[icon] ?? other;
-}
+// ---- Cards -------------------------------------------------------------------
+/** What is behind the picture: a deeper tone of the color of its kind, so the whole card says what it is. An evolution is gold. */
+const DEEP = { weapon: '#ee7a12', damage: '#dc2f48', health: '#38a638', defense: '#2476dc', speed: '#e04cae', loot: '#d6a100', effect: '#8448dd' };
+const tint = (k, i) => `--t:${TYPES[k.type].color};--h:${DEEP[k.type]};${k.evo ? '--h2:#ffd23f;' : ''}--i:${i}`;
+/** Whether it is new or how far along it is, and then its kind in words and in its color: "Level 5: Defense". */
+const label = (k, say) => { const kind = TYPES[k.type].name; return `<span class="pc-tag">${k.evo ? `<i>${say}</i>` : say === 'New weapon' ? 'New <i>weapon</i>' : `${say}: <i>${kind}</i>`}</span>`; };
+/** The star of a plan stays with the last word of the name. */
+const title = (name, star) => { if (!star) return name; const l = name.split(' '), end = l.pop(); return `${l.join(' ')} <span class="pc-end">${end}${star}</span>`; };
 const TICK = `<svg class="pc-tick" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.500 12.500l4 4L17.500 8.500"/></svg>`;
 /** One thing on offer, as a picture card. k: what run.mjs says about it. */
-export const cardHtml = (k, i, pic, say, star) => `<button class="pc${k.evo ? ' evo' : ''}" data-pick="${i}" ${i ? '' : 'data-first'} style="--t:${TYPES[k.type].color};--h:${k.evo ? '#e0a100' : hueOf(k.icon, TYPES[k.type].color)};--i:${i}"><i class="pc-art">${pic(k.icon)}</i><span class="pc-tag">${k.tag}</span><span class="pc-body"><b>${k.name}${star}</b>${k.text ? `<span class="pc-say">${k.text}</span>` : ''}${say}${k.pair ? `<em>Combo: ${pic(k.pair.icon)} ${k.pair.name}</em>` : ''}${k.hint ? `<em>${k.hint}</em>` : ''}</span>${TICK}</button>`;
+export const cardHtml = (k, i, pic, say, star) => `<button class="pc${k.evo ? ' evo' : ''}" data-pick="${i}" ${i ? '' : 'data-first'} style="${tint(k, i)}"><i class="pc-art">${pic(k.icon)}</i>${label(k, k.tag)}<span class="pc-body"><b>${title(k.name, star)}</b>${k.text ? `<span class="pc-say">${k.text}</span>` : ''}${say}${k.pair ? `<em>Combo: ${pic(k.pair.icon)} ${k.pair.name}</em>` : ''}${k.hint ? `<em>${k.hint}</em>` : ''}</span>${TICK}</button>`;
 /** Everything that was in a present. Nothing to choose, so nothing to press. */
-export const prizeHtml = (k, i, pic, say) => `<li class="pc won${k.evo ? ' evo' : ''}" style="--t:${TYPES[k.type].color};--h:${k.evo ? '#e0a100' : hueOf(k.icon, TYPES[k.type].color)};--i:${i}"><i class="pc-art">${pic(k.icon)}</i><span class="pc-tag">${k.now ? (k.tag.startsWith('New') ? `New, now ${k.now.toLowerCase()}` : k.now) : k.tag}</span><span class="pc-body"><b>${k.name}</b>${k.text ? `<span class="pc-say">${k.text}</span>` : ''}${say}</span>${TICK}</li>`;
+export const prizeHtml = (k, i, pic, say) => `<li class="pc won${k.evo ? ' evo' : ''}" style="${tint(k, i)}"><i class="pc-art">${pic(k.icon)}</i>${label(k, k.now ? (k.tag.startsWith('New') ? `New, ${k.now.toLowerCase()}` : k.now) : k.tag)}<span class="pc-body"><b>${k.name}</b>${k.text ? `<span class="pc-say">${k.text}</span>` : ''}${say}</span>${TICK}</li>`;
 
 // ---- What you are carrying --------------------------------------------------
 /** Your weapons with their share of the damage, your items, and whatever else is going on. */
