@@ -41,6 +41,7 @@ import { master, loadMastery, loadPlaces, loadLast, loadTimes } from './run-mast
 import { sfx } from './run-sounds.mjs';
 import { shell, TABS, ARROW } from './run-shell.mjs';
 import { homeScreen, moreScreen } from './run-home.mjs';
+import { splash } from './run-splash.mjs';
 import { setupScreen } from './run-setup.mjs';
 import { backdrop } from './run-rooms.mjs';
 import { measure, neat, trim, turnLeaf } from './run-parts.mjs';
@@ -237,13 +238,14 @@ function offer(kind, id) {
 const enter = b => cheer.show([{ kind: 'butt', butt: b.id, title: 'New butt', name: b.name, line: lineOf(b) }]);
 /** The stage introduces itself. The run waits behind it, then the curtain opens on an empty room: whoever lives there
     shows up a little later (CALM in run-sim.mjs). A tap, Space or a step opens it sooner, once there was time to read it. words: what the banner says once it is open. */
-const SPLASH = 1500; let splashed = 0, splashEnd = 0, whooshed = 0, after_ = null;
+let splashed = 0, splashEnd = 0, whooshed = 0, after_ = null, primed = false; const opener = splash(env);
 function whoosh(stage, words) {
-  const el = $('#rsWhoosh'); el.style.setProperty('--l', stage.accent); el.innerHTML = `<i></i><div>${pic(stage.icon)}<b>${stage.name}</b></div>`; el.className = calm.matches ? 'still' : ''; el.hidden = false; clearTimeout(whooshed);
-  screen = 'splash'; splashed = performance.now(); splashEnd = splashed + SPLASH; after_ = words; fx('swish', .6, 0); fx('amb-' + stage.id);
+  clearTimeout(whooshed); opener.open({ stage, butt: view.skin, fit: view.fit, heat: run.heat || 0, known: id => save.trophies[id]?.n }); $('#rsHud').inert = true; primed = false;
+  screen = 'splash'; splashed = performance.now(); splashEnd = splashed + opener.until; after_ = words; fx('swish', .6, 0); fx('amb-' + stage.id);
 }
-function raise() { const el = $('#rsWhoosh'); screen = ''; last = 0; el.classList.add('go'); whooshed = setTimeout(() => { el.hidden = true; }, 640); after_?.(); after_ = null; }
-const skipSplash = () => { if (screen === 'splash' && performance.now() - splashed > 900) raise(); };
+/** The buttons wait a moment longer, so that the tap that skips the card does not press one of them too. */
+function raise() { screen = ''; last = 0; setTimeout(() => { if ($('#rsPanel').hidden) $('#rsHud').inert = false; }, 320); opener.leave(); whooshed = setTimeout(opener.clear, 760); after_?.(); after_ = null; }
+const skipSplash = () => { if (screen === 'splash' && performance.now() - splashed > 700) raise(); };
 function buy() { const w = offered && wares(offered.kind, offered.id); if (w?.free && save.coins >= w.cost) { save.coins -= w.cost; save.spent[{ perm: 'perms', butt: 'butts', fit: 'fits', show: 'vanity' }[offered.kind]] += w.cost; w.take(); persist(); fx('coins', 1, 0); const b = offered.kind === 'butt' && byId(BUTTS, offered.id); shop(); if (b) enter(b); return; } shop(); }
 /** Back to the list, where you left it. */
 function shop() { const o = offered; offered = null; lobby(); if (!o) return; if ($('.rs-scroll')) $('.rs-scroll').scrollTop = o.y; if (root.classList.contains('nav')) root.querySelector(`[data-${o.kind}="${o.id}"]`)?.focus({ preventScroll: true }); }
@@ -610,7 +612,7 @@ let drewAt = 0, pace = 16; // menus: when they were last drawn, and the usual ti
 function frame(now) {
   if (!open) return; requestAnimationFrame(frame); cheer.frame(now); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby' && now - drewAt > 14) { const gap = Math.min(100, now - drewAt); pace += (gap - pace) * .06; drewAt = now; SCREENS[tab]?.frame(now, Math.min(.05, gap / 1000)); } if (!run && ['lobby', 'settings'].includes(screen) && !calm.matches) scenery.frame(now / 1000); conduct(); if (!run) return;
   if (pauseNext && !screen) { pauseNext = false; pause(); }
-  if (soon && !screen) countdown(now); if (screen === 'count') countOn(now); if (screen === 'splash' && now > splashEnd) raise();
+  if (soon && !screen) countdown(now); if (screen === 'count') countOn(now); if (screen === 'splash') { if (now > splashEnd) raise(); else opener.frame(now); }
   if (!screen) {
     const move = input(); if (run.spar?.auto && run.spar.way) { move.x = run.spar.way.x; move.y = run.spar.way.y; } let left = dt * opts.speed / 100; while (left > 1e-4 && !run.pending && !run.over) { const step = Math.min(1 / 60, left); if (run.dojo) keep(run, step); run.update(step, move); if (run.dojo) keep(run, 0); move.dash = move.super = false; left -= step; }
     events(); hud += dt; if (hud > .1) { hud = 0; drawHud(); }
@@ -624,13 +626,13 @@ function frame(now) {
   if (screen === 'intro') for (const [c, d] of introArt) bossPreview(c, d, (now - introFrom) / 1000 + (calm.matches ? 0 : 2), { calm: calm.matches });
   if (screen === 'intro' && now > introEnd) endIntro();
   if (!screen && !run.pending && !run.over && intros.length) showIntro(intros.shift());
-  if (screen !== 'lobby') view.draw(run, screen ? 0 : dt);
+  if (screen !== 'lobby' && !(screen === 'splash' && primed)) { view.draw(run, screen ? 0 : dt); primed = true; } // one picture of the run is enough to wait behind the title card
 }
 
 // ---- Setup -----------------------------------------------------------------
 function build() {
   root = document.createElement('section'); root.id = 'run'; root.setAttribute('aria-label', 'Butt Survivors');
-  root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsJob" hidden></div><div id="rsGoals" hidden></div><div id="rsToast" role="status" hidden></div><div id="rsBoss" hidden></div><div id="rsWhoosh" aria-hidden="true" hidden></div><button id="rsFavor" class="shut" hidden></button><button id="rsSuper" aria-label="Super ability"></button><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsFake" hidden aria-hidden="true"></div><div id="rsDojo" role="toolbar" aria-label="Practice" hidden></div><div id="rsBurst" hidden></div><div id="rsCount" role="status" hidden></div><div id="rsIntro" role="alert" hidden></div><div id="rsPanel" role="dialog" aria-modal="true" tabindex="-1" hidden><div id="rsBody"></div></div>`;
+  root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsJob" hidden></div><div id="rsGoals" hidden></div><div id="rsToast" role="status" hidden></div><div id="rsBoss" hidden></div><div id="rsWhoosh" role="status" hidden></div><button id="rsFavor" class="shut" hidden></button><button id="rsSuper" aria-label="Super ability"></button><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsFake" hidden aria-hidden="true"></div><div id="rsDojo" role="toolbar" aria-label="Practice" hidden></div><div id="rsBurst" hidden></div><div id="rsCount" role="status" hidden></div><div id="rsIntro" role="alert" hidden></div><div id="rsPanel" role="dialog" aria-modal="true" tabindex="-1" hidden><div id="rsBody"></div></div>`;
   document.body.append(root); scenery = backdrop($('#rsPanel')); places.ui.mode = save.mode; env.dressUp(); view = new RunView($('#rsCanvas')); root.addEventListener('change', choose); root.addEventListener('click', click); root.addEventListener('pointerdown', press); cheer.build(root);
   new ResizeObserver(() => { tighten(); if (!open) return; view.size(); if (run) run.viewR = sight(); clearTimeout(resized); resized = setTimeout(() => { if (open && screen === 'lobby' && document.activeElement?.tagName !== 'INPUT') again(() => {}); else if (open) neat(root, play); }, 120); }).observe(root);
   tidying.observe($('#rsBody'), { childList: true, subtree: true }); $('#rsBody').addEventListener('toggle', () => neat(root, play), true); $('#rsBody').addEventListener('change', e => { if (e.target.isConnected && e.target.tagName === 'SELECT') trim(e.target); });

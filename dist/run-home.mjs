@@ -12,6 +12,8 @@ import { listed } from './run-goals.mjs';
 import { EVERY } from './run-crapendium.mjs';
 import { met } from './run-bossfile.mjs';
 
+/** A patch of daylight under your butt, in the floor of the stage. */
+export const light = c => { const b = c.createRadialGradient(238, 200, 8, 238, 200, 74); b.addColorStop(0, '#fff4cf8c'); b.addColorStop(1, '#fff4cf00'); c.fillStyle = b; c.fillRect(160, 120, 156, 150); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, '#fff0bda8'); g.addColorStop(.55, '#ffe39a66'); g.addColorStop(1, '#ffe39a00'); c.save(); c.translate(238, 251); c.scale(92, 20); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); c.save(); c.translate(238, 253); c.scale(42, 7.500); const s = c.createRadialGradient(0, 0, 0, 0, 0, 1); s.addColorStop(0, '#10202a99'); s.addColorStop(.7, '#10202a77'); s.addColorStop(1, '#10202a00'); c.fillStyle = s; c.fillRect(-1, -1, 2, 2); c.restore(); };
 export function homeScreen(env, frame_) {
   const { $, pic } = env, save = () => env.save(); let odd = false, rest = 0, lit = '', stand = .58;
   const row = (to, icon, name) => `<button data-tab="${to}">${mark(icon)}<span>${name}</span>${frame_.news(to)}</button>`;
@@ -25,8 +27,6 @@ export function homeScreen(env, frame_) {
       <button class="hm-plate${(n.b.name + n.x.name + mode).length > 34 ? ' long' : ''}" data-tab="setup" aria-label="Change setup. ${n.b.name}, ${n.x.name}${n.m === 'standard' ? '' : `, ${MODE[n.m]}`}">${plate}${mark('pencil')}</button></div>`;
   }
   const upright = el => el.clientHeight > el.clientWidth * .8;
-  /** A patch of daylight under your butt, in the floor of the stage. */
-  const light = c => { const b = c.createRadialGradient(238, 200, 8, 238, 200, 74); b.addColorStop(0, '#fff4cf8c'); b.addColorStop(1, '#fff4cf00'); c.fillStyle = b; c.fillRect(160, 120, 156, 150); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, '#fff0bda8'); g.addColorStop(.55, '#ffe39a66'); g.addColorStop(1, '#ffe39a00'); c.save(); c.translate(238, 251); c.scale(92, 20); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); c.save(); c.translate(238, 253); c.scale(42, 7.500); const s = c.createRadialGradient(0, 0, 0, 0, 0, 1); s.addColorStop(0, '#10202a99'); s.addColorStop(.7, '#10202a77'); s.addColorStop(1, '#10202a00'); c.fillStyle = s; c.fillRect(-1, -1, 2, 2); c.restore(); };
   function view(t) {
     const el = $('#hmRoom'); if (!el) return; const s = save(), n = frame_.next(), tall = upright(el); fit(el, 1.5);
     scene(el, n.x, t, { calm: env.calm(), butt: n.d ? n.b : dyed(n.b, tintOf(s, n.b)), fit: s.worn, still: true, quiet: tall, span: 172, known: id => s.trophies[id]?.n, cam: tall ? { z: 1.3, x: .5, y: .74 } : { z: 1.5, x: stand, y: .63 }, under: light }); if (!env.calm()) dust(el, t, tall ? [0, .2, 1, .7] : [.4, 0, .6, .8]); veil(el, n.x, tall);

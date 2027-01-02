@@ -948,19 +948,6 @@ ic-n{display:inline-block;width:1.35em;height:1.35em;background:center/contain n
 }
 #rsWhoosh{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
 #rsWhoosh[hidden]{display:none}
-#rsWhoosh>i{position:absolute;left:50%;top:50%;width:240vmax;height:240vmax;margin:-120vmax;border-radius:50%;border:0 solid color-mix(in srgb,var(--l) 38%,#0b2a2d);box-sizing:border-box;border-width:120vmax}
-#rsWhoosh.go>i{animation:ws-open .62s cubic-bezier(.4,0,.5,1) both}
-@keyframes ws-open{from{border-width:120vmax}to{border-width:0}}
-#rsWhoosh>div{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:6px;animation:ws-in .35s cubic-bezier(.2,1.3,.4,1) both}
-#rsWhoosh.go>div{animation:ws-name .5s both}
-@keyframes ws-in{from{transform:scale(.5);opacity:0}}
-#rsWhoosh ic-n{width:110px;height:110px}
-#rsWhoosh b{font-size:34px;font-weight:900;font-style:italic;text-shadow:0 3px #0b2a2d,0 0 9px #0b2a2d;text-align:center}
-@keyframes ws-name{from{transform:scale(1);opacity:1}to{transform:scale(1.7);opacity:0}}
-#rsWhoosh.still>i,#rsWhoosh.still>div{animation:none}
-#rsWhoosh.still.go>i,#rsWhoosh.still.go>div{animation:ws-fade .4s both}
-@keyframes ws-fade{to{opacity:0}}
-#rsWhoosh b{color:#fff}
 /* ---- The run bar and small screens, tidied */
 @media(max-height:559px) and (orientation:landscape) and (min-width:700px){
   #run .lobby #rsBody{padding-top:calc(3px + env(safe-area-inset-top));padding-bottom:calc(4px + env(safe-area-inset-bottom))}

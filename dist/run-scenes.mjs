@@ -152,7 +152,7 @@ const chain = (c, x0, y0, x1, y1) => { const n = floor(Math.hypot(x1 - x0, y1 - 
 export function scene(canvas, stage, t, o = {}) {
   const c = canvas.getContext('2d'), room = ROOMS[stage.id], z = o.cam?.z || 1, k = max(canvas.width / W, canvas.height / H) * z; if (o.calm) t = 3.1;
   const inside = (v, all, of) => min(0, max(all - of * k, v)), X = o.cam ? inside(canvas.width * o.cam.x - YOU.x * k, canvas.width, W) : (canvas.width - W * k) / 2, Y = o.cam ? inside(canvas.height * o.cam.y - YOU.y * k, canvas.height, H) : (canvas.height - H * k) * .72;
-  const world = () => { c.setTransform(k, 0, 0, k, X, Y); c.lineCap = c.lineJoin = 'round'; c.imageSmoothingQuality = 'high'; c.globalAlpha = 1; }; sharp = k > 3.1 ? 4 : k > 2.1 ? 3 : 2; world();
+  const world = () => { c.setTransform(k, 0, 0, k, X, Y); c.lineCap = c.lineJoin = 'round'; c.imageSmoothingQuality = 'high'; c.globalAlpha = 1; }; sharp = o.sharp || (k > 3.1 ? 4 : k > 2.1 ? 3 : 2); world();
   c.drawImage(back(stage.id, sharp), 0, 0, W, H); room.live(c, t, o); if (!o.small && !o.quiet) rare(c, o, stage, t);
   const list = LOCALS[stage.id].map(id => byId(ENEMIES, id)); if (!o.locked && !o.quiet) for (const [i, def] of list.entries()) { if (o.small && i > 1) break; const v = 17 + i * 7; let dir = i % 2 ? -1 : 1, x = ((i * 235 + 70 + t * v) % 560) - 40; if (o.span) { const way = W + 30 - o.span, q = (i * way * .7 + t * v) % (way * 2); dir = q < way ? 1 : -1; x = q < way ? o.span + q : q - way - 30; }
     hopper(c, def, dir > 0 ? x : W - x, 208 + i * 22, o.small ? 52 : 40, dir, t + i * 1.4, o); }

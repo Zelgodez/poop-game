@@ -16,6 +16,7 @@ The main game mode is a roguelike horde survival run, opened from the sandbox wi
 
 - 42 butts, 33 weapons that each evolve, 33 items, 50 deals with a benefit and a drawback, 22 timed buffs, 18 timed debuffs, 14 weapon combos, 10 bathroom events, 105 enemies, 4 elite types, 80 bosses, 17 secret bosses, 17 monsters at 30:00, 11 endless upgrades, 8 overtime events, 17 stages, 191 goals, 6 difficulty settings (stink levels) and 28 permanent upgrades.
 - Every butt moves its own way (`STYLES` in `run-data.mjs`, rules in `Run.travel`, animation in `pose()`).
+- Starting a run opens on the stage's title card (`run-splash.mjs`): the painted stage with your butt in it, the shadow of its last boss, the name, the difficulty and the dangers. A tap or a key skips it.
 - New enemies and bosses get a splash screen the moment they first appear in a run; it can be skipped, or turned off from the pause screen.
 - Every butt has a super that opens at level 6 and charges with time and kills (E, the button, or B or X on a gamepad). Each stage has its own object to run into, its own secret boss, and its own music with calm, crowd, boss, secret and low-health layers that cross over on the bar.
 - Boss rivalries at 9:00 on nine stages, six side jobs, a daily run (same butt, stage and twist for everyone that day), a ten-boss rush, 727 things to wear together (one from each of nine groups plus extras; `run-looks.mjs` holds what clashes and how things make room, `run-fitting.mjs` draws the big preview, its twirl and the dice), and endings that depend on what got you.
