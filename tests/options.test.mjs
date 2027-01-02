@@ -15,7 +15,7 @@ O.resetOpts(); assert.deepEqual(O.opts, { ...O.DEFAULTS });
 // Taking less damage.
 { const { Run } = await import('../dist/run-sim.mjs'), hit = ease => { const r = new Run({ rng: () => .999 }); r.ease = ease; const h = r.p.hp; r.hitPlayer(20); return h - r.p.hp; }; assert(Math.abs(hit(.5) * 2 - hit(1)) < 1e-9); assert.equal(hit(undefined), hit(1)); }
 // Nothing may contact another company's server: no fonts, trackers or scripts from elsewhere.
-for (const f of ['index.html', 'lab.html', 'style.css', 'run.css']) assert(!/(src|href)="https?:|url\(['"]?https?:|@import/.test(readFileSync(new URL('../dist/' + f, import.meta.url), 'utf8')), f);
+for (const f of ['index.html', 'lab.html', 'style.css', 'run.css', 'menus.css']) assert(!/(src|href)="https?:|url\(['"]?https?:|@import/.test(readFileSync(new URL('../dist/' + f, import.meta.url), 'utf8')), f);
 // Nothing flashes more than three times a second.
 for (const f of ['run-view.mjs', 'run-extras.mjs']) for (const [, n] of readFileSync(new URL('../dist/' + f, import.meta.url), 'utf8').matchAll(/(?:rgba\([^`]*|fuse'[^`]{0,40})Math\.sin\(t \* (\d+)\)/g)) assert(n / (Math.PI * 2) < 3, `${f}: sin(t * ${n})`);
 console.log('Settings checks passed.');

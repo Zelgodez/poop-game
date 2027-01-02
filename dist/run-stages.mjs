@@ -83,7 +83,7 @@ export function stageScreen(env) {
   // ---- Painting ----------------------------------------------------------------------
   const fit = (el, most = 1.75, r = el.getBoundingClientRect()) => { const d = Math.min(devicePixelRatio || 1, most), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d)); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; } };
   const art = (el, t, r) => { const x = byId(STAGES, el.dataset.art); fit(el, 1.5, r); scene(el, x, t, { small: true, calm: env.calm(), locked: !open(x) }); };
-  const big = (el, t) => { const x = nowAt(), s = save(), b = byId(BUTTS, s.butt) || BUTTS[0]; fit(el, 1.5); scene(el, x, t, { calm: env.calm(), locked: !open(x), butt: b, fit: s.worn, known: id => discovered(s, x, id), cam: wideNow ? { z: 1, x: .5, y: .8 } : undefined, span: wideNow ? .56 : 1 }); };
+  const big = (el, t) => { const x = nowAt(), s = save(), b = byId(BUTTS, s.butt) || BUTTS[0]; fit(el, 1.5); scene(el, x, t, { calm: env.calm(), locked: !open(x), butt: b, fit: s.worn, known: id => discovered(s, x, id), still: wideNow, span: wideNow ? 60 : 0, cam: wideNow ? { z: 1.22, x: .33, y: .72 } : undefined }); };
   const faces = () => env.root().querySelectorAll('[data-boss]').forEach(el => foePortrait(el.querySelector('canvas'), byId(EVERY, el.dataset.boss), el.classList.contains('dark')));
   function after() {
     const t = performance.now() / 1000, r = env.root(); cards = [...r.querySelectorAll('[data-art]')]; for (const el of cards) el.fresh = true; faces(); act = null; const v = $('#stView'); if (v) big(v, t); for (const [el, r] of inSight(cards, $('#rsBody'))) { art(el, t, r); el.fresh = false; } const six = $('.sg-six'); if (six) flips(six, d => leaf(d));

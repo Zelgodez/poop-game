@@ -34,7 +34,8 @@ export function setupScreen(env, frame_) {
     const n = frame_.next(), s = save(); if (ui.view === 'tools' && n.m !== 'sandbox') ui.view = '';
     return `<div class="scr su"><section class="su-pic" aria-label="Picture"><canvas id="suView" role="img" aria-label="${n.b.name} in ${n.x.name}"></canvas></section><section class="su-side" ${ui.view ? 'data-sub' : ''}>${ui.view ? `<h3>${NAME[ui.view]}</h3>${views[ui.view](n, s)}` : rows(n, s)}</section>${ui.view ? '' : '<div class="act"><button class="go" data-act="setupDone">Done</button></div>'}</div>`;
   }
-  const paint = t => { const el = $('#suView'); if (!el) return; const n = frame_.next(), s = save(); fit(el, 1.5); scene(el, n.x, t, { calm: env.calm(), butt: n.d ? n.b : dyed(n.b, tintOf(s, n.b)), fit: s.worn, known: id => s.trophies[id]?.n }); };
+  const patch = c => { c.save(); c.translate(238, 251); c.scale(70, 15); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, '#10202a88'); g.addColorStop(.5, '#fff0bd77'); g.addColorStop(1, '#ffe39a00'); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); };
+  const paint = t => { const el = $('#suView'); if (!el) return; const n = frame_.next(), s = save(); fit(el, 1.5); scene(el, n.x, t, { calm: env.calm(), butt: n.d ? n.b : dyed(n.b, tintOf(s, n.b)), fit: s.worn, still: true, known: id => s.trophies[id]?.n, cam: el.height < el.width * .42 ? { z: 1, x: .5, y: .58 } : { z: 1.12, x: .5, y: .72 }, under: patch }); };
   const after = () => paint(performance.now() / 1000), frame = now => { if (env.calm()) { if (off($('#suView'))) after(); return; } odd = !odd; if (odd) paint(now / 1000); };
   function click(d) {
     if (d.view) { ui.view = d.view; ui.at = d.view; env.fx('swish', .4); env.redraw(); env.first(); return true; }

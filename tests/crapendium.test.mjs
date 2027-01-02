@@ -7,7 +7,7 @@ import { hasIcon } from '../dist/run-art.mjs';
 import { award, collection, glowOf, progress } from '../dist/run-drops.mjs';
 import { EVERY, itemName } from '../dist/run-crapendium.mjs';
 import * as F from '../dist/run-bossfile.mjs';
-import { shelfHtml, pageHtml, cardHtml, TABS } from '../dist/run-crappages.mjs';
+import { ORDER, spreadHtml, leaves, listFor, indexHtml, boardHtml, countHtml, pageHtml, cardHtml, TABS } from '../dist/run-crappages.mjs';
 import { FIGHTS } from '../dist/run-fights.mjs';
 import { suggested, nextMedal, lasts, medals, HARD, PLACES } from '../dist/run-mastery.mjs';
 
@@ -28,9 +28,15 @@ for (const d of EVERY) {
 }
 assert.equal(F.phaseTitle(EVERY.find(d => d.id === 'janitor'), 4), 'Runaway Polisher');
 
-// ---- The shelf
-clean(shelfHtml(none, pic, shelf()), 'empty shelf'); const all = shelfHtml(full, pic, shelf()), once = shelfHtml(full, pic, shelf({ view: 'all' })), on = (h, id) => h.split(`data-crap="${id}"`).length - 1; clean(all + once, 'full shelf'); for (const d of EVERY) { assert.ok(on(all, d.id) >= 1, d.id); assert.equal(on(once, d.id), 1, `${d.id} once`); }
-for (const [f] of F.FILTERS) for (const s of [none, full]) for (const view of ['stage', 'all']) clean(shelfHtml(s, pic, shelf({ filter: f, view })), f); for (const [by] of F.SORTS) assert.equal(F.sorted(full, EVERY, by).length, EVERY.length);
+// ---- The book: one boss over two pages, the contents, the bounty board and the count
+assert.deepEqual([...ORDER].map(d => d.id).sort(), EVERY.map(d => d.id).sort(), 'every boss has its pages');
+for (const d of EVERY) { const dark = spreadHtml(none, d, pic), lit = spreadHtml(full, d, pic); clean(dark + lit, d.id); assert.ok(!dark.includes(d.name), `${d.id} stays a secret in the book`); assert.ok(lit.includes(d.name) && lit.includes('data-act="cpFile"')); assert.equal(lit.split('data-drop=').length - 1, collection(d.id).length); }
+/** All pages of the contents put together, turned one by one. */
+const whole = (s, ui, two) => { let out = '', at = -1; for (ui.page = 0; ui.page !== at; ui.page++) { at = ui.page; out += listFor(s, pic, ui, two); if (ui.page < at) break; } return out; }, on = (h, id) => h.split(`data-crap="${id}"`).length - 1;
+for (const two of [true, false]) { const all = whole(full, shelf(), two), once = whole(full, shelf({ view: 'all' }), two); clean(all + once, 'the contents'); for (const d of EVERY) { assert.ok(on(all, d.id) >= 1, d.id); assert.ok(on(once, d.id) >= 1, `${d.id} is listed`); } }
+for (const each of [8, 9]) { const l = leaves(full, shelf({ view: 'all' }), each).flatMap(q => q.list.map(([d]) => d.id)); assert.equal(l.length, EVERY.length); assert.equal(new Set(l).size, EVERY.length, 'each of them once'); assert.ok(leaves(full, shelf({ view: 'all' }), each).every(q => q.list.length <= each)); }
+for (const [f] of F.FILTERS) for (const s of [none, full]) for (const view of ['stage', 'all']) clean(indexHtml(s, pic, shelf({ filter: f, view })), f); for (const [by] of F.SORTS) assert.equal(F.sorted(full, EVERY, by).length, EVERY.length);
+for (const s of [none, full, blank({ met: ['janitor', 'teal'] })]) for (const swap of [true, false]) clean(boardHtml(s, pic, { swap }) + countHtml(s, pic), 'board and count');
 assert.deepEqual(F.sorted(full, EVERY, 'recent')[0].id, 'janitor'); const hit = (s, q) => EVERY.filter(d => F.search(s, d, q)).map(d => d.id), jan = EVERY.find(d => d.id === 'janitor');
 assert.ok(hit(full, 'night janitor').includes('janitor')); assert.ok(hit(full, itemName(collection('janitor')[1])).includes('janitor'), 'by clothes'); assert.ok(hit(full, 'soggy').includes('janitor'), 'by effect'); assert.ok(hit(full, 'charge').length > 5, 'by attack'); assert.ok(hit(full, STAGES[3].name).length >= 5, 'by stage'); assert.deepEqual(hit(none, 'janitor'), [], 'no names given away'); assert.ok(hit(none, STAGES[0].name).length >= 5);
 const n = F.counts(full); assert.equal(n.of, EVERY.reduce((k, d) => k + collection(d.id).length, 0)); assert.equal(n.met, EVERY.length); assert.equal(n.beaten, EVERY.length); assert.equal(F.counts(none).met, 0);

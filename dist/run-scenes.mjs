@@ -138,7 +138,9 @@ function stroll(c, o, stage, t) {
 }
 /** Now and then something you do not see every day. Every twenty seconds or so, and never the same one twice running. */
 function rare(c, o, stage, t) {
-  const T = 12, n = floor(t / T), u = (t % T - 4.5) / 6; if (u < 0 || u > 1 || o.calm) return; const kind = (n + stage.id.length) % 3, x = -50 + u * 580;
+  const T = 12, n = floor(t / T), u = (t % T - 4.5) / 6; if (u < 0 || u > 1 || o.calm) return; const kind = (n + stage.id.length) % 3;
+  if (o.span) { const near = 1 - abs(u * 2 - 1), id = stage.bosses[n % stage.bosses.length], [def, y, z] = kind === 1 ? [GOBLIN, 204, 36] : [byId(BOSSES, id), 176, 66]; hopper(c, def, W + 50 - near * (W - 20 - o.span), y, z, u < .5 ? -1 : 1, t * .8, { dark: kind !== 1 && !o.known?.(id) }); return; } // peeks in and leaves again
+  const x = -50 + u * 580;
   if (kind === 0) { const id = stage.bosses[n % stage.bosses.length]; hopper(c, byId(BOSSES, id), W - x, 176, 66, -1, t * .7, { dark: !o.known?.(id) }); }
   if (kind === 1) { for (let i = 0; i < 3; i++) icon(c, 'coin', x - 26 - i * 19, 214 - abs(sin(t * 6 + i)) * 8, 11); hopper(c, GOBLIN, x, 204, 36, 1, t * 1.6, o); }
   if (kind === 2) for (let i = 0; i < 4; i++) hopper(c, byId(ENEMIES, LOCALS[stage.id][i % 3]), W + 60 - x * 1.15 + i * 32, 206 + (i % 2) * 9, 32, -1, t * 1.3 + i, o);
@@ -146,13 +148,14 @@ function rare(c, o, stage, t) {
 const chain = (c, x0, y0, x1, y1) => { const n = floor(Math.hypot(x1 - x0, y1 - y0) / 15), a = Math.atan2(y1 - y0, x1 - x0); for (let i = 0; i <= n; i++) { c.save(); c.translate(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); c.rotate(a); c.beginPath(); if (i % 2) c.ellipse(0, 0, 10, 2.5, 0, 0, TAU); else c.ellipse(0, 0, 10, 6, 0, 0, TAU); c.strokeStyle = INK; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#a9b6c2'; c.lineWidth = 3.500; c.stroke(); c.restore(); } };
 
 /** Draws a stage into a canvas, filling it. o: { small, calm, locked, butt, fit, known(id), still, cam }. small: a card, without your butt in it.
-    still: your butt stands around instead of walking. cam: { z, x, y }: how close the camera is, and where in the picture your butt is, from 0 to 1. */
+    still: your butt stands around instead of walking. span: nobody walks further left than this. cam: { z, x, y }: how close the camera is, and where in the picture your butt is, from 0 to 1. */
 export function scene(canvas, stage, t, o = {}) {
   const c = canvas.getContext('2d'), room = ROOMS[stage.id], z = o.cam?.z || 1, k = max(canvas.width / W, canvas.height / H) * z; if (o.calm) t = 3.1;
   const inside = (v, all, of) => min(0, max(all - of * k, v)), X = o.cam ? inside(canvas.width * o.cam.x - YOU.x * k, canvas.width, W) : (canvas.width - W * k) / 2, Y = o.cam ? inside(canvas.height * o.cam.y - YOU.y * k, canvas.height, H) : (canvas.height - H * k) * .72;
   const world = () => { c.setTransform(k, 0, 0, k, X, Y); c.lineCap = c.lineJoin = 'round'; c.imageSmoothingQuality = 'high'; c.globalAlpha = 1; }; sharp = k > 3.1 ? 4 : k > 2.1 ? 3 : 2; world();
   c.drawImage(back(stage.id, sharp), 0, 0, W, H); room.live(c, t, o); if (!o.small && !o.quiet) rare(c, o, stage, t);
-  const list = LOCALS[stage.id].map(id => byId(ENEMIES, id)); if (!o.locked && !o.quiet) for (const [i, def] of list.entries()) { if (o.small && i > 1) break; const v = 17 + i * 7, dir = i % 2 ? -1 : 1, x = ((i * 235 + 70 + t * v) % 560) - 40; hopper(c, def, dir > 0 ? x : W - x, 208 + i * 22, o.small ? 52 : 40, dir, t + i * 1.4, o); }
+  const list = LOCALS[stage.id].map(id => byId(ENEMIES, id)); if (!o.locked && !o.quiet) for (const [i, def] of list.entries()) { if (o.small && i > 1) break; const v = 17 + i * 7; let dir = i % 2 ? -1 : 1, x = ((i * 235 + 70 + t * v) % 560) - 40; if (o.span) { const way = W + 30 - o.span, q = (i * way * .7 + t * v) % (way * 2); dir = q < way ? 1 : -1; x = q < way ? o.span + q : q - way - 30; }
+    hopper(c, def, dir > 0 ? x : W - x, 208 + i * 22, o.small ? 52 : 40, dir, t + i * 1.4, o); }
   if (o.butt && !o.small && !o.still) stroll(c, o, stage, t);
   if (o.butt && o.still) { o.under?.(c); c.setTransform(1, 0, 0, 1, 0, 0); pose(canvas, o.butt, t, stage.fit ? [...o.fit || [], stage.fit] : o.fit || [], o.mood || 'idle', { back: false, calm: o.calm, spot: [X + YOU.x * k, Y + (YOU.y - YOU.r * .21) * k, YOU.r * k] }); world(); }
   room.front?.(c, t, o);

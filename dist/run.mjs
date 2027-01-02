@@ -144,8 +144,8 @@ const choices = list => `<div class="pcs n${list.length}">${list.map((o, i) => {
 const mark = el => el && $('#rsBody')?.contains(el) ? Object.entries(el.dataset).filter(([k]) => k !== 'v').map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join('') : '';
 function show(name, html, wide = false) {
   if (run || !['lobby', 'settings', 'buy', 'drop', 'share'].includes(name)) scenery?.show('');
-  const p = $('#rsPanel'), was = screen === name ? mark(document.activeElement) : ''; screen = name; readyAt = performance.now() + 280; p.hidden = false; p.className = name + (wide ? ' wide' : ''); $('#rsBody').innerHTML = html; $('#rsBody').scrollTop = 0; $('#rsHud').inert = true;
-  p.setAttribute('aria-label', $('#rsBody h2')?.textContent || 'Menu'); const el = (was && $('#rsBody').querySelector(was)) || (root.classList.contains('nav') ? home() : null); (el || p).focus({ preventScroll: true });
+  const p = $('#rsPanel'), was = screen === name ? mark(document.activeElement) : ''; screen = name; homed = null; readyAt = performance.now() + 280; p.hidden = false; p.className = name + (wide ? ' wide' : ''); $('#rsBody').innerHTML = html; $('#rsBody').scrollTop = 0; $('#rsHud').inert = true;
+  p.setAttribute('aria-label', $('#rsBody h2')?.textContent || 'Menu'); const el = (was && $('#rsBody').querySelector(was)) || (homed = root.classList.contains('nav') ? home() : null); (el || p).focus({ preventScroll: true });
   stick.id = null; stick.x = stick.y = 0; keys.clear(); $('#rsStick').hidden = true;
 }
 function hide() { screen = ''; $('#rsPanel').hidden = true; $('#rsHud').inert = false; last = 0; for (const code of down) { const act = actionOf(code); if (WAYS[act]) keys.add(act); } }
@@ -187,8 +187,9 @@ function buzz(ms, strong = .5) { if (!opts.buzz) return; try { if (padUsed) navi
 const folded = 'details:not([open]) > :not(summary)';
 /** Everything that can take the focus. What is folded away still has a size in some browsers, so that is asked separately. */
 const spots = () => [...$('#rsBody').querySelectorAll('button:not(:disabled),summary,select,input')].filter(el => el.getClientRects().length && !el.closest(folded));
+let homed = null; // what got the focus when the screen opened; lists that are filled in afterwards may have something better
 /** Where the focus starts on a screen: the main thing on it, as long as it can be seen. */
-const home = () => { const all = spots(), first = q => all.find(el => el.matches(q)); return first('[data-first]') || first('.st-page .go') || first('[data-pick]') || first('[data-card].on button') || (screen === 'lobby' && all.find(el => el.closest('.rs-scroll') && el.tagName === 'BUTTON' && el.dataset.act !== 'upReset')) || first('.go') || all[0]; };
+const home = () => { const all = spots(), first = q => all.find(el => el.matches(q)); return first('[data-first]') || first('.wd-grid button') || first('.cp-leaf.r .alt') || first('.gb button') || first('.st-page .go') || first('[data-pick]') || first('[data-card].on button') || (screen === 'lobby' && all.find(el => el.closest('.rs-scroll') && el.tagName === 'BUTTON' && el.dataset.act !== 'upReset')) || first('[data-turns] button') || first('.go') || all.find(el => !el.closest('.rs-top')) || all[0]; };
 /** Move the focus to the nearest thing in that direction; sliders and lists change instead when pushed sideways. */
 function steer(dx, dy) {
   root.classList.add('nav'); const all = spots(), now = all.includes(document.activeElement) ? document.activeElement : null; if (!now) { home()?.focus(); return; }
@@ -217,7 +218,7 @@ const SHINY = '.tb-card.rare.done .tb-art,.wd-item.r5,.gilt>button,.cp-card.s-ma
 let watch = null; function doze() { watch ??= new IntersectionObserver(l => { for (const e of l) e.target.classList.toggle('asleep', !e.isIntersecting); }); watch.disconnect(); for (const el of root.querySelectorAll(SHINY)) { el.classList.add('asleep'); watch.observe(el); } }
 function lobby() {
   if (run) { run = null; $('#rsHud').hidden = true; fakeWin(''); } view.c.setTransform(1, 0, 0, 1, 0, 0); view.c.fillStyle = '#0a2c31'; view.c.fillRect(0, 0, view.canvas.width, view.canvas.height); // nothing of the last run may show behind a menu
-  const page = SCREENS[tab]; show('lobby', `${tab === 'home' ? '' : frame_.head(tab, num(save.coins), page.title?.())}${page.html()}`, true); $('#rsPanel').classList.add('stages'); $('#rsPanel').dataset.tab = tab; measure(root); neat(root, play); scenery.show(page.room ? page.room() : tab, $('[data-spot]')); page.after(); tidying.takeRecords(); doze();
+  const page = SCREENS[tab]; show('lobby', `${tab === 'home' ? '' : frame_.head(tab, num(save.coins), page.title?.())}${page.html()}`, true); $('#rsPanel').classList.add('stages'); $('#rsPanel').dataset.tab = tab; measure(root); neat(root, play); scenery.show(page.room ? page.room() : tab, $('[data-spot]')); page.after(); if (homed && homed !== home() && document.activeElement === homed) home().focus({ preventScroll: true }); tidying.takeRecords(); doze();
 }
 // Nothing is ever bought by a single tap: every price gets its own yes or no.
 let offered = null;
@@ -282,7 +283,7 @@ function ended(name, o) { finale = { ...o, butt: dyed(run.butt, tintOf(save, run
 let filmed = 0;
 function filming(now, must) {
   if (!must && (calm.matches || now - filmed < 28)) return; filmed = now; const t = now / 1000, end = $('#enRoom'), mini = $('#rsMini');
-  if (end && finale) { const low = $('.en-side h3'); end.parentElement.style.height = shape !== 'up' ? '' : `${low.offsetTop + 12}px`; } if (end && finale) endScene(end, t, run, { ...finale, calm: calm.matches }); if (mini) figure(mini, dyed(run.butt, tintOf(save, run.butt)), t, { calm: calm.matches, spot: null });
+  if (end && finale) { const low = $('.en-side h3'); end.parentElement.style.height = shape !== 'up' ? '' : `${low.offsetTop + 12}px`; } if (end && finale) endScene(end, t, run, { ...finale, calm: calm.matches, up: shape === 'up' }); if (mini) figure(mini, dyed(run.butt, tintOf(save, run.butt)), t, { calm: calm.matches, spot: null });
 }
 // Can run twice for one run (tab hidden, then resumed), so it only ever adds the difference.
 let bestWas = 0, statsWas = newStats(), fxShown = null, paid = 0, counted = 0, fresh = [], armsWas = null;
