@@ -1,7 +1,7 @@
 # Menu progress
 What the [menu brief](MENU_BRIEF.md) asked for, and where each part is. `[x]` built and looked at in a browser, `[ ]` still to do.
 
-Shared pieces: `run-shell.mjs` (tabs, badges, run bar, phone navigation), `run-parts.mjs` (sheets, bars, links), `run-save.mjs` (new save fields), `run-ledger.mjs` (counting during a run), `run-practice.mjs` (practice room and live previews).
+Shared pieces: `run-shell.mjs` (tabs, badges, run bar, phone navigation), `run-parts.mjs` (the page layout, bars, links), `run-save.mjs` (new save fields), `run-ledger.mjs` (counting during a run), `run-practice.mjs` (practice room and live previews).
 
 ## 1. Butts (`run-butts.mjs`, `run-cards.mjs`, `run-show.mjs`, `run-classes.mjs`)
 - [x] A. Gallery and profile side by side, five or six in a row, a moving background for each of the 42 butts, fully alive when picked, hovered or focused

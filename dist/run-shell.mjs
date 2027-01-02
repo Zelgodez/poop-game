@@ -10,7 +10,7 @@ import { reachable } from './run-bossfile.mjs';
 export const TABS = [['home', 'Home', ''], ['butts', 'Butts', 'Choose your cheeks.'], ['looks', 'Outfits', 'Clothes do not make the butt.'], ['stages', 'Stages', 'Somewhere to go.'], ['shop', 'Upgrades', 'Building a better behind.'], ['goals', 'Goals', 'Questionable accomplishments.'], ['crap', 'Crapendium', 'Know your enemies. Steal their clothes.'], ['book', 'Guide', 'Required bathroom reading.'], ['dump', 'Audio Dump', 'Music to go to.'], ['stats', 'Stats', 'Your permanent record. It will follow you around.']];
 export const MODE = { standard: 'Standard', daily: 'Daily Run', rush: 'Boss Rush', endless: 'Endless', sandbox: 'Sandbox' };
 export const START = { standard: 'START RUN', daily: 'START DAILY RUN', rush: 'START BOSS RUSH', endless: 'START ENDLESS', sandbox: 'START TEST RUN' };
-const ARROW = '<svg class="st-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+export const ARROW = '<svg class="st-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
 export function shell(env) {
   const { pic } = env, save = () => env.save();

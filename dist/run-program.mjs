@@ -3,7 +3,7 @@
 import { PERMS, PERM_GROUPS, STATS, describe, byId } from './run-data.mjs';
 import { EXECUTIVE } from './run-dossier.mjs';
 import { rarityOf, RARITY } from './run-rarity.mjs';
-import { wide, layout, hold, bar, int, menu } from './run-parts.mjs';
+import { wide, layout, paged, face, bar, int, menu } from './run-parts.mjs';
 
 /** What the next level costs, and what all the levels up to n cost together. */
 export const costAt = (p, n) => Math.round(p.cost * (1 + n * .8)), costTo = (p, n) => Array.from({ length: n }, (_, i) => costAt(p, i)).reduce((a, b) => a + b, 0);
@@ -37,7 +37,7 @@ export function programScreen(env) {
     return l.sort(ui.filter === 'can' ? (a, b) => next(a) - next(b) : (a, b) => dept(a) - dept(b));
   }
   function card(p) {
-    const s = save(), n = levelOf(s, p), full = n >= p.max, cost = next(p), g = group(p); return `<button class="up-card${ui.at === p.id ? ' on' : ''}${full ? ' full' : ''}${gold(p) ? ' gold' : ''}" data-up="${p.id}" aria-pressed="${ui.at === p.id}" style="--g:${g[2]}"><i>${pic(p.icon)}</i><span class="up-name"><b>${p.name}</b><small>${full ? 'Done' : `Level ${n}/${p.max}`}${s.pins.includes(p.id) ? pic('pin') : ''}</small></span>${dots(p)}<span class="up-line"><span>${full ? say(p, n) : n ? `${say(p, n)} <em>to</em> ${say(p, n + 1)}` : say(p, 1)}</span>${full ? '' : `<b class="${cost <= s.coins ? '' : 'no'}">${pic('coin')} ${int(cost)}</b>`}</span></button>`;
+    const s = save(), n = levelOf(s, p), full = n >= p.max, cost = next(p), g = group(p); return `<button class="up-card${ui.at === p.id ? ' on' : ''}${full ? ' full' : ''}${gold(p) ? ' gold' : ''}" data-up="${p.id}" aria-pressed="${ui.at === p.id}" style="--g:${g[2]}"><i>${pic(p.icon)}</i><span class="up-name"><b>${p.name}${s.pins.includes(p.id) ? pic('pin') : ''}</b><small>${full ? say(p, n) : n ? `${say(p, n)} <em>to</em> ${say(p, n + 1)}` : say(p, 1)}</small></span>${full ? '<b class="up-cost">Done</b>' : `<b class="up-cost${cost <= s.coins ? '' : ' no'}">${pic('coin')}${int(cost)}</b>`}${dots(p)}</button>`;
   }
   function grid() {
     const l = list(); if (!l.length) return `<p class="st-none">${ui.filter === 'pins' ? 'Nothing pinned. Pin an upgrade to save up for it.' : ui.filter === 'can' ? 'Nothing you can pay for right now. Go and earn it.' : 'All done here.'}</p>`;
@@ -51,11 +51,11 @@ export function programScreen(env) {
   const row = (n, v, cls = '') => `<div class="${cls}"><dt>${n}</dt><dd>${v}</dd></div>`;
   function one(p) {
     const s = save(), n = levelOf(s, p), full = n >= p.max, a = affordable(s, p), c = next(p), g = group(p), on = s.pins.includes(p.id);
-    return `<section class="up-one${gold(p) ? ' gold' : ''}" style="--g:${g[2]}"><div class="gd-top"><i>${pic(p.icon)}</i><div><h3 id="pnName">${p.name}</h3><p>${p.line}</p></div></div><p class="up-lv"><b>Level ${n}/${p.max}</b>${dots(p)}<small>${g[1]}</small></p><dl class="up-table">${row('Current', say(p, n))}${full ? '' : row('Next level', say(p, n + 1), 'next')}${row('Maximum', say(p, p.max))}</dl>
+    return `<section class="up-one${gold(p) ? ' gold' : ''}" style="--g:${g[2]}"><div class="gd-top"><i>${pic(p.icon)}</i><div><h3 id="pnName">${p.name}</h3><p>${p.line}</p></div></div><p class="up-lv">${dots(p)}<b>${n} of ${p.max}</b></p><dl class="up-table">${row('Current', say(p, n))}${full ? '' : row('Next level', say(p, n + 1), 'next')}${row('Maximum', say(p, p.max))}</dl>
       ${full ? '<p class="st-dim">Finished. There is no more of this to buy.</p>' : `<button class="go up-buy" data-act="up1" ${c <= s.coins ? '' : 'disabled'}>${c <= s.coins ? `Upgrade for ${pic('coin')} ${int(c)}` : `${pic('coin')} ${int(c)}. ${int(c - s.coins)} short`}</button>`}
       <div class="up-more">${!full && a.levels > 1 ? `<button data-act="upMax">${a.levels} levels for ${pic('coin')} ${int(a.cost)}</button>` : ''}<button data-act="upPin" aria-pressed="${on}">${pic('pin')}${on ? 'Unpin' : 'Pin'}</button>${n ? `<button data-act="upBack">${pic('undo')}Refund one: ${pic('coin')} ${int(costAt(p, n - 1))}</button>` : ''}</div></section>`;
   }
-  const bonus = () => `<section class="up-bonus"><h4>All your bonuses</h4><div id="upSum">${totals()}</div>${back()}</section>`;
+  const bonus = () => `<section class="up-bonus"><h4>All your bonuses</h4><div id="upSum">${totals()}</div><div class="up-undo">${back()}</div></section>`;
   function panel() { const p = now(); return `<div class="st-in">${p ? one(p) : ''}${bonus()}</div>`; }
   const back = () => { const n = invested(save()); return ui.sure ? `<div class="up-sure" role="alertdialog" aria-label="Refund everything"><b>Hand back every upgrade for ${pic('coin')} ${int(n)}?</b><button data-act="upAll" class="go">Refund it all</button><button data-act="upKeep">Keep them</button></div>` : `<button data-act="upAsk" ${n ? '' : 'disabled'}>${pic('undo')}<span>Refund everything</span></button>`; };
   function perms() {
@@ -72,18 +72,18 @@ export function programScreen(env) {
   const suite = () => `<p class="up-intro">${open() ? 'Nothing in here makes you any stronger. That is the point.' : `Opens once ${Math.round(SUITE_AT * 100)}% of the program is done. You are at ${Math.round(doneOf(save()).part * 100)}%.`}</p>${SHELVES.map(([kind, name]) => `<h4>${name}</h4><div class="up-goods">${kind === 'wear' ? EXECUTIVE.map(worn).join('') : GOODS.filter(o => o.kind === kind).map(good).join('')}</div>`).join('')}`;
 
   function html() {
-    isWide = wide(env); if (ui.page === 'suite') return `<div class="st-wrap"><div class="rs-scroll"><div class="gd-head"><h3>${pic('crown')}The Executive Suite</h3></div>${suite()}</div></div>`; return layout(isWide, `${perms()}${isWide ? '' : bonus()}`, () => isWide ? panel() : `<div class="st-in">${now() ? one(now()) : ''}</div>`, ui.sheet && now());
+    isWide = wide(env); if (ui.page === 'suite') return `<div class="rs-scroll"><div class="gd-head"><h3>${pic('crown')}The Executive Suite</h3></div>${suite()}</div>`; return layout(isWide, `${perms()}${isWide ? '' : bonus()}`, () => isWide ? panel() : `<div class="st-in">${now() ? one(now()) : ''}</div>`, ui.sheet && now());
   }
   function after() {
     for (const el of env.root().querySelectorAll('[data-good2]')) env.outfit(el, el.dataset.good2);
-    const show = e => { const id = e.target.closest?.('[data-up]')?.dataset.up || ''; if (id === peek) return; peek = id; const el = $('#upSum'); if (el) el.innerHTML = totals(); }, box = $('.st-wrap .rs-scroll'); box.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') show(e); }); box.addEventListener('pointerleave', () => { peek = ''; const el = $('#upSum'); if (el) el.innerHTML = totals(); }); box.addEventListener('focusin', show); if ($('.st-sheet')) hold(env, () => sheet(false));
+    const show = e => { const id = e.target.closest?.('[data-up]')?.dataset.up || ''; if (id === peek) return; peek = id; const el = $('#upSum'); if (el) el.innerHTML = totals(); }, box = $('.rs-scroll'); box.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') show(e); }); box.addEventListener('pointerleave', () => { peek = ''; const el = $('#upSum'); if (el) el.innerHTML = totals(); }); box.addEventListener('focusin', show);
   }
-  function sheet(on) { ui.sheet = on; env.redraw(); (on ? $('.st-sheet .go:not(:disabled)') || $('.st-grab') : env.root().querySelector(`[data-up="${ui.at}"]`))?.focus({ preventScroll: true }); }
+  function sheet(on) { paged(env, ui, on); (on ? $('.st-page .go:not(:disabled)') || $('.rs-top .bk') : env.root().querySelector(`[data-up="${ui.at}"]`))?.focus({ preventScroll: true }); }
   /** After money has moved: everything is drawn again, with the coins counting along. */
   function changed(id, act, sound = 'coins') { env.persist(); env.fx(sound, 1); peek = ''; env.redraw(); (env.root().querySelector(`[data-act="${act}"]:not(:disabled)`) || env.root().querySelector(`[data-up="${id}"]`))?.focus({ preventScroll: true }); if (!env.calm()) { env.root().querySelector(`[data-up="${id}"]`)?.classList.add('paid'); $('.up-one')?.classList.add('paid'); } }
   function pay(p, n) { const s = save(), a = affordable(s, p, n); if (!a.levels) return; s.coins -= a.cost; s.spent.perms += a.cost; s.perms[p.id] = levelOf(s, p) + a.levels; if (s.perms[p.id] >= p.max) env.fx('jobdone', .8); changed(p.id, n > 1 ? 'upMax' : 'up1'); }
   function click(d) {
-    const s = save(), p = now(); if (d.up) { ui.at = d.up; env.fx('swish', .4); if (isWide) { env.root().querySelectorAll('.up-card').forEach(el => { const on = el.dataset.up === d.up; el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); }); peek = ''; $('.st-panel').innerHTML = panel(); } else sheet(true); return true; }
+    const s = save(), p = now(); if (d.up) { ui.at = d.up; env.fx('swish', .4); if (isWide) { env.root().querySelectorAll('.up-card').forEach(el => { const on = el.dataset.up === d.up; el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); }); peek = ''; $('.st-panel').innerHTML = panel(); face(); } else sheet(true); return true; }
     if (d.upfilter) { ui.filter = d.upfilter; env.redraw(); env.root().querySelector(`[data-upfilter="${d.upfilter}"]`)?.focus({ preventScroll: true }); return true; } if (d.uppage) { ui.page = d.uppage; ui.sheet = false; env.redraw(); $('.rs-top .bk')?.focus({ preventScroll: true }); return true; }
     if (d.good) { env.offer('show', d.good); return true; } if (d.goodfit) { env.offer('fit', d.goodfit); return true; }
     if (d.use) { const o = byId(GOODS, d.use), k = o.kind; s[k] = s[k] === o.key ? '' : o.key; env.persist(); env.fx('swish', .7); env.dressUp(); env.redraw(); env.root().querySelector(`[data-use="${d.use}"]`)?.focus({ preventScroll: true }); return true; }

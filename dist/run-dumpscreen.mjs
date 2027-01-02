@@ -6,7 +6,7 @@ import { sfx, bossSfx } from './run-sounds.mjs';
 import { fileOf } from './run-dossier.mjs';
 import { bossPreview } from './run-view.mjs';
 import { opts, setOpt } from './options.mjs';
-import { HEART, layout, hold, fit, wide, bar, menu } from './run-parts.mjs';
+import { HEART, layout, paged, face, fit, wide, bar, menu } from './run-parts.mjs';
 import { sleeve, jukebox, partName } from './run-sleeves.mjs';
 import { partPin } from './run-pins.mjs';
 import { TRACKS, TITLES, TOTAL, PARTS, MAX_MIXES, TONE, BOARDS, track, has, count, gold, golds, collected, hidden, lacks, trackOf, guests, habits, starFor, plainMix, nameOf, sameMix, perform, board } from './run-dump.mjs';
@@ -92,18 +92,18 @@ export function dumpScreen(env) {
   const html = () => { isWide = wide(env); return layout(isWide, `<div class="ad-views" role="group" aria-label="Audio Dump">${VIEWS.map(([id, n]) => `<button data-aview="${id}" aria-pressed="${ui.view === id}">${n}</button>`).join('')}</div><div id="adStrip">${strip()}</div>${{ records, mine, board: sounds }[ui.view]()}`, panel, ui.sheet, 'adName'); };
   function after() {
     queue = [...env.root().querySelectorAll('[data-sleeve]')]; for (const el of [...queue]) if (sleeves.has(keyOf(el))) draw(el); shown = stated = ''; marks(); $('#adVol')?.addEventListener('input', e => { d().vol = +e.target.value; keep(); const s = env.sound(); if (on && s) { s.player = vol() / 100; s.apply(); } });
-    $('#adBoardVol')?.addEventListener('input', e => { ui.boardVol = +e.target.value; dish?.master.gain.setTargetAtTime(ui.boardVol / 100, dish.ctx.currentTime, .02); }); if (ui.sheet && !isWide) hold(env, () => sheet(false));
+    $('#adBoardVol')?.addEventListener('input', e => { ui.boardVol = +e.target.value; dish?.master.gain.setTargetAtTime(ui.boardVol / 100, dish.ctx.currentTime, .02); });
   }
   const keyOf = el => el.dataset.sleeve + (gold(save(), el.dataset.sleeve) ? '+' : '');
   function draw(el) { const k = keyOf(el); let s = sleeves.get(k); if (!s) { s = document.createElement('canvas'); s.width = s.height = 264; sleeve(s, el.dataset.sleeve, k.endsWith('+')); sleeves.set(k, s); } el.getContext('2d').drawImage(s, 0, 0); queue.splice(queue.indexOf(el), 1); }
   const marks = () => env.root().querySelectorAll('.ad-card').forEach(c => { c.classList.toggle('on', c.dataset.card === at().id); c.classList.toggle('turning', on && c.dataset.card === cur?.stage); c.firstElementChild.setAttribute('aria-pressed', c.dataset.card === at().id); });
   /** Replaces the parts that changed, and keeps the focus where it was. */
   function paint() {
-    const f = document.activeElement, sel = f && env.root().contains(f) ? ['act', 'track', 'sec', 'part', 'guest', 'heart'].filter(k => f.dataset[k] !== undefined).map(k => `[data-${k}="${f.dataset[k]}"]`)[0] : '', in_ = f?.closest?.('#adCtl,#adTracks,#adMixer,#adStrip'), cast = $('.ad-cast')?.scrollTop || 0;
-    if ($('#adNow')) { $('#adNow').innerHTML = shown = playing(); $('#adCtl').innerHTML = controls(); $('#adTracks').innerHTML = rows(); $('#adMixer').innerHTML = mixer(); $('.ad-of').innerHTML = `${TITLES[at().id]}<small>${count(save(), at().id)} of ${TRACKS.length}</small>`; } if ($('#adStrip')) $('#adStrip').innerHTML = strip(); if ($('.ad-cast')) $('.ad-cast').scrollTop = cast;
+    const f = document.activeElement, sel = f && env.root().contains(f) ? ['act', 'track', 'sec', 'part', 'guest', 'heart'].filter(k => f.dataset[k] !== undefined).map(k => `[data-${k}="${f.dataset[k]}"]`)[0] : '', in_ = f?.closest?.('#adCtl,#adTracks,#adMixer,#adStrip');
+    if ($('#adNow')) { $('#adNow').innerHTML = shown = playing(); $('#adCtl').innerHTML = controls(); $('#adTracks').innerHTML = rows(); $('#adMixer').innerHTML = mixer(); $('.ad-of').innerHTML = `${TITLES[at().id]}<small>${count(save(), at().id)} of ${TRACKS.length}</small>`; } if ($('#adStrip')) $('#adStrip').innerHTML = strip();
     for (const b of env.root().querySelectorAll('.ad-sum [data-act=adShuffle]')) b.setAttribute('aria-pressed', ui.shuffle === 'all'); marks(); if (sel && in_) env.$('#' + in_.id)?.querySelector(sel)?.focus({ preventScroll: true });
   }
-  function sheet(open) { ui.sheet = open; const y = $('.rs-scroll')?.scrollTop || 0; env.redraw(); if ($('.rs-scroll')) $('.rs-scroll').scrollTop = y; if (open) $('#adCtl .go')?.focus({ preventScroll: true }); else env.root().querySelector(`[data-rec="${at().id}"]`)?.focus({ preventScroll: true }); }
+  function sheet(open) { paged(env, ui, open); if (open) $('#adCtl .go')?.focus({ preventScroll: true }); else env.root().querySelector(`[data-rec="${at().id}"]`)?.focus({ preventScroll: true }); }
 
   function frame(t, dt) {
     const sec = t / 1000, m = music(), s = env.sound(), calm = env.calm(); if (queue.length) { const b = $('.rs-scroll').getBoundingClientRect(), el = queue.find(e => { const r = e.getBoundingClientRect(); return r.bottom > b.top - 200 && r.top < b.bottom + 300; }); if (el) draw(el); }
@@ -121,7 +121,7 @@ export function dumpScreen(env) {
   function note() { if (ui.note && $('#adNow') && ui.note.startsWith('That was')) $('#adNow').insertAdjacentHTML('beforeend', `<p class="ad-need">${pic('lock')} ${ui.note}</p>`); }
   const tune = change => { ui.plain = false; change(); if (on && cur.stage === at().id) { if (ui.mine.guest !== cur.guest && ui.mine.guest) came = now(); const next = { ...cur, ...setup() }; cur = next; perform(music(), cur); } paint(); };
   const seen = id => { const l = save().news.dump, n = l.length; save().news.dump = l.filter(k => !k.startsWith(id + ':')); if (save().news.dump.length !== n) { keep(); env.badges(); env.root().querySelector(`[data-card="${id}"] .nw`)?.remove(); } };
-  function pick(id) { ui.at = id; ui.choosing = false; if (!isWide) { sheet(true); seen(id); return; } paint(); seen(id); $('.ad-in').scrollTop = 0; env.fx('swish', .5); }
+  function pick(id) { ui.at = id; ui.choosing = false; if (!isWide) { sheet(true); seen(id); return; } paint(); seen(id); face(); env.fx('swish', .5); }
   function click(q, el) {
     if (q.aview) { ui.view = q.aview; ui.bin = null; hush(); env.redraw(); $('.rs-scroll').scrollTop = 0; env.root().querySelector(`[data-aview=${q.aview}]`)?.focus({ preventScroll: true }); return true; } if (q.rec) { pick(q.rec); return true; }
     if (q.track) { const t = track(q.track), next = { stage: at().id, sec: t.sec, low: !!t.low, ...setup() }; if (on && sameMix(cur, next)) stop(); else put(next); return true; }
@@ -136,7 +136,7 @@ export function dumpScreen(env) {
       adSave() { const m = { ...desk(), ...setup() }; if (d().mixes.length < MAX_MIXES && !d().mixes.some(o => sameMix(o, m))) d().mixes.push(m); keep(); env.fx('stamp', .7); if (ui.view === 'mine') again(); else paint(); say('Mix saved in My Music'); }, adMenu() { d().menu = { ...desk(), ...setup() }; keep(); env.fx('stamp', .7); paint(); say('This is the menu music now'); }, adUsual() { d().menu = null; keep(); paint(); say('The usual menu music is back'); },
       adCalm() { setOpt('calm', !opts.calm); paint(); }, adOpen() { ui.at = cur.stage; sheet(true); }, adQuiet() { hush(); }, unsheet() { sheet(false); } }[q.act]; own?.(); return !!own;
   }
-  function again(focus) { const y = $('.rs-scroll')?.scrollTop || 0, p = $('.ad-in')?.scrollTop || 0; env.redraw(); $('.rs-scroll').scrollTop = y; if ($('.ad-in')) $('.ad-in').scrollTop = p; if (focus) env.root().querySelector(focus)?.focus({ preventScroll: true }); }
+  function again(focus) { const y = $('.rs-scroll')?.scrollTop || 0; env.redraw(); $('.rs-scroll').scrollTop = y; if (focus) env.root().querySelector(focus)?.focus({ preventScroll: true }); }
   return { ui, html, after, frame, click, quit, refresh() {}, get busy() { return on || !!music()?.force; }, playing: () => on ? cur : null, close() { if (ui.sheet && !isWide) { sheet(false); return true; } if (ui.choosing) { ui.choosing = false; paint(); return true; } return false; }, open(id) { ui.view = 'records'; ui.at = byId(STAGES, id) ? id : ''; ui.sheet = !!ui.at && !wide(env); if (ui.at) seenSoon(id); }, visit() { ui.sheet = false; ui.choosing = false; ui.bin = null; }, at: () => ui.at ? { id: ui.at } : null };
   function seenSoon(id) { setTimeout(() => seen(id), 0); }
 }

@@ -4,6 +4,7 @@
 import { STAGES, ENEMIES, BOSSES, GOBLIN, byId } from './run-data.mjs';
 import { tools } from './run-cast2.mjs';
 import { STUDIO } from './run-view.mjs';
+import { stage as pose } from './run-show.mjs';
 import { HIS, outcome, STRIP } from './run-commodus.mjs';
 const { oval, ink, circle, box, poly, stroke, star, INK, TAU, picture, object, foe, walker, effects, following, temple, styles, duck, die } = STUDIO, { sh, li, at, word, poo, loo } = tools(STUDIO);
 const { sin, cos, min, max, abs, floor, PI } = Math, W = 480, H = 270, F = 184, mix = n => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - floor(s); }, clamp = v => max(0, min(1, v)), beat = (t, every, len) => { const u = t % every; return u < len ? u / len : -1; };
@@ -20,7 +21,7 @@ const cloud = (c, x, y, k, f) => { for (const [a, b, r] of [[0, 0, 15], [-17, 5,
 const ground = (c, x, y, w) => oval(c, x, y, w, w * .24, '#0f203044');
 
 /** Parts that something living passes behind, painted once like the backs. */
-const parts = {}, keep = (c, id, fn) => { let s = parts[id]; if (!s) { s = parts[id] = document.createElement('canvas'); s.width = W * 2; s.height = H * 2; const g = s.getContext('2d'); g.scale(2, 2); g.lineCap = g.lineJoin = 'round'; fn(g); } c.drawImage(s, 0, 0, W, H); };
+let sharp = 2; const parts = {}, keep = (c, id, fn) => { id += sharp; let s = parts[id]; if (!s) { s = parts[id] = document.createElement('canvas'); s.width = W * sharp; s.height = H * sharp; const g = s.getContext('2d'); g.scale(sharp, sharp); g.lineCap = g.lineJoin = 'round'; fn(g); } c.drawImage(s, 0, 0, W, H); };
 const hut = g => { ground(g, 96, 204, 60); box(g, 52, 88, 88, 116, 3); ink(g, '#e8875a', 3); for (let i = 0; i < 5; i++) li(g, '#c76a40', 2, `M${64 + i * 17} 92V200`); sh(g, 'M42 90L96 58L150 90Z', '#4fb0c0', 3); box(g, 66, 104, 60, 98, 2); ink(g, '#2f4c5c', 2.5); loo(g, 96, 200, .92); word(g, 'TOILET', 96, 82, 11, '#fff', INK); };
 const pony = g => { ground(g, 240, 194, 52); loo(g, 240, 194, 1.18, { body: '#ffb3d9', seat: '#fff', edge: '#ff8dc0', water: '#c79bff', lever: '#7fe9ff' }); sh(g, 'M205 98Q200 78 222 82Q224 66 240 72Q258 64 260 82Q282 78 275 98Z', '#fff7fb', 3); poly(g, [234, 72], [246, 72], [240, 46]); ink(g, '#ffd24a', 2.5); };
 const rail = g => { sh(g, 'M-20 146H500V166H-20Z', '#7a4326', 3); rect(g, 0, 150, W, 4, '#b06a3c'); };
@@ -121,16 +122,19 @@ function vinnyAt(c, t, o) {
 
 // ---- Putting it together --------------------------------------------------------------
 const BACKS = {};
-const back = id => { if (!BACKS[id]) { const s = document.createElement('canvas'); s.width = W * 2; s.height = H * 2; const g = s.getContext('2d'); g.scale(2, 2); g.lineCap = g.lineJoin = 'round'; BACKS[id] = s; ROOMS[id].back(g); } return BACKS[id]; };
+/** The painted back, as sharp as the picture is large. The small ones are kept; of the large ones only the last three. */
+const LARGE = [], back = (id, q) => { const key = q > 2 ? `${id}@${q}` : id; if (!BACKS[key]) { const s = document.createElement('canvas'); s.width = W * q; s.height = H * q; const g = s.getContext('2d'); g.scale(q, q); g.lineCap = g.lineJoin = 'round'; BACKS[key] = s; ROOMS[id].back(g); if (q > 2) { LARGE.push(key); if (LARGE.length > 3) delete BACKS[LARGE.shift()]; } } return BACKS[key]; };
 const LOCALS = { lab: ['germ', 'beaker', 'fly'], office: ['memo', 'necktie', 'stapler'], locker: ['sock', 'dodgeball', 'dumbbell'], porta: ['mudling', 'tentling', 'glowstick'], diner: ['burger', 'fries', 'ketchup'], store: ['banana', 'expired', 'lobster'], sewer: ['rat', 'floater', 'gator'], beach: ['crab', 'flipflop', 'gull'], pool: ['meanduck', 'noodle', 'snorkel'], frozen: ['snowman', 'flake', 'snowman'], haunted: ['ghost', 'skully', 'bat'], candy: ['gummy', 'cupcake', 'gummy'], craps: ['chip', 'card', 'snakeeyes'], space: ['alien', 'raygun', 'moonrock'], web: ['bug', 'cursor', 'cookie'], hell: ['imp', 'dumbbell', 'imp'], commodus: ['loosechange', 'toga', 'stoolpigeon'] };
 export const localsOf = id => LOCALS[id];
 /** One foe hopping along. */
 const hopper = (c, def, x, y, z, dir, t, o) => { const h = o.calm ? 0 : abs(sin(t * 6)) * z * .13; ground(c, x, y + z * .42, z * .34); c.save(); c.translate(x, y - h); if (dir < 0) c.scale(-1, 1); c.rotate(o.calm ? 0 : sin(t * 6) * .08); if (o.dark) c.filter = 'brightness(0) opacity(.7)'; c.drawImage(foe(def), -z / 2, -z / 2, z, z); c.restore(); c.filter = 'none'; };
+/** How big your butt is in any room, and where it stands. Every picture of a stage uses this, so a closer look is only ever a closer camera. */
+export const YOU = { x: 236, y: 214, r: 29 };
 /** Your butt on a walk: there, a little rest, a dash of its own, and back. */
 function stroll(c, o, stage, t) {
-  const def = o.butt, m = styles[def.move], T = 13, u = t % T, leg = u < T / 2 ? u : u - T / 2, back = u >= T / 2, walk = min(1, leg / 4.700), dir = back ? -1 : 1, moving = o.calm ? false : m.restless || leg < 4.7, x = o.calm ? 200 : 92 + (back ? 1 - walk : walk) * 236, y = 232, r = 21, hop = m.hop ? (t / m.hop.time) % 1 : 0, rush = m.rush && moving ? min(1, leg / m.rush.time) : 0;
+  const def = o.butt, m = styles[def.move], T = 13, u = t % T, leg = u < T / 2 ? u : u - T / 2, back = u >= T / 2, walk = min(1, leg / 4.700), dir = back ? -1 : 1, moving = o.calm ? false : m.restless || leg < 4.7, x = o.calm ? YOU.x : 92 + (back ? 1 - walk : walk) * 290, { y, r } = YOU, hop = m.hop ? (t / m.hop.time) % 1 : 0, rush = m.rush && moving ? min(1, leg / m.rush.time) : 0;
   const p = { x, y, vx: moving ? dir * 130 : 0, vy: 0, fx: dir, fy: 0, moving, clock: m.warp ? t % m.warp.every : t, air: m.hop && moving && hop < m.hop.up ? sin(hop / m.hop.up * PI) : 0, turn: moving && m.spin ? dir * t * 5 : 0, rush, lunge: m.surge && moving && t % m.surge.every < m.surge.time ? 1 : 0, low: .5 }, fit = stage.fit ? [...o.fit || [], stage.fit] : o.fit; if (def.move === 'warp' && moving) p.x = 92 + floor((x - 92) / 40) * 40;
-  ground(c, p.x, y + 28, 24); effects(c, fit, p.x, y, r, t, following(p.x, y, dir, t, r), o.calm); walker(c, def, p, r, o.calm ? 1 : t, 0, fit); return p;
+  ground(c, p.x, y + r * 1.36, r * 1.16); effects(c, fit, p.x, y, r, t, following(p.x, y, dir, t, r), o.calm); walker(c, def, p, r, o.calm ? 1 : t, 0, fit); return p;
 }
 /** Now and then something you do not see every day. Every twenty seconds or so, and never the same one twice running. */
 function rare(c, o, stage, t) {
@@ -141,13 +145,16 @@ function rare(c, o, stage, t) {
 }
 const chain = (c, x0, y0, x1, y1) => { const n = floor(Math.hypot(x1 - x0, y1 - y0) / 15), a = Math.atan2(y1 - y0, x1 - x0); for (let i = 0; i <= n; i++) { c.save(); c.translate(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); c.rotate(a); c.beginPath(); if (i % 2) c.ellipse(0, 0, 10, 2.5, 0, 0, TAU); else c.ellipse(0, 0, 10, 6, 0, 0, TAU); c.strokeStyle = INK; c.lineWidth = 7; c.stroke(); c.strokeStyle = '#a9b6c2'; c.lineWidth = 3.500; c.stroke(); c.restore(); } };
 
-/** Draws a stage into a canvas, filling it. o: { small, calm, locked, butt, fit, known(id) }. small: a card, without your butt in it. */
+/** Draws a stage into a canvas, filling it. o: { small, calm, locked, butt, fit, known(id), still, cam }. small: a card, without your butt in it.
+    still: your butt stands around instead of walking. cam: { z, x, y }: how close the camera is, and where in the picture your butt is, from 0 to 1. */
 export function scene(canvas, stage, t, o = {}) {
-  const c = canvas.getContext('2d'), room = ROOMS[stage.id], k = max(canvas.width / W, canvas.height / H); if (o.calm) t = 3.1;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.setTransform(k, 0, 0, k, (canvas.width - W * k) / 2, (canvas.height - H * k) * .72); c.lineCap = c.lineJoin = 'round'; c.imageSmoothingQuality = 'high';
-  c.drawImage(back(stage.id), 0, 0, W, H); room.live(c, t, o); if (!o.small && !o.quiet) rare(c, o, stage, t);
+  const c = canvas.getContext('2d'), room = ROOMS[stage.id], z = o.cam?.z || 1, k = max(canvas.width / W, canvas.height / H) * z; if (o.calm) t = 3.1;
+  const inside = (v, all, of) => min(0, max(all - of * k, v)), X = o.cam ? inside(canvas.width * o.cam.x - YOU.x * k, canvas.width, W) : (canvas.width - W * k) / 2, Y = o.cam ? inside(canvas.height * o.cam.y - YOU.y * k, canvas.height, H) : (canvas.height - H * k) * .72;
+  const world = () => { c.setTransform(k, 0, 0, k, X, Y); c.lineCap = c.lineJoin = 'round'; c.imageSmoothingQuality = 'high'; c.globalAlpha = 1; }; sharp = k > 3.1 ? 4 : k > 2.1 ? 3 : 2; world();
+  c.drawImage(back(stage.id, sharp), 0, 0, W, H); room.live(c, t, o); if (!o.small && !o.quiet) rare(c, o, stage, t);
   const list = LOCALS[stage.id].map(id => byId(ENEMIES, id)); if (!o.locked && !o.quiet) for (const [i, def] of list.entries()) { if (o.small && i > 1) break; const v = 17 + i * 7, dir = i % 2 ? -1 : 1, x = ((i * 235 + 70 + t * v) % 560) - 40; hopper(c, def, dir > 0 ? x : W - x, 208 + i * 22, o.small ? 52 : 40, dir, t + i * 1.4, o); }
-  if (o.butt && !o.small) stroll(c, o, stage, t);
+  if (o.butt && !o.small && !o.still) stroll(c, o, stage, t);
+  if (o.butt && o.still) { c.setTransform(1, 0, 0, 1, 0, 0); pose(canvas, o.butt, t, stage.fit ? [...o.fit || [], stage.fit] : o.fit || [], 'idle', { back: false, calm: o.calm, spot: [X + YOU.x * k, Y + (YOU.y - YOU.r * .21) * k, YOU.r * k] }); world(); }
   room.front?.(c, t, o);
   if (o.locked) { rect(c, 0, 0, W, H, '#0b1a2ea6'); chain(c, -10, 34, 490, 262); chain(c, -10, 262, 490, 34); icon(c, 'lock', 240, 146, o.small ? 104 : 78); }
   c.setTransform(1, 0, 0, 1, 0, 0);

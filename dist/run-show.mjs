@@ -16,7 +16,7 @@ const gas = (c, x, y, r, a) => { c.globalAlpha = a; for (const [dx, dy, k] of [[
 
 /** One frame of a pose on its backdrop. kind: 'idle' | 'move' | 'defeat' | 'victory'. size: how big the butt is, 1 for normal. */
 export function stage(canvas, butt, t, fit, kind = 'idle', o = {}) {
-  if (o.back !== false) backdrop(canvas, butt, t, o.calm); const c = canvas.getContext('2d'), [x, y, r] = spot(canvas, 36 * (o.size || 1)), k = r / 81, cast = { calm: o.calm, at: [x, y, k] }, m = STYLES[butt.move]; if (o.calm && !o.play) t = kind === 'move' ? 1.1 : .8;
+  if (o.back !== false) backdrop(canvas, butt, t, o.calm); const c = canvas.getContext('2d'), [x, y, r] = o.spot || spot(canvas, 36 * (o.size || 1)), k = r / 81, cast = { calm: o.calm, at: [x, y, k], even: true }, m = STYLES[butt.move]; if (o.calm && !o.play) t = kind === 'move' ? 1.1 : .8;
   c.lineCap = c.lineJoin = 'round';
   if (kind === 'move') preview(canvas, butt, t, fit, { ...cast, going: true });
   if (kind === 'idle') {

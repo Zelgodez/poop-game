@@ -7,7 +7,7 @@ import { OUTCOME, culprit } from './run-report.mjs';
 import { clock, int, short } from './run-parts.mjs';
 
 /** The picture at the top of a report. */
-export const heading = (canvas, r, calm = true) => { scene(canvas, byId(STAGES, r.s), 3.1, { calm, butt: byId(BUTTS, r.b), fit: r.worn }); };
+export const heading = (canvas, r, calm = true) => { scene(canvas, byId(STAGES, r.s), 3.1, { calm, butt: byId(BUTTS, r.b), fit: r.worn, still: true, cam: { z: 1, x: .5, y: .64 } }); };
 
 // ---- Cards to share ----------------------------------------------------------------------
 const W = 1200, H = 675, FONT = "ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif";

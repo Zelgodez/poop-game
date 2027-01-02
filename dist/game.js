@@ -8,7 +8,7 @@ let master, audio,muted=location.hash==='#quiet',started=false,count=0,mode='str
 // Cheek gradient used by the lab body, shared with the perianal renderer so the
 // anatomy is always derived from the same flesh tones that are on screen.
 const LAB_TONE=['#eeb494','#d99679','#8f5540'];
-if(muted){$('sound').textContent='♪ SOUND OFF';$('sound').setAttribute('aria-pressed','true');}
+if(muted){$('sound').textContent='SOUND OFF';$('sound').setAttribute('aria-pressed','true');}
 const nodes=Array.from({length:8},()=>({p:[0,0,0],d:[0,0,0],v:[0,0,0],active:false}));
 for(const e of ['pointerup','touchend','click','keydown'])addEventListener(e,()=>{try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}if(audio&&audio.state!=='running')audio.resume();},true);
 function unlock(){started=true;$('boot').classList.add('hidden');try{audio ||= new(window.AudioContext||window.webkitAudioContext)();audio.resume();if(!master){master=audio.createGain();master.connect(audio.destination);}master.gain.value=muted?0:1;}catch(e){$('toast').textContent='Audio unavailable in this browser.';}}
@@ -35,7 +35,7 @@ function fart(){unlock();if(performance.now()<gasEnd)return;action();gasEnd=perf
 function poop(type){unlock();if(emission)return;action();emission={type,end:performance.now()+(type==='hard'?2600:4300),next:0};caption(type==='hard'?'BRICK DELIVERY. NO RETURNS.':'OH NO. IT’S A WEATHER EVENT.');}
 $('hard').onclick=()=>poop('hard');$('liquid').onclick=()=>poop('liquid');
 $('fartLength').oninput=e=>{fartSeconds=+e.target.value;$('fartVal').textContent=fartSeconds+' SECONDS';};
-$('start').onclick=()=>{unlock();sound('boing',.5);};$('sound').onclick=()=>{unlock();muted=!muted;if(master)master.gain.value=muted?0:1;$('sound').textContent=muted?'♪ SOUND OFF':'♪ SOUND ON';$('sound').setAttribute('aria-pressed',String(muted));if(!muted)sound('boing',.5);};
+$('start').onclick=()=>{unlock();sound('boing',.5);};$('sound').onclick=()=>{unlock();muted=!muted;if(master)master.gain.value=muted?0:1;$('sound').textContent=muted?'SOUND OFF':'SOUND ON';$('sound').setAttribute('aria-pressed',String(muted));if(!muted)sound('boing',.5);};
 $('toot').onclick=fart;$('jiggle').onclick=jiggle;$('reset').onclick=()=>{nodes.forEach(n=>{n.active=false;n.d.fill(0);n.v.fill(0)});held=-1;pointer=null;gasEnd=0;emission=null;particles=[];stains=[];for(const v of playing)v.stop();playing.clear();stage.querySelectorAll('.gas').forEach(e=>e.remove());caption('DIGNITY TEMPORARILY RESTORED.');};
 for(const m of ['stretch','slap'])$(m).onclick=()=>{mode=m;for(const x of ['stretch','slap']){$(x).classList.toggle('active',x===m);$(x).setAttribute('aria-pressed',String(x===m));}$('hint').textContent=m==='stretch'?'Drag a cheek to stretch it.':'Tap a cheek to slap it.';};
 $('rubber').oninput=e=>{rubber=+e.target.value/100;$('rubberVal').textContent=e.target.value+'%';};

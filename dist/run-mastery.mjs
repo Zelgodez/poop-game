@@ -83,4 +83,4 @@ export function suggested(save, open, haunts = [], links = []) {
 }
 export const FILTERS = [['all', 'All'], ['fav', 'Favorites'], ['unbeaten', 'Unbeaten'], ['unlocked', 'Unlocked'], ['unmastered', 'Unmastered'], ['home', 'Home Turf'], ['recent', 'Recently Played'], ['pick', 'Recommended']];
 export const passes = (filter, save, x, open) => filter === 'recent' ? save.recent.includes(x.id) : filter === 'fav' ? save.favs.includes(x.id) : filter === 'unbeaten' ? save.cleared[x.id] === undefined : filter === 'unlocked' ? open : filter === 'unmastered' ? !mastered(save, x) : filter === 'home' ? turf(x).some(h => h.butt.id === save.butt) : true;
-export const MODES = [['standard', 'Standard', 'flag'], ['daily', 'Daily Run', 'calendar'], ['rush', 'Boss Rush', 'skull'], ['endless', 'Endless', 'hourglass'], ['sandbox', 'Sandbox', 'flask']];
+export const MODES = [['standard', 'Standard', 'flag'], ['daily', 'Daily Run', 'calendar'], ['rush', 'Boss Rush', 'skull'], ['endless', 'Endless', 'endless'], ['sandbox', 'Sandbox', 'litter']];

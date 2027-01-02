@@ -39,8 +39,9 @@ import { Music } from './run-music.mjs';
 import { stageScreen } from './run-stages.mjs';
 import { master, loadMastery, loadPlaces, loadLast, loadTimes } from './run-mastery.mjs';
 import { sfx } from './run-sounds.mjs';
-import { shell, TABS } from './run-shell.mjs';
+import { shell, TABS, ARROW } from './run-shell.mjs';
 import { homeScreen } from './run-home.mjs';
+import { stick as cling } from './run-parts.mjs';
 import { buttScreen } from './run-butts.mjs';
 import { room, keep, arm, charge } from './run-practice.mjs';
 import { spar, again as sparAgain } from './run-demo.mjs';
@@ -80,9 +81,9 @@ function fx(name, force = 1, gap = 120) { const now = performance.now(); if (now
 const wearing = () => save.worn;
 /** Changes clothes: with a twirl, or with the dice if they were thrown. */
 function dress(worn, tries = null) { const was = save.worn, now = performance.now() / 1000; save.worn = worn; persist(); if (tries && !calm.matches) { rolled(was, worn, tries, now); fx('tumble', 1, 0); } else { changed(was, worn, now); fx(worn.length < was.length ? 'unswish' : 'swish', 1, 0); } if (tab === 'home') frame_.badges(); }
-/** Draws the lobby again without losing your place, in the list or in the panel beside it. */
+/** Draws the lobby again without losing your place. */
 function again(act) { const at = where(); act(); lobby(); settleAt(at); }
-const where = () => ({ list: $('.rs-scroll')?.scrollTop || 0, side: $('.st-in')?.scrollTop || 0 }), settleAt = at => { const a = $('.rs-scroll'), b = $('.st-in'); if (a) a.scrollTop = at?.list || 0; if (b) b.scrollTop = at?.side || 0; };
+const where = () => ({ list: $('.rs-scroll')?.scrollTop || 0 }), settleAt = at => { const a = $('.rs-scroll'); if (a) a.scrollTop = at?.list || 0; };
 const places_ = {}; let trail = []; // where you were on each tab, and the way back from a link
 /** Goes to a tab, to the place you left it. What was new on the last one has now been seen. */
 const seen = t => { if (save.news[t]) save.news[t] = []; };
@@ -95,7 +96,7 @@ function follow(to) {
   const t = { tape: 'dump', weapon: 'book', item: 'book', ail: 'book', deal: 'book', combo: 'book', foe: 'book', rule: 'book', goal: 'goals', perm: 'shop', fit: 'looks' }[kind]; if (t) go(t, () => SCREENS[t]?.open?.(id, kind));
 }
 /** The one way back: to where a link was, out of a chapter, or home. */
-function goBack() { const p = trail.pop(); if (!p) { if (SCREENS[tab]?.up?.()) return; const was = tab; turn('home'); $(`[data-tab="${was}"]`)?.focus({ preventScroll: true }); return; } tab = p.tab; SCREENS[tab]?.visit(); if (p.open && SCREENS[tab]) SCREENS[tab].open(p.open, '', true); lobby(); settleAt(p.at); }
+function goBack() { const p = trail.pop(); if (!p) { if (($('.st-page') && SCREENS[tab]?.close()) || SCREENS[tab]?.up?.()) return; const was = tab; turn('home'); $(`[data-tab="${was}"]`)?.focus({ preventScroll: true }); return; } tab = p.tab; SCREENS[tab]?.visit(); if (p.open && SCREENS[tab]) SCREENS[tab].open(p.open, '', true); lobby(); settleAt(p.at); }
 const everyBoss = [...BOSSES, ...SECRETS, ...MONSTERS];
 // ---- Daily run ---------------------------------------------------------------
 // The date picks the butt, the stage, the twist and every random number, so it is the same for everybody.
@@ -124,7 +125,7 @@ function haulHtml({ results, jackpot }) {
   const n = rows.size, merge = lines => { const seen = new Map(); for (const l of lines) seen.set(l.text, { ...l, x: (seen.get(l.text)?.x || 0) + 1 }); return [...seen.values()].map(l => ({ ...l, text: l.x > 1 ? `${l.text} x${l.x}` : l.text })); };
   return `<h2>${jackpot ? 'Secret stash' : results.length > 1 ? 'Jackpot!' : 'Something in the box'}</h2>${n > 1 ? `<p class="rs-all">You get ${n > 2 ? `all ${n}` : "both"} of these.</p>` : ''}<ul class="rs-haul">${[...rows.values()].map((k, i) => `<li class="${k.evo ? 'evo' : ''}" style="--t:${TYPES[k.type].color};--i:${i}"><i>${pic(k.icon)}</i><div><b>${k.name}</b> <small>${k.now ? (k.tag.startsWith('New') ? `${k.tag}, now ${k.now}` : k.now) : k.tag}</small>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(merge(k.lines))}</div></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L19 7"/></svg></li>`).join('')}</ul><div class="rs-row"><button class="go" data-act="take">${n > 2 ? 'Take them all' : n > 1 ? 'Take both' : 'Take it'}</button></div>`;
 }
-const cardHtml = (o, i) => { const k = card(o); return `<button class="rs-card ${o.kind}" data-pick="${i}" style="--t:${TYPES[k.type].color};--i:${i}"><i>${pic(k.icon)}</i><div><small><span class="rs-type">${TYPES[k.type].name}</span> ${k.tag}</small><b>${k.name}${planned(save, o.kind === 'evolve' ? 'evo' : o.kind, o.id) ? '<span class="pl-star" title="In your plan" aria-label="in your plan">★</span>' : ''}</b>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(k.lines)}</div>${k.pair ? `<em>Combo: ${pic(k.pair.icon)} ${k.pair.name}</em>` : ''}${k.hint ? `<em>${k.hint}</em>` : ''}</div></button>`; };
+const cardHtml = (o, i) => { const k = card(o); return `<button class="rs-card ${o.kind}" data-pick="${i}" style="--t:${TYPES[k.type].color};--i:${i}"><i>${pic(k.icon)}</i><div><small><span class="rs-type">${TYPES[k.type].name}</span> ${k.tag}</small><b>${k.name}${planned(save, o.kind === 'evolve' ? 'evo' : o.kind, o.id) ? '<span class="pl-star" title="In your plan" aria-label="in your plan" role="img"><u class="star"></u></span>' : ''}</b>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(k.lines)}</div>${k.pair ? `<em>Combo: ${pic(k.pair.icon)} ${k.pair.name}</em>` : ''}${k.hint ? `<em>${k.hint}</em>` : ''}</div></button>`; };
 
 // ---- Screens ---------------------------------------------------------------
 // Redrawing a screen keeps the same button focused, so a keyboard or controller never loses its place.
@@ -142,26 +143,28 @@ const toggle = (id, name, note = '') => `<button class="rs-switch" role="switch"
 const slider = (id, name, min, max, step, note = '') => `<label class="rs-slide"><span>${name} <output>${opts[id]}%</output>${note ? `<small>${note}</small>` : ''}</span><input type="range" data-set="${id}" min="${min}" max="${max}" step="${step}" value="${opts[id]}"></label>`;
 const hasKeys = matchMedia('(any-hover:hover)'), canFill = () => can('fullscreen') || document.fullscreenEnabled;
 function settings() {
-  const y = screen === 'settings' ? $('#rsBody').scrollTop : 0;
-  show('settings', `<h2>Settings</h2>
-    <h4>Sound</h4>${toggle('mute', 'Mute everything', 'Music and effects, everywhere in the game')}${toggle('sfx', 'Sound effects')}${slider('sfxVol', 'Sound effects volume', 0, 100, 5)}${toggle('music', 'Music')}${slider('musicVol', 'Music volume', 0, 100, 5)}
-    <h4>Screen</h4>${canFill() ? '<button class="rs-wide" data-act="fullscreen">Switch fullscreen on or off</button>' : ''}${slider('text', 'Text size', 100, 140, 10)}${toggle('shake', 'Screen shake')}${toggle('flashes', 'Flashing effects', 'Off also stops enemies blinking white when hit')}${toggle('calm', 'Less movement', 'No sliding or bouncing menus')}
-    <h4 id="rsHands">Dash and Super buttons</h4><div class="rs-hands" role="radiogroup" aria-labelledby="rsHands">${HANDS.map(([id, name]) => `<button role="radio" data-hands="${id}" aria-checked="${opts.hands === id}"><i class="${id}" aria-hidden="true"><u></u><u></u></i>${name}</button>`).join('')}</div>
-    <h4>Comfort</h4>${slider('speed', 'Game speed', 50, 100, 10, 'Slows everything down equally')}${slider('hurt', 'Damage you take', 25, 100, 25)}${toggle('autoSuper', 'Use the super by itself', 'As soon as it is ready')}${toggle('goalHud', 'Show tracked goals during a run')}${toggle('intros', 'Enemy and boss intros')}${toggle('buzz', 'Vibration', 'On phones and controllers that have it')}
-    ${hasKeys.matches ? `<h4>Keys</h4><div class="rs-keys">${ACTIONS.map(a => `<button data-key="${a.id}" aria-pressed="${binding === a.id}"><span>${a.name}</span><b>${binding === a.id ? 'Press a key' : keyName(keyFor(a.id))}</b></button>`).join('')}</div><p>The arrow keys, left Shift, Q and Escape also work. On a controller: left stick to move, A to dash, B or X for the super, Start to pause.</p>` : ''}
-    <div class="rs-row"><button data-act="reset">Reset settings</button>${can('quit') && from === 'lobby' ? '<button data-act="close">Quit to desktop</button>' : ''}<button class="go" data-act="leave">Done</button></div>`);
-  $('#rsBody').scrollTop = y;
+  const y = screen === 'settings' ? $('.rs-scroll').scrollTop : 0;
+  show('settings', `<div class="rs-top"><button class="bk" data-act="leave">${ARROW}Back</button><h2>Settings</h2></div><div class="rs-scroll"><div class="set">
+    <section><h4>Sound</h4>${toggle('mute', 'Mute everything', 'Music and effects, everywhere in the game')}${toggle('sfx', 'Sound effects')}${slider('sfxVol', 'Sound effects volume', 0, 100, 5)}${toggle('music', 'Music')}${slider('musicVol', 'Music volume', 0, 100, 5)}</section>
+    <section><h4>Screen</h4>${canFill() ? '<button class="rs-wide" data-act="fullscreen">Full screen<b>Switch</b></button>' : ''}${slider('text', 'Text size', 100, 140, 10)}${toggle('shake', 'Screen shake')}${toggle('flashes', 'Flashing effects', 'Off also stops enemies blinking white when hit')}${toggle('calm', 'Less movement', 'No sliding or bouncing menus')}</section>
+    <section><h4 id="rsHands">Dash and Super buttons</h4><div class="rs-hands" role="radiogroup" aria-labelledby="rsHands">${HANDS.map(([id, name]) => `<button role="radio" data-hands="${id}" aria-checked="${opts.hands === id}"><i class="${id}" aria-hidden="true"><u></u><u></u></i>${name}</button>`).join('')}</div></section>
+    <section><h4>Comfort</h4>${slider('speed', 'Game speed', 50, 100, 10, 'Slows everything down equally')}${slider('hurt', 'Damage you take', 25, 100, 25)}${toggle('autoSuper', 'Use the super by itself', 'As soon as it is ready')}${toggle('goalHud', 'Show tracked goals during a run')}${toggle('intros', 'Enemy and boss intros')}${toggle('buzz', 'Vibration', 'On phones and controllers that have it')}</section>
+    ${hasKeys.matches ? `<section><h4>Keys</h4><div class="rs-keys">${ACTIONS.map(a => `<button data-key="${a.id}" aria-pressed="${binding === a.id}"><span>${a.name}</span><b>${binding === a.id ? 'Press a key' : keyName(keyFor(a.id))}</b></button>`).join('')}</div><p>The arrow keys, left Shift, Q and Escape also work. On a controller: left stick to move, A to dash, B or X for the super, Start to pause.</p></section>` : ''}</div>
+    <div class="rs-row"><button data-act="reset">Reset settings</button>${can('quit') && from === 'lobby' ? '<button data-act="close">Quit to desktop</button>' : ''}</div></div>`, true);
+  $('#rsPanel').classList.add('lobby', 'stages'); $('#rsPanel').dataset.tab = 'settings'; $('.rs-scroll').scrollTop = y;
 }
 function leave() { binding = ''; if (from === 'pause') { screen = ''; pause(); } else lobby(); }
 function fullscreen() { if (can('fullscreen')) ask('fullscreen'); else if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
-function comfort(o) { if (!root) return; root.classList.toggle('calm', o.calm); root.dataset.side = o.hands; root.classList.toggle('noflash', !o.flashes); root.classList.toggle('big', o.text > 110); root.style.setProperty('--ts', o.text / 100); view.shakeOn = o.shake; view.calm = o.calm || system.matches; view.flashOn = o.flashes; if (run) run.ease = run.soft ? 0 : o.hurt / 100; if (music && music.on !== o.music) music.toggle(o.music); }
+/** A small window, or a larger one with larger text: the pages get narrower columns. */
+const tighten = () => root.classList.toggle('tight', root.clientWidth / (opts.text / 100) <= 1180);
+function comfort(o) { if (!root) return; root.classList.toggle('calm', o.calm); root.dataset.side = o.hands; root.classList.toggle('noflash', !o.flashes); root.classList.toggle('big', o.text > 110); root.style.setProperty('--ts', o.text / 100); tighten(); view.shakeOn = o.shake; view.calm = o.calm || system.matches; view.flashOn = o.flashes; if (run) run.ease = run.soft ? 0 : o.hurt / 100; if (music && music.on !== o.music) music.toggle(o.music); }
 onOpts(comfort);
 /** A short rumble, on whatever is being held. */
 function buzz(ms, strong = .5) { if (!opts.buzz) return; try { if (padUsed) navigator.getGamepads().find(Boolean)?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * .6 }); else navigator.vibrate?.(ms * .4); } catch {} }
 
 // ---- Getting around menus without a pointer ------------------------------------
-const spots = () => [...($('.st-sheet') || $('#rsBody')).querySelectorAll('button:not(:disabled),summary,select,input')].filter(el => el.getClientRects().length);
-const home = () => $('.st-sheet .go') || $('#rsBody [data-pick]') || $('#rsBody .st-card.on button') || (screen === 'lobby' && [...($('.rs-scroll')?.querySelectorAll('button:not(:disabled)') || [])].find(el => el.getClientRects().length && el.dataset.act !== 'upReset')) || $('#rsBody .go') || spots()[0];
+const spots = () => [...$('#rsBody').querySelectorAll('button:not(:disabled),summary,select,input')].filter(el => el.getClientRects().length);
+const home = () => $('.st-page .go') || $('#rsBody [data-pick]') || $('#rsBody [data-card].on button') || (screen === 'lobby' && [...($('.rs-scroll')?.querySelectorAll('button:not(:disabled)') || [])].find(el => el.getClientRects().length && el.dataset.act !== 'upReset')) || $('#rsBody .go') || spots()[0];
 /** Move the focus to the nearest thing in that direction; sliders and lists change instead when pushed sideways. */
 function steer(dx, dy) {
   root.classList.add('nav'); const all = spots(), now = all.includes(document.activeElement) ? document.activeElement : null; if (!now) { home()?.focus(); return; }
@@ -180,13 +183,12 @@ const unlocker = b => b.need ? `<button class="go" disabled>${pic('lock')} ${NEE
 /** The stage screen, and what it needs from here. */
 const env = { music: () => music, sound: () => sound, foe: foePortrait, heading: (el, q) => heading(el, q, view.calm), outfit: (el, id, b) => outfitPortrait(el, b || byId(BUTTS, save.butt) || BUTTS[0], id), dressUp: () => { root.dataset.theme = save.theme; }, $: s => $(s), root: () => root, save: () => save, persist, pic, clock, chips, stageOpen, before, unlockTime: UNLOCK_TIME, daily, owned, visible, rushLength: RUSH_LENGTH, unlock: unlocker, calm: () => view.calm, doze: () => doze(), slow: () => pace > 24, zoom: () => opts.text / 100, fx: (n, f = .7) => fx(n, f, 0), voice: d => voice(d, 'crack', .5), redraw: () => again(() => {}), flashes: () => opts.flashes, badges: () => frame_.badges(), bar: () => {}, kept: () => keptHtml(), coins: () => num(save.coins), mode: () => places.ui.mode, go: to => follow(to), practice: o => dojo(o), dress, share: (kind, what) => share(kind, what), offer: (k, id) => offer(k, id), runBack: q => runBack(q), plan: p => { planner.use(p); follow('plan:'); }, title: d => titleFor(d), wear: id => closet.wear(id), slotOf: id => byId(OUTFITS, id)?.slot,
   heat: () => `<div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>` }, places = stageScreen(env), cheeks = buttScreen(env), closet = wardrobe(env), frame_ = shell(env), front = homeScreen(env, frame_), manual = manualScreen(env), program = programScreen(env), trophies = trophyScreen(env), career = careerScreen(env), cheer = cheers(env), planner = planScreen(env), files = crapScreen(env), dump = dumpScreen(env), SCREENS = { home: front, dump, crap: files, plan: planner, goals: trophies, stats: career, shop: program, stages: places, butts: cheeks, looks: closet, book: manual };
-const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M8 8l8 8M16 8l-8 8"/></svg>';
 /** Shimmering frames only shimmer while they are in sight: each one costs a repaint every frame, seen or not. */
 const SHINY = '.tb-card.rare.done .tb-art,.wd-item.r5,.gilt>button,.cp-card.s-master>button,.st-medals .got';
 let watch = null; function doze() { watch ??= new IntersectionObserver(l => { for (const e of l) e.target.classList.toggle('asleep', !e.isIntersecting); }); watch.disconnect(); for (const el of root.querySelectorAll(SHINY)) { el.classList.add('asleep'); watch.observe(el); } }
 function lobby() {
   if (run) { run = null; $('#rsHud').hidden = true; fakeWin(''); } view.c.setTransform(1, 0, 0, 1, 0, 0); view.c.fillStyle = '#0a2c31'; view.c.fillRect(0, 0, view.canvas.width, view.canvas.height); // nothing of the last run may show behind a menu
-  const page = SCREENS[tab]; show('lobby', `${tab === 'home' ? '' : frame_.head(tab, num(save.coins))}${page.html()}`, true); $('#rsPanel').classList.add('stages'); $('#rsPanel').dataset.tab = tab; page.after(); doze();
+  const page = SCREENS[tab]; show('lobby', `${tab === 'home' ? '' : frame_.head(tab, num(save.coins))}${page.html()}`, true); $('#rsPanel').classList.add('stages'); $('#rsPanel').dataset.tab = tab; page.after(); cling(root); doze();
 }
 // Nothing is ever bought by a single tap: every price gets its own yes or no.
 let offered = null;
@@ -198,7 +200,7 @@ function wares(kind, id) {
 }
 function offer(kind, id) {
   const w = wares(kind, id); if (!w.free || save.coins < w.cost) return; offered = { kind, id, y: $('.rs-scroll').scrollTop };
-  show('buy', `<h2>Buy ${w.name}?</h2><div class="rs-ware">${w.draw ? '<canvas id="rsWare" width="240" height="240"></canvas>' : `<i>${pic(w.icon)}</i>`}<div><p>${w.text}</p><p>Costs ${pic('coin')} <b>${w.cost}</b>. You have ${save.coins}, so ${save.coins - w.cost} would be left.</p></div></div><div class="rs-row"><button data-act="keep">No thanks</button><button class="go" data-act="buy">Buy for ${pic('coin')} ${w.cost}</button></div>`);
+  show('buy', `<h2>Buy ${w.name}?</h2><div class="rs-ware">${w.draw ? '<canvas id="rsWare" width="240" height="240"></canvas>' : `<i>${pic(w.icon)}</i>`}<div><p>${w.text}</p><p>Costs ${pic('coin')} <b>${num(w.cost)}</b>. You have ${num(save.coins)}, so ${num(save.coins - w.cost)} would be left.</p></div></div><div class="rs-row"><button data-act="keep">No thanks</button><button class="go" data-act="buy">Buy for ${pic('coin')} ${w.cost}</button></div>`);
   w.draw?.($('#rsWare')); if (root.classList.contains('nav')) $('[data-act=keep]').focus();
 }
 /** A butt you just paid for makes an entrance. */
@@ -455,7 +457,7 @@ function drawHud() {
   const p = run.p, s = run.s; $('#rsXp').style.width = Math.min(100, run.xp / xpNeeded(run.level) * 100) + '%';
   $('#rsLevel').textContent = 'Lv ' + run.level; $('#rsClock').textContent = run.rush ? `${run.rush.done}/${RUSH_LENGTH}` : clock(run.t); $('#rsKills').innerHTML = `${pic('skull')} ${run.kills}  ${pic('coin')} ${Math.floor(run.coins)}`;
   $('#rsHp').textContent = `${Math.ceil(p.hp)} / ${Math.round(s.hp)}`; $('#rsHpBar').style.width = p.hp / s.hp * 100 + '%';
-  const slots = run.weapons.map(w => { const d = byId(WEAPONS, w.id); return `<span class="${w.evo ? 'evo' : ''}">${pic(w.evo ? d.evo.icon : d.icon)}<b>${w.evo ? '★' : w.level}</b></span>`; }).join('') + '<br>' + run.passives.map(x => `<span>${pic(byId(PASSIVES, x.id).icon)}<b>${x.level}</b></span>`).join('');
+  const slots = run.weapons.map(w => { const d = byId(WEAPONS, w.id); return `<span class="${w.evo ? 'evo' : ''}">${pic(w.evo ? d.evo.icon : d.icon)}<b>${w.evo ? '<u class="star"></u>' : w.level}</b></span>`; }).join('') + '<br>' + run.passives.map(x => `<span>${pic(byId(PASSIVES, x.id).icon)}<b>${x.level}</b></span>`).join('');
   const el = $('#rsSlots'); if (el.dataset.v !== slots) { el.dataset.v = slots; el.innerHTML = slots; }
   const fx = run.effects.map(e => `<span class="${e.bad ? 'bad' : e.bad === null ? 'event' : ''}">${pic(e.def.icon)} ${e.def.name} ${Math.ceil(e.left)}</span>`).join('') + (run.ot?.def ? `<span class="event">${pic(run.ot.def.icon)} ${run.ot.def.name} ${Math.ceil(run.ot.left)}</span>` : ''); if (fxShown !== fx) $('#rsFx').innerHTML = fxShown = fx;
   const bosses = run.enemies.filter(e => e.boss && !e.dead && !e.mini && !(e.scene && e.monster)).slice(0, 2), names = bosses.map(b => b.def.id + (b.phase || '') + (b.wild?.id || '')).join(), bar = $('#rsBoss'); bar.hidden = !bosses.length;
@@ -590,7 +592,7 @@ function build() {
   root = document.createElement('section'); root.id = 'run'; root.setAttribute('aria-label', 'Butt Survivors');
   root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsJob" hidden></div><div id="rsGoals" hidden></div><div id="rsToast" role="status" hidden></div><div id="rsBoss" hidden></div><div id="rsWhoosh" aria-hidden="true" hidden></div><button id="rsFavor" class="shut" hidden></button><button id="rsSuper" aria-label="Super ability"></button><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsFake" hidden aria-hidden="true"></div><div id="rsDojo" role="toolbar" aria-label="Practice" hidden></div><div id="rsBurst" hidden></div><div id="rsCount" role="status" hidden></div><div id="rsIntro" role="alert" hidden></div><div id="rsPanel" role="dialog" aria-modal="true" tabindex="-1" hidden><div id="rsBody"></div></div>`;
   document.body.append(root); env.dressUp(); view = new RunView($('#rsCanvas')); root.addEventListener('change', choose); root.addEventListener('click', click); root.addEventListener('pointerdown', press); cheer.build(root);
-  new ResizeObserver(() => { if (!open) return; view.size(); if (run) run.viewR = sight(); }).observe(root);
+  new ResizeObserver(() => { tighten(); if (!open) return; view.size(); if (run) run.viewR = sight(); }).observe(root);
   $('#rsIntro').addEventListener('pointerdown', skipIntro);
   const cv = $('#rsCanvas'), pad = $('#rsStick');
   cv.addEventListener('pointerdown', e => { skipSplash(); if ((screen && !['count', 'splash'].includes(screen)) || stick.id !== null) return; stick.id = e.pointerId; cv.setPointerCapture(e.pointerId); const r = root.getBoundingClientRect(); stick.ox = e.clientX; stick.oy = e.clientY; pad.hidden = false; pad.style.left = e.clientX - r.left + 'px'; pad.style.top = e.clientY - r.top + 'px'; pad.firstChild.style.transform = ''; e.preventDefault(); });
