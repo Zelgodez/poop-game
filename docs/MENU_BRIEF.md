@@ -1,6 +1,6 @@
 # Menu and progression brief
 
-The brief as it was given. What has been built, and where, is in [MENU_PROGRESS.md](MENU_PROGRESS.md).
+The brief as it was given. What has been built, and where, is in [MENU_PROGRESS.md](MENU_PROGRESS.md). The look described here was replaced in 0.11 to 0.15; [DESIGN.md](DESIGN.md) has the rules that count now.
 
 The new **Stage Select is a massive improvement.** Seeing what your developer actually implemented, particularly the illustrated environments, mastery medals, mode selector and detailed right-hand panel, gives me a much better idea of where the rest of the game should go.
 

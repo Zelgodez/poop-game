@@ -1,5 +1,5 @@
 # Menu progress
-What the [menu brief](MENU_BRIEF.md) asked for, and where each part is. `[x]` built and looked at in a browser, `[ ]` still to do.
+What the [menu brief](MENU_BRIEF.md) asked for, and where each part is. `[x]` built and looked at in a browser, `[ ]` still to do. This is about what each page can do. Tabs, the run bar, colors and layout changed in 0.11 to 0.15: [DESIGN.md](DESIGN.md) has the look.
 
 Shared pieces: `run-shell.mjs` (tabs, badges, run bar, phone navigation), `run-parts.mjs` (the page layout, bars, links), `run-save.mjs` (new save fields), `run-ledger.mjs` (counting during a run), `run-practice.mjs` (practice room and live previews).
 
