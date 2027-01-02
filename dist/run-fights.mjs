@@ -70,7 +70,7 @@ const A = {
     ['Pacifier Point', 'throw', f => { f.rain(0, { n: 4, path: 80, r: 50, look: 'foe:dirtydiaper', after: 'stink' }); f.dash(1.2, { len: 360, wait: .85 }); }],
     ['Loose Tabs', 'call', f => { f.adds(0, 'dirtydiaper', 3); f.hop(1, { r: 105 }); }],
     ['Heel Kicks', 'slam', f => { for (let i = 0; i < 4; i++) f.wave(i * 1.25, { open: .6, turn: [.4, -.74, -.3, .74][i], dx: i % 2 ? .6 : -.6, far: 420, v: 230, mark: 'moon' }); }],
-    ['Meltdown', 'blow', f => { for (let i = 0; i < 4; i++) f.fan(i * 1, { n: 9, arc: 2.2, skip: 2 + (i * 3) % 5, look: 'drop', v: 230 }); f.wave(4.1, { look: 'water', mark: 'moon', open: .6 }); f.rest(5.3, 1.3); }]] },
+    ['Full Tantrum', 'blow', f => { for (let i = 0; i < 4; i++) f.fan(i * 1, { n: 9, arc: 2.2, skip: 2 + (i * 3) % 5, look: 'drop', v: 230 }); f.wave(4.1, { look: 'water', mark: 'moon', open: .6 }); f.rest(5.3, 1.3); }]] },
   unicorn: { say: 'I can see your bones.', limb: ['flame', 'Golden Horn'], m: [
     ['Sparkle Charge', 'rush', f => { f.dash(0, { len: 560, trail: 'fire', every: .3 }); f.fan(1.6, { n: 5, look: 'rainbow' }); }],
     ['Mirror Ponies', 'rush', f => { f.fakes(0, 2); f.rows(.7, { n: 5, look: 'glitter', mark: 'heart', turn: 0 }); f.dash(1.6, { len: 480 }); }],
@@ -112,7 +112,7 @@ const A = {
     ['Rescue Throw', 'throw', f => { f.roll(0, { look: 'floaty', back: 1.7, v: 430, r: 28, cord: true }); f.roll(1.6, { look: 'floaty', back: 1.7, v: 430, r: 28, cord: true }); }],
     ['Adult Swim', 'call', f => { f.adds(0, 'armband,flipflop', 2); f.rows(.5, { n: 4, look: 'water', mark: 'floaty' }); }],
     ['Reel It In', 'sweep', f => { f.arm(0, { sweep: 5.8, time: 3.2, len: 440, gap: [70, 170], look: 'rope', tip: 'floaty' }); f.pull(1, 1.2); }],
-    ['Everybody Out', 'point', f => { for (let i = 0; i < 6; i++) f.lane(i * .7, { turn: [0, .5, -.5, .25, -.25, 0][i], warm: .8, look: 'sound', wide: 34 }); f.rest(4.8); }]] },
+    ['Out of the Pool', 'point', f => { for (let i = 0; i < 6; i++) f.lane(i * .7, { turn: [0, .5, -.5, .25, -.25, 0][i], warm: .8, look: 'sound', wide: 34 }); f.rest(4.8); }]] },
   carl: { say: 'Watch THIS.', limb: ['drops', 'Goggles'], m: [
     ['Nose Pinch', 'jump', f => { f.hop(0, { r: 120, wait: 1.2 }); f.wave(1.2, { warm: .2, look: 'water', far: 360 }); }],
     ['Slipping Trunks', 'jump', f => { f.hop(0, { r: 115 }); f.rain(1.05, { n: 6, ringed: 150, look: 'drops', after: 'slick', warm: .9 }); }],

@@ -1343,8 +1343,21 @@ ic-n{display:inline-block;width:1.35em;height:1.35em;background:center/contain n
 #run button.ca-odd>*:hover{background:var(--c3)}
 #run .ca-chart h4{margin:0 0 14px;font-size:20px}
 #run .ca-tools{align-items:center}
-#run .ca-tools .fd{margin:0}
-#run .ca-tools>.fd[open]{flex:1 1 100%}
+/* The chart's switches open beside the button, on the same line, so the chart stays where it is. */
+#run .ca-more{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 15px;border:0;border-radius:12px;background:var(--c0);font-size:16px;font-weight:700}
+#run .ca-more:after{content:'';width:8px;height:8px;border:solid currentColor;border-width:3px 3px 0 0;transform:rotate(45deg);flex:none}
+#run .ca-more[aria-expanded=true]:after{transform:rotate(-135deg)}
+#run .ca-tools .tg{min-height:48px;padding:0 14px}
+#run.up .ca-chart .ca-tools{display:flex}
+#run.up .ca-chart .ca-tools :is(.pk,.ca-more){flex:1 1 auto;justify-content:space-between}
+#run.up .ca-chart .pk select{flex:1}
+#run.up .ca-more:after{transform:translateY(-3px) rotate(135deg)}
+#run.up .ca-more[aria-expanded=true]:after{transform:translateY(3px) rotate(-45deg)}
+#run.up .ca-chart .ca-tools .tg{flex:1 1 100%;justify-content:space-between}
+#run.low .ca-chart{position:relative}
+#run.low .ca-chart h4{position:absolute;margin:13px 0 0}
+#run.low .ca-chart .ca-tools .pk{margin-left:212px}
+#run.low .ca-chart .ca-tools :is(.pk,.ca-more,.tg){flex:none}
 /* Tables, the report of a run and the planner. */
 #run td{border-bottom:0}
 #run .ca-table,#run .ca-vs{font-size:15.5px}

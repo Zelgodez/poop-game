@@ -88,7 +88,7 @@ How hard each fight feels to a person is not something these checks can tell.
 | Boss | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Loose part | How it goes |
 |---|---|---|---|---|---|---|
 | Sunburnt Steve (`sunburn`) | Hot Sand | Peeling | Steaming Shoulders | Chasing Shade | Sunscreen | A tiny umbrella opens over him just a little too late. |
-| The Big Baby (`baby`) | Pacifier Point | Loose Tabs | Heel Kicks | Meltdown | Diaper Tab | He falls asleep mid-scream. The pacifier squeaks once. |
+| The Big Baby (`baby`) | Pacifier Point | Loose Tabs | Heel Kicks | Full Tantrum | Diaper Tab | He falls asleep mid-scream. The pacifier squeaks once. |
 | King of the Sandcastle (`sandcastle`) | Drawbridge | Falling Tower | Filling Moat | The Tide Comes In | Corner Tower | A child-sized bucket lifts away and leaves a perfect miniature castle. |
 | Moby Dookie (`whale`) | Breach | Thar He Blows | Rolling Over | The Deep End | Harpoon | He finally returns the captain’s leg, freshly polished. |
 | The Brown Tide (`browntide`) | Bobbing Seat | Teeth in the Crest | The Undertow | The Last Breaker | Yacht Seat | The water retreats and leaves a yacht key on the shore. |
@@ -98,7 +98,7 @@ How hard each fight feels to a person is not something these checks can tell.
 |---|---|---|---|---|---|---|
 | Cannonball Carl (`carl`) | Nose Pinch | Slipping Trunks | Springboard | From the High Board | Goggles | He surfaces proudly with the diving score stuck to his forehead. |
 | Aqua Doris (`doris`) | Count to Eight | Turn Up the Tape | Switch Sides | Final Burn | Pool Noodle | She finishes the routine and politely waits for applause. |
-| The Lifeguard (`lifeguard`) | Rescue Throw | Adult Swim | Reel It In | Everybody Out | Whistle | He performs CPR on his own deflated buoy. |
+| The Lifeguard (`lifeguard`) | Rescue Throw | Adult Swim | Reel It In | Out of the Pool | Whistle | He performs CPR on his own deflated buoy. |
 | The Slippery Slope (`slide`) | Down the Bend | Split Seam | Rolling Loop | Full Tube | Inner Tube | It slowly deflates until a single squeaky step remains. |
 | The Filter (`filter`) | Intake | Something Is Stuck | Slipping Belt | Backwash | Grate | A hairball rolls out and the service light turns green. |
 | The Warm Spot (`warmspot`) | Drifting Closer | It Spreads | Somewhere Else | It Was You | Bubble | Every swimmer simultaneously points at someone else. |
@@ -176,7 +176,7 @@ How hard each fight feels to a person is not something these checks can tell.
 | Cerbowlus (`cerberus`) | Growl, Bite, Spit | On the Chain | Off the Leash | Every Head for Itself | Middle Collar | Three collars drop into the porcelain and one tiny puppy climbs out. |
 | The Hand Dryer (`dryer`) | Sensor Blink | Turbo | Hanging by One Screw | It Never Turns Off | Mounting Screw | It stops, senses its own fallen screw and starts again. |
 | The Lord of Burn (`devil`) | Tail Hook | Imp Drop | Wing by Wing | Nine Embers | Tail | He tries to blow out his tail and makes it worse. |
-| The Ferryman (`ferryman`) | Sweep the Oar | Leaking Hull | One Empty Seat | Last Crossing | Lantern | He checks his pockets and realizes he owes himself the fare. |
+| The Ferryman (`ferryman`) | Sweep the Oar | Leaking Hull | One Empty Seat | Last Crossing | Lantern | He checks his pockets, finds a moth, and somebody pulls the plug. |
 | Nana Beelzebub (`nana`) | Ladlefuls | She Insists | Full Spoon | Third Helping | Ladle | She packs the leftovers and makes you take them home. |
 | Number Three (`numberthree`) | One Head Awake | Heads Two and Three | The Quiet Head | All Three Agree | Left Horn | The three heads bow. A fourth knock comes from beneath the floor. Source review · Butt Survivors boss map (1).zip · run-data.mjs, run-lore.mjs, run-crapendium.mjs, run-dossier.mjs, run-boss.mjs, run-sim.mjs and run-monsters.mjs. Mechanics are based on code inspection. Proposed fights have not been implemented or playtested. |
 

@@ -7,7 +7,7 @@ import { reportHtml, culprit, OUTCOME, MODE } from './run-report.mjs';
 import { rankOf, RANKS } from './run-classes.mjs';
 import { GOALS } from './run-goals.mjs';
 import { invested } from './run-program.mjs';
-import { clock, span, int, short, pct, link, bar, empty, menu, fold } from './run-parts.mjs';
+import { clock, span, int, short, pct, link, bar, empty, menu } from './run-parts.mjs';
 
 export const PAGES = [['over', 'Overview'], ['runs', 'Run History'], ['butts', 'Butts'], ['stages', 'Stages'], ['guns', 'Weapons'], ['foes', 'Enemies'], ['boss', 'Bosses'], ['best', 'Records'], ['coins', 'Economy']];
 const RANGES = [['10', 'Last 10'], ['30', 'Last 30'], ['100', 'Last 100'], ['day', 'By day'], ['week', 'By week']], SHORT = 5, endIn = l => l.o || (l.w ? 'w' : 'd');
@@ -34,7 +34,7 @@ export function questionable(save, b) {
 }
 
 export function careerScreen(env) {
-  const ui = { page: 'over', butt: '', run: -1, range: '30', low: false, quit: false, table: false, sort: {}, all: {}, open: '', a: '', b: '', form: 'all', by: 'd', up: false, bossBy: 'met' }, { $, pic } = env, save = () => env.save(), S = () => save().stats;
+  const ui = { page: 'over', butt: '', run: -1, range: '30', low: false, quit: false, table: false, more: false, sort: {}, all: {}, open: '', a: '', b: '', form: 'all', by: 'd', up: false, bossBy: 'met' }, { $, pic } = env, save = () => env.save(), S = () => save().stats;
   const tile = (n, v, more = '', act = '') => `<${act ? `button data-link="${act}"` : 'div'} class="ca-tile"><small>${n}</small><b>${v}</b>${more ? `<small>${more}</small>` : ''}</${act ? 'button' : 'div'}>`, most = (o, f = x => x) => Object.entries(o).filter(([, v]) => f(v) > 0).sort((p, q) => f(q[1]) - f(p[1]))[0];
   const who = () => S().butts[ui.butt] ? ui.butt : '', picker = () => `<label class="pk"><span>Butt</span><select data-who><option value="">All of them</option>${BUTTS.filter(b => S().butts[b.id]).map(b => `<option value="${b.id}" ${b.id === who() ? 'selected' : ''}>${b.name}</option>`).join('')}</select></label>`;
   const linkOf = id => byId(EVERY, id) ? `boss:${id}` : id === 'goblin' || !foe(id).icon.startsWith('foe:') ? '' : `foe:${id}`;
@@ -53,7 +53,7 @@ export function careerScreen(env) {
   const log = () => S().log.map(l => ({ ...l, end: endIn(l) })).filter(l => (!who() || l.b === who()) && !(ui.quit && l.end === 'a'));
   function chart() {
     const time = !Number(ui.range), all = time ? periods(S().days, ui.range === 'week').slice(ui.range === 'week' ? -52 : -60) : log().slice(-ui.range), v = all.map(l => time ? l.best : l.t);
-    const tools = `<div class="ca-tools">${menu('range', 'Runs', RANGES, ui.range)}${fold('chart', 'Chart options', '', `<div class="ca-opts"><button class="tg" role="switch" data-act="caLow" aria-checked="${ui.low}">Zoom in on short runs<i></i></button>${time ? '' : `<button class="tg" role="switch" data-act="caQuit" aria-checked="${ui.quit}">Hide runs you gave up<i></i></button>`}<button class="tg" role="switch" data-act="caTable" aria-checked="${ui.table}">As a table<i></i></button></div>`)}</div>`;
+    const tools = `<div class="ca-tools">${menu('range', 'Runs', RANGES, ui.range)}<button class="ca-more" data-act="caMore" aria-expanded="${ui.more}">Chart options</button>${ui.more ? `<button class="tg" role="switch" data-act="caLow" aria-checked="${ui.low}">Zoom in on short runs<i></i></button>${time ? '' : `<button class="tg" role="switch" data-act="caQuit" aria-checked="${ui.quit}">Hide runs you gave up<i></i></button>`}<button class="tg" role="switch" data-act="caTable" aria-checked="${ui.table}">As a table<i></i></button>` : ''}</div>`;
     if (all.length < 2) return `<section class="ca-chart"><h4>Minutes survived</h4>${tools}<p class="st-none">${time ? 'This fills up as you play on more days.' : 'Two runs and there is something to draw.'}</p></section>`;
     const pb = who() ? S().butts[who()].best : Math.max(save().best, ...Object.values(S().butts).map(x => x.best)), high = Math.max(60, ...v), cap = ui.low ? SHORT * 60 : Math.max(high, Math.min(pb, high * 1.25)), step = [.5, 1, 2, 5, 10, 15, 20, 30, 60].find(m => cap / 60 / m <= 5) || 120, top = Math.ceil(cap / 60 / step - 1e-9) * step * 60, y = n => 100 - Math.min(1, n / top) * 100, mean = time ? all.map(l => l.mean) : trend(v), ends = [...new Set(all.map(l => l.end))];
     const name = l => time ? `${ui.range === 'week' ? 'Week of ' : ''}${l.key}` : `${l.n ? `Run #${l.n}, ` : ''}${byId(BUTTS, l.b).name}`, tip = (l, i) => time ? `<b>${name(l)}</b><span>Best ${clock(l.best)}</span><span>Average ${clock(l.mean)}</span><span>${int(l.n)} ${l.n === 1 ? 'run' : 'runs'}, ${int(l.w)} won</span><span>${int(l.k)} kills</span>` : `<b>${name(l)}</b><span>${clock(l.t)}, ${OUTCOME[l.end][0].toLowerCase()}</span><span>${byId(STAGES, l.s).name}${l.m ? `, ${MODE[l.m]}` : ''}</span><span>${int(l.k)} kills</span><span>Average of the last five: ${clock(mean[i])}</span>`;
@@ -120,7 +120,7 @@ export function careerScreen(env) {
     const r = open(); if (d.rep) { ui.run = d.rep; env.fx('swish', .5); env.redraw(); $('.rs-scroll').scrollTop = 0; $('.rs-top .bk')?.focus({ preventScroll: true }); return true; } if (d.col) { tip(env.root().querySelector(`[data-col="${d.col}"]`)); return true; }
     if (d.page) { ui.page = d.page; again(`[data-page="${d.page}"]`); $('.rs-scroll').scrollTop = 0; return true; } if (d.range) { ui.range = d.range; again(`[data-range="${d.range}"]`); return true; } if (d.form) { ui.form = d.form; again(`[data-form="${d.form}"]`); return true; } if (d.gsort) { ui.by = d.gsort; ui.up = false; again(); return true; } if (d.gby) { if (ui.by === d.gby) ui.up = !ui.up; else { ui.by = d.gby; ui.up = false; } again(`[data-gby="${d.gby}"]`); return true; } if (d.bby) { ui.bossBy = d.bby; again(`[data-bby="${d.bby}"]`); return true; }
     if (d.sort) { const [k, v] = d.sort.split(':'); ui.sort[k] = v; again(`[data-sort="${d.sort}"]`); return true; } if (d.row) { ui.open = ui.open === d.row ? '' : d.row; again(`[data-row="${d.row}"]`); return true; } if (d.all) { ui.all[d.all] = !ui.all[d.all]; again(`[data-all="${d.all}"]`); return true; }
-    if (['caLow', 'caQuit', 'caTable'].includes(d.act)) { const k = { caLow: 'low', caQuit: 'quit', caTable: 'table' }[d.act]; ui[k] = !ui[k]; again(`[data-act=${d.act}]`); return true; }
+    if (['caLow', 'caQuit', 'caTable', 'caMore'].includes(d.act)) { const k = { caLow: 'low', caQuit: 'quit', caTable: 'table', caMore: 'more' }[d.act]; ui[k] = !ui[k]; again(`[data-act=${d.act}]`); return true; }
     if (d.act === 'caBack') { const was = ui.run; ui.run = -1; env.redraw(); env.root().querySelector(`[data-rep="${was}"]`)?.focus(); return true; } if (r && d.act === 'caAgain') { env.runBack(r); return true; } if (r && d.act === 'caBuild') { env.plan({ butt: r.b, stage: r.s, weapons: r.weapons.map(w => w.id), items: r.items.map(p => p.id), name: `Run #${r.n}` }); return true; } if (r && d.act === 'caShare') { env.share('run', r); return true; } return false;
   }
   const shut = () => { if (ui.run === -1) return false; click({ act: 'caBack' }); return true; };

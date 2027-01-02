@@ -19,9 +19,10 @@ function play(def, ph, seed, careful) {
   assert(r.ents.length < 95 && r.zones.length < 125 && r.foeShots.length < 165 && r.enemies.length < 40, `${def.id} ${ph} fills the room`); return r.tally.hits;
 }
 assert.equal(ALL.length, 114); const names = new Map(); let hard = [];
+for (const def of ALL) for (const m of movesOf(def)) { assert(!names.has(m.label), `${m.label} is used by ${names.get(m.label)} and ${def.id}`); names.set(m.label, def.id); } // All of them, whichever part is being run.
 ALL.forEach((def, i) => {
   if (i % of !== part) return; const F = FIGHTS[def.id], list = movesOf(def); assert.equal(list.length, 4, def.id); assert(F.say && F.say.length < 60, def.id); const [icon, name] = limbOf(def); assert((icon.startsWith('foe:') ? D.ENEMIES.some(e => e.id === icon.slice(4)) : hasIcon(icon)) && name, def.id);
-  for (const m of list) { assert(!names.has(m.label), `${m.label} is used by ${names.get(m.label)} and ${def.id}`); names.set(m.label, def.id);
+  for (const m of list) {
     let hit = false; for (let s = 1; s < 7 && !hit; s++) hit = play(def, m.phase, s, false) > 0; assert(hit, `${def.id} ${m.phase} "${m.label}" never hits somebody who stands still`);
     let clean = 0; for (let s = 1; s < 11 && !clean; s++) if (!play(def, m.phase, s, true)) clean = s; assert(clean, `${def.id} ${m.phase} "${m.label}" cannot be dodged`); if (clean > 3) hard.push(`${m.label} (${def.id}, ${clean} tries)`); }
 });
