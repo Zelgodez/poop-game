@@ -3,7 +3,7 @@
 import { PERMS, PERM_GROUPS, STATS, describe, byId } from './run-data.mjs';
 import { EXECUTIVE } from './run-dossier.mjs';
 import { rarityOf, RARITY } from './run-rarity.mjs';
-import { wide, layout, hold, bar, int } from './run-parts.mjs';
+import { wide, layout, hold, bar, int, menu } from './run-parts.mjs';
 
 /** What the next level costs, and what all the levels up to n cost together. */
 export const costAt = (p, n) => Math.round(p.cost * (1 + n * .8)), costTo = (p, n) => Array.from({ length: n }, (_, i) => costAt(p, i)).reduce((a, b) => a + b, 0);
@@ -26,22 +26,22 @@ export const GOODS = [
   ...[['plunger', 'The Golden Plunger', 'plunger', 1000, 'For outstanding suction.'], ['duck', 'Crystal Duck', 'duck', 1500, 'It judges you, quietly.'], ['seat', 'Marble Seat', 'toilet', 2500, 'Do not sit on it.'], ['roll', 'The Last Roll', 'roll', 4000, 'From the great shortage.'], ['poop', 'Self Portrait', 'poop', 7500, 'Bronze. Life size.']].map(([id, name, icon, cost, text]) => ({ id: `cup_${id}`, kind: 'cup', name, icon, cost, text: `${text} Stands in the Trophy Bowl.` })),
 ];
 const SHELVES = [['gold', 'Golden icons'], ['frame', 'Profile frames'], ['theme', 'Menu themes'], ['dye', 'Colors for every butt'], ['wear', 'The Executive Suite collection'], ['cup', 'Decorative trophies']];
-const FILTERS = [['all', 'All'], ['can', 'Affordable'], ['pins', 'Pinned'], ...PERM_GROUPS.map(g => [g[0], g[1]])], SORTS = [['dept', 'Department'], ['cost', 'Next cost'], ['left', 'Levels left']];
+const FILTERS = [['all', 'All upgrades'], ['can', 'Affordable now'], ['todo', 'Not finished'], ['pins', 'Pinned'], { label: 'Department', list: PERM_GROUPS.map(g => [g[0], g[1]]) }];
 
 export function programScreen(env) {
-  const ui = { at: '', filter: 'all', sort: 'dept', hide: false, sheet: '', page: 'perms', sure: false }, { $, pic } = env; let isWide = null, peek = '';
+  const ui = { at: '', filter: 'all', sheet: '', page: 'perms', sure: false }, { $, pic } = env; let isWide = null, peek = '';
   const save = () => env.save(), now = () => byId(PERMS, ui.at), group = p => PERM_GROUPS.find(g => g[0] === p.group), gold = p => save().vanity.includes(`gold_${p.group}`), next = p => levelOf(save(), p) < p.max ? costAt(p, levelOf(save(), p)) : Infinity;
   const say = (p, n) => !n ? 'Nothing yet' : p.text ? `+${n} ${COUNT[p.id]}` : describe(p.mods, n).map(m => m.text).join(', '), dots = p => `<span class="up-dots" role="img" aria-label="Level ${levelOf(save(), p)} of ${p.max}">${Array.from({ length: p.max }, (_, i) => `<i class="${i < levelOf(save(), p) ? 'on' : ''}"></i>`).join('')}</span>`;
   function list() {
-    const s = save(), l = PERMS.filter(p => (ui.filter === 'all' || p.group === ui.filter || (ui.filter === 'can' && affordable(s, p, 1).levels) || (ui.filter === 'pins' && s.pins.includes(p.id))) && !(ui.hide && next(p) === Infinity)), dept = p => PERM_GROUPS.findIndex(g => g[0] === p.group);
-    return l.sort(ui.sort === 'cost' ? (a, b) => next(a) - next(b) : ui.sort === 'left' ? (a, b) => (b.max - levelOf(s, b)) - (a.max - levelOf(s, a)) : (a, b) => dept(a) - dept(b));
+    const s = save(), l = PERMS.filter(p => (ui.filter === 'all' || p.group === ui.filter || (ui.filter === 'can' && affordable(s, p, 1).levels) || (ui.filter === 'pins' && s.pins.includes(p.id)) || (ui.filter === 'todo' && next(p) < Infinity))), dept = p => PERM_GROUPS.findIndex(g => g[0] === p.group);
+    return l.sort(ui.filter === 'can' ? (a, b) => next(a) - next(b) : (a, b) => dept(a) - dept(b));
   }
   function card(p) {
-    const s = save(), n = levelOf(s, p), full = n >= p.max, cost = next(p), g = group(p); return `<button class="up-card${ui.at === p.id ? ' on' : ''}${full ? ' full' : ''}${gold(p) ? ' gold' : ''}" data-up="${p.id}" aria-pressed="${ui.at === p.id}" style="--g:${g[2]}"><i>${pic(p.icon)}</i><span class="up-name"><b>${p.name}</b><small>${full ? 'Done' : `Level ${n}/${p.max}`}${s.pins.includes(p.id) ? pic('pin') : ''}</small></span>${dots(p)}<span class="up-line"><span>${full ? say(p, n) : `${say(p, n)} <em>to</em> ${say(p, n + 1)}`}</span>${full ? '' : `<b class="${cost <= s.coins ? '' : 'no'}">${pic('coin')} ${int(cost)}</b>`}</span></button>`;
+    const s = save(), n = levelOf(s, p), full = n >= p.max, cost = next(p), g = group(p); return `<button class="up-card${ui.at === p.id ? ' on' : ''}${full ? ' full' : ''}${gold(p) ? ' gold' : ''}" data-up="${p.id}" aria-pressed="${ui.at === p.id}" style="--g:${g[2]}"><i>${pic(p.icon)}</i><span class="up-name"><b>${p.name}</b><small>${full ? 'Done' : `Level ${n}/${p.max}`}${s.pins.includes(p.id) ? pic('pin') : ''}</small></span>${dots(p)}<span class="up-line"><span>${full ? say(p, n) : n ? `${say(p, n)} <em>to</em> ${say(p, n + 1)}` : say(p, 1)}</span>${full ? '' : `<b class="${cost <= s.coins ? '' : 'no'}">${pic('coin')} ${int(cost)}</b>`}</span></button>`;
   }
   function grid() {
     const l = list(); if (!l.length) return `<p class="st-none">${ui.filter === 'pins' ? 'Nothing pinned. Pin an upgrade to save up for it.' : ui.filter === 'can' ? 'Nothing you can pay for right now. Go and earn it.' : 'All done here.'}</p>`;
-    if (ui.sort !== 'dept') return `<div class="up-grid">${l.map(card).join('')}</div>`; return PERM_GROUPS.filter(g => l.some(p => p.group === g[0])).map(g => `<section class="up-dept" style="--g:${g[2]}"><h4><i>${pic(g[3])}</i><b>${g[1]}</b><small>${g[4]}</small></h4><div class="up-grid">${l.filter(p => p.group === g[0]).map(card).join('')}</div></section>`).join('');
+    if (['can', 'pins'].includes(ui.filter)) return `<div class="up-grid">${l.map(card).join('')}</div>`; return PERM_GROUPS.filter(g => l.some(p => p.group === g[0])).map(g => `<section class="up-dept" style="--g:${g[2]}"><h4><i>${pic(g[3])}</i><b>${g[1]}</b><small>${g[4]}</small></h4><div class="up-grid">${l.filter(p => p.group === g[0]).map(card).join('')}</div></section>`).join('');
   }
   /** What everything adds up to, with what one more level would change. */
   function totals(id = peek || ui.at) {
@@ -55,12 +55,11 @@ export function programScreen(env) {
       ${full ? '<p class="st-dim">Finished. There is no more of this to buy.</p>' : `<button class="go up-buy" data-act="up1" ${c <= s.coins ? '' : 'disabled'}>${c <= s.coins ? `Upgrade for ${pic('coin')} ${int(c)}` : `${pic('coin')} ${int(c)}. ${int(c - s.coins)} short`}</button>`}
       <div class="up-more">${!full && a.levels > 1 ? `<button data-act="upMax">${a.levels} levels for ${pic('coin')} ${int(a.cost)}</button>` : ''}<button data-act="upPin" aria-pressed="${on}">${pic('pin')}${on ? 'Unpin' : 'Pin'}</button>${n ? `<button data-act="upBack">${pic('undo')}Refund one: ${pic('coin')} ${int(costAt(p, n - 1))}</button>` : ''}</div></section>`;
   }
-  const bonus = () => `<section class="up-bonus"><h4>Your permanent bonuses</h4><div id="upSum">${totals()}</div></section>`;
+  const bonus = () => `<section class="up-bonus"><h4>All your bonuses</h4><div id="upSum">${totals()}</div>${back()}</section>`;
   function panel() { const p = now(); return `<div class="st-in">${p ? one(p) : ''}${bonus()}</div>`; }
   const back = () => { const n = invested(save()); return ui.sure ? `<div class="up-sure" role="alertdialog" aria-label="Refund everything"><b>Hand back every upgrade for ${pic('coin')} ${int(n)}?</b><button data-act="upAll" class="go">Refund it all</button><button data-act="upKeep">Keep them</button></div>` : `<button data-act="upAsk" ${n ? '' : 'disabled'}>${pic('undo')}<span>Refund everything</span></button>`; };
   function perms() {
-    const s = save(), d = doneOf(s); return `<dl class="up-facts">${row('Invested', `${pic('coin')} ${int(invested(s))}`)}${row('Levels', `${d.have} of ${d.of}`)}${row('Completed', `${Math.round(d.part * 100)}% ${bar(d.have, d.of)}`)}</dl>
-      <div class="st-filters"><div>${FILTERS.map(([id, t]) => `<button data-upfilter="${id}" aria-pressed="${ui.filter === id}">${t}</button>`).join('')}</div></div><div class="st-filters low"><label class="pk">Sort by <select data-upsort>${SORTS.map(([id, t]) => `<option value="${id}" ${ui.sort === id ? 'selected' : ''}>${t}</option>`).join('')}</select></label><button class="tg" role="switch" data-act="upHide" aria-checked="${ui.hide}">Hide finished<i></i></button><span class="st-count"></span>${back()}</div>${grid()}`;
+    const d = doneOf(save()); return `<div class="st-filters">${menu('upfilter', 'Show', FILTERS, ui.filter)}<span class="st-count">${d.have} of ${d.of} levels ${bar(d.have, d.of)}</span><button data-uppage="suite">${pic('crown')}Executive Suite</button></div>${grid()}`;
   }
 
   // ---- The Executive Suite ----------------------------------------------------------------------
@@ -73,11 +72,10 @@ export function programScreen(env) {
   const suite = () => `<p class="up-intro">${open() ? 'Nothing in here makes you any stronger. That is the point.' : `Opens once ${Math.round(SUITE_AT * 100)}% of the program is done. You are at ${Math.round(doneOf(save()).part * 100)}%.`}</p>${SHELVES.map(([kind, name]) => `<h4>${name}</h4><div class="up-goods">${kind === 'wear' ? EXECUTIVE.map(worn).join('') : GOODS.filter(o => o.kind === kind).map(good).join('')}</div>`).join('')}`;
 
   function html() {
-    isWide = wide(env); const top = `<div class="up-head"><div><h3>The Improvement Program</h3><p>Building a better behind.</p></div><div class="pgs" role="group" aria-label="Pages"><button data-uppage="perms" aria-pressed="${ui.page === 'perms'}">Upgrades</button><button data-uppage="suite" aria-pressed="${ui.page === 'suite'}">${pic('crown')}Executive Suite</button></div></div>`;
-    if (ui.page === 'suite') return `<div class="st-wrap"><div class="rs-scroll">${top}${suite()}</div></div>`; return layout(isWide, `${top}${perms()}${isWide ? '' : bonus()}`, () => isWide ? panel() : `<div class="st-in">${now() ? one(now()) : ''}</div>`, ui.sheet && now());
+    isWide = wide(env); if (ui.page === 'suite') return `<div class="st-wrap"><div class="rs-scroll"><div class="gd-head"><h3>${pic('crown')}The Executive Suite</h3></div>${suite()}</div></div>`; return layout(isWide, `${perms()}${isWide ? '' : bonus()}`, () => isWide ? panel() : `<div class="st-in">${now() ? one(now()) : ''}</div>`, ui.sheet && now());
   }
   function after() {
-    for (const el of env.root().querySelectorAll('[data-good2]')) env.outfit(el, el.dataset.good2); $('[data-upsort]')?.addEventListener('change', e => { ui.sort = e.target.value; env.redraw(); $('[data-upsort]').focus({ preventScroll: true }); });
+    for (const el of env.root().querySelectorAll('[data-good2]')) env.outfit(el, el.dataset.good2);
     const show = e => { const id = e.target.closest?.('[data-up]')?.dataset.up || ''; if (id === peek) return; peek = id; const el = $('#upSum'); if (el) el.innerHTML = totals(); }, box = $('.st-wrap .rs-scroll'); box.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') show(e); }); box.addEventListener('pointerleave', () => { peek = ''; const el = $('#upSum'); if (el) el.innerHTML = totals(); }); box.addEventListener('focusin', show); if ($('.st-sheet')) hold(env, () => sheet(false));
   }
   function sheet(on) { ui.sheet = on; env.redraw(); (on ? $('.st-sheet .go:not(:disabled)') || $('.st-grab') : env.root().querySelector(`[data-up="${ui.at}"]`))?.focus({ preventScroll: true }); }
@@ -86,11 +84,11 @@ export function programScreen(env) {
   function pay(p, n) { const s = save(), a = affordable(s, p, n); if (!a.levels) return; s.coins -= a.cost; s.spent.perms += a.cost; s.perms[p.id] = levelOf(s, p) + a.levels; if (s.perms[p.id] >= p.max) env.fx('jobdone', .8); changed(p.id, n > 1 ? 'upMax' : 'up1'); }
   function click(d) {
     const s = save(), p = now(); if (d.up) { ui.at = d.up; env.fx('swish', .4); if (isWide) { env.root().querySelectorAll('.up-card').forEach(el => { const on = el.dataset.up === d.up; el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); }); peek = ''; $('.st-panel').innerHTML = panel(); } else sheet(true); return true; }
-    if (d.upfilter) { ui.filter = d.upfilter; env.redraw(); env.root().querySelector(`[data-upfilter="${d.upfilter}"]`)?.focus({ preventScroll: true }); return true; } if (d.uppage) { ui.page = d.uppage; ui.sheet = false; env.redraw(); env.root().querySelector(`[data-uppage="${d.uppage}"]`)?.focus({ preventScroll: true }); return true; }
+    if (d.upfilter) { ui.filter = d.upfilter; env.redraw(); env.root().querySelector(`[data-upfilter="${d.upfilter}"]`)?.focus({ preventScroll: true }); return true; } if (d.uppage) { ui.page = d.uppage; ui.sheet = false; env.redraw(); $('.rs-top .bk')?.focus({ preventScroll: true }); return true; }
     if (d.good) { env.offer('show', d.good); return true; } if (d.goodfit) { env.offer('fit', d.goodfit); return true; }
     if (d.use) { const o = byId(GOODS, d.use), k = o.kind; s[k] = s[k] === o.key ? '' : o.key; env.persist(); env.fx('swish', .7); env.dressUp(); env.redraw(); env.root().querySelector(`[data-use="${d.use}"]`)?.focus({ preventScroll: true }); return true; }
-    const own = { unsheet: () => sheet(false), up1: () => pay(p, 1), upMax: () => pay(p, 99), upHide() { ui.hide = !ui.hide; env.redraw(); $('[data-act=upHide]').focus({ preventScroll: true }); }, upPin() { s.pins = s.pins.includes(p.id) ? s.pins.filter(x => x !== p.id) : [...s.pins, p.id]; changed(p.id, 'upPin', 'swish'); },
+    const own = { unsheet: () => sheet(false), up1: () => pay(p, 1), upMax: () => pay(p, 99), upPin() { s.pins = s.pins.includes(p.id) ? s.pins.filter(x => x !== p.id) : [...s.pins, p.id]; changed(p.id, 'upPin', 'swish'); },
       upBack() { const n = levelOf(s, p); if (!n) return; s.coins += costAt(p, n - 1); s.spent.perms = Math.max(0, s.spent.perms - costAt(p, n - 1)); s.perms[p.id] = n - 1; changed(p.id, 'upBack'); }, upAsk() { ui.sure = true; env.redraw(); $('[data-act=upKeep]').focus({ preventScroll: true }); }, upKeep() { ui.sure = false; env.redraw(); $('[data-act=upAsk]').focus({ preventScroll: true }); }, upAll() { s.coins += invested(s); s.spent.perms = 0; for (const q of PERMS) delete s.perms[q.id]; ui.sure = false; changed('', 'upAsk'); } }[d.act]; own?.(); return !!own;
   }
-  return { ui, html, after, frame() { if (isWide !== wide(env)) { ui.sheet = false; env.redraw(); } }, click, refresh: () => env.redraw(), at: now, open(id) { ui.page = 'perms'; ui.at = id; ui.filter = 'all'; ui.hide = false; ui.sheet = !wide(env); }, close: () => ui.sheet && !isWide ? (sheet(false), true) : false, visit() { ui.sheet = false; ui.sure = false; peek = ''; if (!now() && wide(env)) ui.at = PERMS[0].id; } };
+  return { ui, html, after, frame() { if (isWide !== wide(env)) { ui.sheet = false; env.redraw(); } }, click, refresh: () => env.redraw(), at: now, open(id) { ui.page = 'perms'; ui.at = id; ui.filter = 'all'; ui.sheet = !wide(env); }, close: () => ui.sheet && !isWide ? (sheet(false), true) : ui.page === 'suite' ? (ui.page = 'perms', env.redraw(), true) : false, up() { if (ui.page !== 'suite') return false; ui.page = 'perms'; env.redraw(); env.root().querySelector('[data-uppage]')?.focus({ preventScroll: true }); return true; }, visit() { ui.page = 'perms'; ui.sheet = false; ui.sure = false; peek = ''; if (!now() && wide(env)) ui.at = PERMS[0].id; } };
 }

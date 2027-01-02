@@ -5,7 +5,7 @@ import { TRACKED } from './run-save.mjs';
 import { opts, setOpt } from './options.mjs';
 import { byId } from './run-data.mjs';
 import { goalPin } from './run-pins.mjs';
-import { bar, int, link, clock } from './run-parts.mjs';
+import { bar, int, link, clock, menu } from './run-parts.mjs';
 
 const KINDS = ['Career', 'Single Run', 'Stage', 'Character', 'Secret'], WHAT = { Career: 'Adds up over all your runs', 'Single Run': 'All in one go', Stage: 'Needs one place', Character: 'Needs one butt', Secret: 'Nobody is telling' };
 /** Adds or removes a goal from the three you follow. Returns what to tell the player if it cannot. */
@@ -26,25 +26,26 @@ export function trophyScreen(env) {
   }
   const shelf = (title, list, none, more = '') => `<section class="tb-row"><h4>${title}${more}</h4>${list.length ? `<div class="tb-grid">${list.map(card).join('')}</div>` : `<p class="st-dim">${none}</p>`}</section>`;
   function front() {
-    const s = save(), cups = GOODS.filter(o => o.kind === 'cup' && s.vanity.includes(o.id)), recent = s.goals.slice(-4).reverse().map(id => byId(GOALS, id)).filter(Boolean), follow = s.tracked.map(id => byId(GOALS, id)).filter(Boolean);
+    const s = save(), cups = GOODS.filter(o => o.kind === 'cup' && s.vanity.includes(o.id)), follow = s.tracked.map(id => byId(GOALS, id)).filter(Boolean), near = closest(s, 4).filter(g => !s.tracked.includes(g.id));
     return `<div class="tb-cats">${CATEGORIES.map(([id, name, icon]) => { const l = of(id), n = l.filter(done).length; return `<button data-cat="${id}"><i>${pic(icon)}</i><b>${name}</b><small>${n} of ${l.length}</small>${bar(n, l.length, n === l.length ? 'gold' : '')}</button>`; }).join('')}</div>
       ${cups.length ? `<div class="tb-shelf" aria-label="Your trophies">${cups.map(o => `<figure>${pic(o.icon)}<figcaption>${o.name}</figcaption></figure>`).join('')}</div>` : ''}
-      ${shelf('Tracked', follow, 'Nothing tracked. Pick up to three goals and watch them during a run.', `<button class="tg" role="switch" data-act="goalHud" aria-checked="${opts.goalHud}">Show in runs<i></i></button>`)}${shelf('Closest to done', closest(s, 4).filter(g => !s.tracked.includes(g.id)), 'Play a run or two and this fills up.')}${shelf('Try next', suggested(s, 4), 'You have started on everything there is.')}${shelf('Recently completed', recent, 'Nothing yet. Everybody starts somewhere, usually sitting down.')}`;
+      ${shelf('Tracked', follow, 'Nothing tracked. Pick up to three goals and watch them during a run.', `<button class="tg" role="switch" data-act="goalHud" aria-checked="${opts.goalHud}">Show in runs<i></i></button>`)}${shelf('Closest to done', near.length ? near : suggested(s, 4), 'You have started on everything there is.')}`;
   }
   function list() {
     const c = CATEGORIES.find(q => q[0] === ui.cat), base = ui.cat === 'all' ? all() : of(ui.cat), l = base.filter(g => (ui.show === 'all' || (ui.show === 'done') === done(g)) && (!ui.kind || kindOf(g) === ui.kind)).sort((a, b) => done(a) - done(b)), n = base.filter(done).length;
-    return `<div class="gd-head"><button data-act="cats" class="bk"><svg class="st-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>All</button><h3>${c ? pic(c[2]) + c[1] : 'Every goal'}</h3><small>${n} of ${base.length} done</small></div><div class="st-filters low"><div class="pgs">${[['all', 'All'], ['todo', 'To do'], ['done', 'Done']].map(([id, t]) => `<button data-show="${id}" aria-pressed="${ui.show === id}">${t}</button>`).join('')}</div><label class="pk">Kind <select data-gkind><option value="">Any</option>${KINDS.map(k => `<option ${ui.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label></div>${l.length ? `<div class="tb-grid">${l.map(card).join('')}</div>` : '<p class="st-none">Nothing here fits.</p>'}`;
+    return `<div class="gd-head"><h3>${c ? pic(c[2]) + c[1] : 'Every goal'}</h3><small>${n} of ${base.length} done</small></div><div class="st-filters">${menu('show', 'Show', [['all', 'All'], ['todo', 'To do'], ['done', 'Done'], { label: 'Kind', list: KINDS.map(k => [`is:${k}`, k]) }], ui.kind ? `is:${ui.kind}` : ui.show)}</div>${l.length ? `<div class="tb-grid">${l.map(card).join('')}</div>` : '<p class="st-none">Nothing here fits.</p>'}`;
   }
   function html() {
-    const l = all(), n = l.filter(done).length, fact = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`; return `<div class="st-wrap"><div class="rs-scroll tb"><div class="tb-head"><div><h3>The Trophy Bowl</h3><p>An impressive record of questionable accomplishments.</p></div>${ui.cat ? '' : `<button data-cat="all">${pic('grid')}Every goal</button>`}</div><dl class="up-facts four">${fact('Completed', int(n))}${fact('Remaining', int(l.length - n))}${fact('Completion', `${Math.floor(n / l.length * 1000) / 10}% ${bar(n, l.length, 'gold')}`)}${fact('Tracked', `${save().tracked.length} of ${TRACKED}`)}</dl><p class="tb-note" id="tbNote" role="status">${ui.note}</p>${ui.cat ? list() : front()}</div></div>`;
+    const l = all(), n = l.filter(done).length; return `<div class="st-wrap"><div class="rs-scroll tb">${ui.cat ? '' : `<div class="st-filters"><span class="st-count">${int(n)} of ${int(l.length)} done ${bar(n, l.length, 'gold')}</span><button data-cat="all">${pic('grid')}Every goal</button></div>`}<p class="tb-note" id="tbNote" role="status">${ui.note}</p>${ui.cat ? list() : front()}</div></div>`;
   }
   const focus = q => env.root().querySelector(q)?.focus({ preventScroll: true });
   function click(d) {
     const s = save(); if (d.track) { const y = $('.rs-scroll').scrollTop; ui.note = track(s, d.track); env.persist(); env.fx(ui.note ? 'unswish' : 'swish', .7); env.redraw(); $('.rs-scroll').scrollTop = ui.note ? 0 : y; ui.note = ''; focus(`[data-track="${d.track}"]`); return true; }
-    if (d.cat) { ui.cat = d.cat; ui.show = 'all'; ui.kind = ''; env.redraw(); $('.rs-scroll').scrollTop = 0; focus('.gd-head .bk'); return true; } if (d.show) { ui.show = d.show; env.redraw(); focus(`[data-show="${d.show}"]`); return true; }
+    if (d.cat) { ui.cat = d.cat; ui.show = 'all'; ui.kind = ''; env.redraw(); $('.rs-scroll').scrollTop = 0; focus('.rs-top .bk'); return true; } if (d.show) { const is = d.show.startsWith('is:'); ui.kind = is ? d.show.slice(3) : ''; ui.show = is ? 'all' : d.show; env.redraw(); return true; }
     if (d.act === 'cats') { const was = ui.cat; ui.cat = ''; ui.hit = ''; env.redraw(); $('.rs-scroll').scrollTop = 0; focus(`[data-cat="${was}"]`); return true; } if (d.act === 'goalHud') { setOpt('goalHud', !opts.goalHud); env.redraw(); focus('[data-act=goalHud]'); return true; } return false;
   }
   /** Pins are drawn as they come into view: a hundred and eighty of them at once would hold everything up. */
   let eyes = null; function pins() { eyes?.disconnect(); const put = el => { el.innerHTML = pic(el.dataset.pin); eyes.unobserve(el); }; eyes = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) put(e.target); }, { rootMargin: '500px' }); for (const el of env.root().querySelectorAll('[data-pin]')) eyes.observe(el); }
-  return { ui, html, after() { pins(); $('[data-gkind]')?.addEventListener('change', e => { ui.kind = e.target.value; env.redraw(); focus('[data-gkind]'); }); }, frame() {}, click, refresh: () => env.redraw(), at: () => ui.cat ? { id: `@${ui.cat}` } : null, open(id) { if (id[0] === '@') { ui.cat = id.slice(1); return; } const g = byId(GOALS, id); ui.hit = id; ui.cat = g ? categoryOf(g) : ''; ui.show = 'all'; ui.kind = ''; }, close() { if (!ui.cat) return false; click({ act: 'cats' }); return true; }, visit() { ui.hit = ''; ui.cat = ''; } };
+  const shut = () => { if (!ui.cat) return false; click({ act: 'cats' }); return true; };
+  return { ui, html, after: pins, frame() {}, click, refresh: () => env.redraw(), at: () => ui.cat ? { id: `@${ui.cat}` } : null, open(id) { if (id[0] === '@') { ui.cat = id.slice(1); return; } const g = byId(GOALS, id); ui.hit = id; ui.cat = g ? categoryOf(g) : ''; ui.show = 'all'; ui.kind = ''; }, close: shut, up: shut, visit() { ui.hit = ''; ui.cat = ''; } };
 }

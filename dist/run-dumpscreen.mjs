@@ -6,7 +6,7 @@ import { sfx, bossSfx } from './run-sounds.mjs';
 import { fileOf } from './run-dossier.mjs';
 import { bossPreview } from './run-view.mjs';
 import { opts, setOpt } from './options.mjs';
-import { HEART, layout, hold, fit, wide, bar } from './run-parts.mjs';
+import { HEART, layout, hold, fit, wide, bar, menu } from './run-parts.mjs';
 import { sleeve, jukebox, partName } from './run-sleeves.mjs';
 import { partPin } from './run-pins.mjs';
 import { TRACKS, TITLES, TOTAL, PARTS, MAX_MIXES, TONE, BOARDS, track, has, count, gold, golds, collected, hidden, lacks, trackOf, guests, habits, starFor, plainMix, nameOf, sameMix, perform, board } from './run-dump.mjs';
@@ -59,7 +59,7 @@ export function dumpScreen(env) {
       <h4>Saved mixes <small>${m.length} of ${MAX_MIXES}</small></h4>${m.length ? `<ul class="ad-rows">${m.map((q, i) => `<li><button data-mix="${i}">${q.guest ? pic('foe:' + q.guest) : PLAY}<span><b>${mixName(q)}</b><small>${byId(STAGES, q.stage).name} · ${partsText(q)}</small></span></button><button data-bin="${i}" aria-label="Delete ${mixName(q)}, ${byId(STAGES, q.stage).name}">${ui.bin === i ? 'Sure?' : 'Delete'}</button></li>`).join('')}</ul>` : `<p class="ad-none">Open a record, change the band on the mixing desk and press Save mix.</p>`}`;
   }
   function sounds() {
-    const b = board(save(), ui.kind, env.visible); return `<div class="ad-tools"><div class="ad-kinds" role="group" aria-label="Kind of sound">${BOARDS.map(([id, n]) => `<button data-kind="${id}" aria-pressed="${ui.kind === id}">${n}</button>`).join('')}</div><button id="adQuiet" data-act="adQuiet" disabled>${STOP} Stop</button><label class="ad-vol"><span>Volume</span><input type="range" id="adBoardVol" min="0" max="100" step="5" value="${ui.boardVol ?? 65}"></label></div>
+    const b = board(save(), ui.kind, env.visible); return `<div class="ad-tools">${menu('kind', 'Show', BOARDS, ui.kind)}<button id="adQuiet" data-act="adQuiet" disabled>${STOP} Stop</button><label class="ad-vol"><span>Volume</span><input type="range" id="adBoardVol" min="0" max="100" step="5" value="${ui.boardVol ?? 65}"></label></div>
       <p id="adCap" class="ad-cap" role="status" aria-label="Caption">${opts.mute ? 'Everything is muted in Settings' : 'Captions appear here'}</p>${b.list.length ? `<ul class="ad-hits ${ui.kind}">${b.list.map(o => o.lines ? `<li>${pic(o.icon)}<b>${o.name}</b><span>${o.lines.map(([k, n]) => `<button data-hit="voices/${o.id}/${k}" aria-label="${o.name}: ${n}">${n}</button>`).join('')}</span></li>` : `<li><button data-hit="${ui.kind}/${o.id}">${pic(o.icon)}<span><b>${o.name}</b><small>${o.sub || ''}</small></span></button></li>`).join('')}</ul>` : ''}<p class="ad-none">${b.list.length < b.of ? `${b.list.length} of ${b.of}. ${b.need}` : `All ${b.of} collected`}</p>`;
   }
 
@@ -130,7 +130,7 @@ export function dumpScreen(env) {
     if (q.heart) { const f = d().favs, i = f.indexOf(q.heart); if (i < 0) f.push(q.heart); else f.splice(i, 1); keep(); env.fx('swish', .4); if (ui.view === 'mine') again(); else paint(); return true; }
     if (q.play) { ui.at = q.play.split(':')[0]; ui.plain = true; put(byKey(q.play)); return true; } if (q.mix !== undefined) { const m = d().mixes[+q.mix]; ui.at = m.stage; ui.plain = plainMix(m); ui.mine = { guest: m.guest, parts: [...m.parts] }; put({ ...m }); return true; }
     if (q.bin !== undefined) { if (ui.bin === +q.bin) { d().mixes.splice(+q.bin, 1); ui.bin = null; keep(); } else ui.bin = +q.bin; again(`[data-bin="${q.bin}"]`); return true; }
-    if (q.kind) { ui.kind = q.kind; hush(); again(`[data-kind=${q.kind}]`); return true; } if (q.hit) { hit(q.hit); return true; }
+    if (q.kind) { ui.kind = q.kind; hush(); again(); return true; } if (q.hit) { hit(q.hit); return true; }
     const own = { adPlay() { if (on) stop(); else put(cur && cur.stage === at().id && !lacks(save(), cur).length ? cur : { stage: at().id, sec: 'calm', low: false, ...setup() }); if (ui.view !== 'records') paint(); }, adNext() { skip(); }, adShuffle() { ui.shuffle = ui.shuffle === 'all' ? '' : 'all'; if (ui.shuffle) { order = []; skip(); } else paint(); }, adFavs() { ui.shuffle = ui.shuffle === 'favs' ? '' : 'favs'; if (ui.shuffle) { order = []; if (list().length) skip(); } else paint(); el.isConnected && el.setAttribute('aria-pressed', ui.shuffle === 'favs'); },
       adLow() { const q_ = desk(); put({ ...q_, ...setup(), low: !q_.low }); }, adPlain() { ui.plain = true; if (on && cur.stage === at().id) { cur = { ...cur, ...setup() }; perform(music(), cur); } paint(); }, adMine() { tune(() => {}); }, adChoose() { ui.choosing = !ui.choosing; paint(); },
       adSave() { const m = { ...desk(), ...setup() }; if (d().mixes.length < MAX_MIXES && !d().mixes.some(o => sameMix(o, m))) d().mixes.push(m); keep(); env.fx('stamp', .7); if (ui.view === 'mine') again(); else paint(); say('Mix saved in My Music'); }, adMenu() { d().menu = { ...desk(), ...setup() }; keep(); env.fx('stamp', .7); paint(); say('This is the menu music now'); }, adUsual() { d().menu = null; keep(); paint(); say('The usual menu music is back'); },

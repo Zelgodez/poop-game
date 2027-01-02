@@ -25,7 +25,7 @@ export function crapScreen(env) {
   function after() {
     collect(); demo = null; for (let i = 0; i < 8; i++) drip(); roomAt = -1; if (ui.id) $('#cpRoom') && size($('#cpRoom'));
     env.root().querySelectorAll('[data-pf]').forEach(el => bossPreview(el, def(), 1, { phase: +el.dataset.pf, calm: true })); env.root().querySelectorAll('[data-drop]').forEach(el => env.outfit(el.querySelector('canvas'), el.dataset.drop));
-    $('#cpFind')?.addEventListener('input', e => { ui.find = e.target.value.trim(); clearTimeout(typing); typing = setTimeout(relist, 120); }); $('#cpSort')?.addEventListener('change', e => { ui.sort = e.target.value; relist(); });
+    $('#cpFind')?.addEventListener('input', e => { ui.find = e.target.value.trim(); clearTimeout(typing); typing = setTimeout(relist, 120); });
     env.root().querySelector('.cp-tabs')?.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!k) return; e.preventDefault(); e.stopPropagation(); const l = [...e.currentTarget.children], i = l.indexOf(document.activeElement); l[(i + k + l.length) % l.length].click(); });
   }
   function relist() { const l = $('#cpList'); if (!l) return; l.innerHTML = listFor(save(), pic, ui); collect(); env.doze(); }
@@ -52,8 +52,8 @@ export function crapScreen(env) {
   function close() { if (ui.full || ui.bare) { ui.full = ui.bare = false; again('[data-act=cpFull]'); return true; } if (!ui.id) { if (ui.swap) { ui.swap = false; again(); return true; } return false; } const id = ui.id; ui.id = ''; env.redraw(); box().scrollTop = down; env.root().querySelector(`#cpList [data-crap="${id}"]`)?.focus({ preventScroll: true }); env.fx('page', .6); return true; }
   const aim = id => { const s = save(); s.bounty = s.bounty === id ? '' : id; ui.swap = false; env.persist(); env.fx(s.bounty ? 'stamp' : 'swish', .8); again(); if (s.bounty && !env.calm()) env.root().querySelector('.cp-poster,.cp-aim[aria-pressed=true]')?.classList.add('slam'); };
   function click(d, el) {
-    if (d.crap) { look(d.crap); env.redraw(); box().scrollTop = 0; $('[data-act=cpBack]')?.focus({ preventScroll: true }); env.fx('page', .7); if (met(save(), def()) && !def().monster) cry('intro'); return true; }
-    if (d.aim) { aim(d.aim); return true; } if (d.view) { ui.view = d.view; env.fx('page', .5); again(`[data-view=${d.view}]`); return true; } if (d.sift) { ui.filter = d.sift; again(`[data-sift=${d.sift}]`); return true; }
+    if (d.crap) { look(d.crap); env.redraw(); box().scrollTop = 0; $('.rs-top .bk')?.focus({ preventScroll: true }); env.fx('page', .7); if (met(save(), def()) && !def().monster) cry('intro'); return true; }
+    if (d.aim) { aim(d.aim); return true; } if (d.cpby) { ui.view = d.cpby === 'stage' ? 'stage' : 'all'; if (ui.view === 'all') ui.sort = d.cpby; env.fx('page', .5); again(); return true; } if (d.sift) { ui.filter = d.sift; again(); return true; }
     if (d.file) { ui.tab = d.file; ui.item = ''; env.fx('page', .5); again(`[data-file=${d.file}]`); if ($('.cp-file')) $('.cp-file').scrollTop = 0; return true; }
     if (d.phase) { ui.phase = +d.phase; if (ui.act === 'death') ui.act = ''; at = 0; demo = null; again(`[data-phase="${d.phase}"]`); if (ui.phase > 1) cry(ui.phase < 4 ? 'phase' : 'finale'); return true; }
     if (d.watch) { ui.phase = +d.watch; ui.act = 'attack'; ui.play = true; at = 0; demo = null; again(`[data-watch="${d.watch}"]`); $('.cp-view').scrollIntoView({ block: 'nearest', behavior: env.calm() ? 'auto' : 'smooth' }); cry('wind'); return true; }
@@ -66,5 +66,5 @@ export function crapScreen(env) {
       cpRate() { ui.rate = RATES[(RATES.indexOf(ui.rate) + 1) % RATES.length]; again('[data-act=cpRate]'); }, cpZoom() { ui.zoom = { 1: 1.5, 1.5: 2, 2: 1 }[ui.zoom]; again('[data-act=cpZoom]'); }, cpRoomy() { ui.room = !ui.room; again('[data-act=cpRoomy]'); }, cpSound() { setOpt('sfx', !opts.sfx); again('[data-act=cpSound]'); cry('crack'); }, cpBare() { ui.bare = !ui.bare; again(ui.bare ? '.cp-unbare' : '[data-act=cpBare]'); }, cpFull() { ui.full = !ui.full; again('[data-act=cpFull]'); } }[d.act];
     own?.(); return !!own;
   }
-  return { ui, html, after, frame, click, close, refresh() {}, open(id, kind) { if (kind === 'list') { ui.id = ''; ui.filter = id; } else look(id); }, visit() { ui.id = ''; ui.full = ui.bare = false; ui.swap = false; ui.find = ''; }, at: () => ui.id ? { id: ui.id } : null };
+  return { ui, html, after, frame, click, close, up: () => !!ui.id && close(), refresh() {}, open(id, kind) { if (kind === 'list') { ui.id = ''; ui.filter = id; } else look(id); }, visit() { ui.id = ''; ui.full = ui.bare = false; ui.swap = false; ui.find = ''; }, at: () => ui.id ? { id: ui.id } : null };
 }

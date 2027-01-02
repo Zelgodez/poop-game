@@ -9,3 +9,6 @@ for (const s of STAGES) for (const mode of ['', 'rush']) {
   assert(first >= CALM, `${s.id} ${mode}: quiet until ${CALM}, not ${first}`); assert(first < CALM + 2, `${s.id} ${mode}: and then it begins`);
 }
 console.log('Calm start checks passed.');
+
+// No colored stripes down the side of cards, ever again.
+{ const { readFileSync } = await import('node:fs'); for (const f of ['run.css', 'style.css']) if (/border-(left|right|inline-start)\s*:|border-width:0 0 0 \d/.test(readFileSync(new URL(`../dist/${f}`, import.meta.url), 'utf8'))) throw Error(`${f} has a side stripe`); }

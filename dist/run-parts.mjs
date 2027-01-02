@@ -29,4 +29,11 @@ export function swipe(el, inner, close) {
 /** The body of a screen on the Stage Select plan: a list on the left and a panel that stays, or a list and a sheet. */
 export const layout = (isWide, list, panel, sheet, label = 'pnName') => `<div class="st-wrap ${isWide ? 'wide' : ''}"><div class="rs-scroll">${list}</div>${isWide ? `<aside class="st-panel" aria-labelledby="${label}">${panel()}</aside>` : ''}</div>${!isWide && sheet ? `<button class="st-back" data-act="unsheet" aria-label="Back to the list" tabindex="-1"></button><div class="st-sheet" role="dialog" aria-modal="true" aria-labelledby="${label}"><button class="st-grab" data-act="unsheet" aria-label="Back to the list"><i></i></button>${panel()}</div>` : ''}`;
 /** While a sheet is open nothing behind it can be reached. */
-export function hold(env, close) { const s = env.$('.st-sheet'); if (!s) return; for (const q of ['.rs-top', '.rs-tabs', '.st-wrap', '.rb']) { const el = env.$(q); if (el) el.inert = true; } swipe(s, s.querySelector('.st-in'), close); }
+export function hold(env, close) { const s = env.$('.st-sheet'); if (!s) return; for (const q of ['.rs-top', '.st-modes', '.st-wrap']) { const el = env.$(q); if (el) el.inert = true; } swipe(s, s.querySelector('.st-in'), close); }
+
+/** One drop-down in place of a row of buttons. Choosing something is the same as clicking a button with data-<name>.
+    groups: [[value, text], ...] or [{ label, list: [[value, text], ...] }, ...] */
+export const menu = (name, label, groups, value) => { const one = ([v, t]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${t}</option>`; return `<label class="pk"><span>${label}</span><select data-menu="${name}">${groups.map(g => g.list ? `<optgroup label="${g.label}">${g.list.map(one).join('')}</optgroup>` : one(g)).join('')}</select></label>`; };
+/** Something to open when you want to know more. It stays open while you look at other things. */
+const opened = new Set(); globalThis.document?.addEventListener('toggle', e => { const id = e.target.dataset?.fold; if (id) opened[e.target.open ? 'add' : 'delete'](id); }, true);
+export const fold = (id, title, more, html) => `<details class="fd" data-fold="${id}" ${opened.has(id) ? 'open' : ''}><summary>${title}${more ? ` <small>${more}</small>` : ''}</summary>${html}</details>`;
