@@ -125,10 +125,10 @@ function mosaic(c, r) {
   const z = k / 3; for (let i = 0; i < 36; i++) { const q = '213021302301120332101203302112030213'[i], w = Math.max(Math.abs(i % 6 - 2.5), Math.abs((i / 6 | 0) - 2.5)); c.fillStyle = q > 1 ? `rgba(120,30,30,${(q - 1) * (w < 1 ? .2 : .11)})` : `rgba(255,255,255,${(1 - q) * .16})`; c.fillRect(x + i % 6 * z, y + (i / 6 | 0) * z, z + .5, z + .5); }
   c.restore();
 }
-/** Eyewear reacts while you play: a glint wanders across it, lit lenses pulse, hits knock it up and low health cracks it. */
+/** Eyewear reacts while you play: lit lenses pulse, hits knock it up and low health cracks it. */
 const LIVE = { t: 0, jolt: 0, weak: false, calm: false }, LOOKING = new Set(OUTFITS.filter(o => o.slot === 'eyes' && !['patch2', 'googly'].includes(o.gear?.shape || o.id)).map(o => o.id)), HATS = new Set(OUTFITS.filter(o => o.slot === 'hat').map(o => o.id)), isHat = id => HATS.has(id), GEAR_OF = new Map(GEAR.map(o => [o.id, o.gear])), LIT = ['glow', 'scope', 'pixelshades', 'alieneyes', 'galaxyeyes', 'spiral2', 'shutters2'];
 function lenses(c, id) {
-  const { t } = LIVE, g = GEAR_OF.get(id), one = ['monocle2', 'emblem'].includes(g?.shape) || id === 'monocle'; if (!LIVE.calm) { const u = (t * .32) % 1; if (u < .22) { const x = -74 + u / .22 * 148; star(c, x, -28 + Math.sin(u * 20) * 5, 15 * Math.sin(u / .22 * Math.PI), '#ffffffee'); } }
+  const { t } = LIVE, g = GEAR_OF.get(id), one = ['monocle2', 'emblem'].includes(g?.shape) || id === 'monocle';
   if (g && LIT.includes(g.shape)) { const p = LIVE.calm ? .3 : .28 + .24 * Math.sin(t * 5), lit = LIVE.weak ? '#ff3b4f' : g.a; for (const s of [-1, 1]) { const q = c.createRadialGradient(s * 44, -23, 0, s * 44, -23, 48); q.addColorStop(0, lit); q.addColorStop(1, lit.slice(0, 7) + '00'); c.globalAlpha = p; c.fillStyle = q; c.beginPath(); c.arc(s * 44, -23, 48, 0, TAU); c.fill(); } c.globalAlpha = 1; }
   if (LIVE.weak) { c.save(); for (const s of one ? [1] : [-1, 1]) { for (const [w, q] of [[6, INK], [2.5, '#fff']]) { stroke(c, q, w, [s * 26, -42], [s * 38, -26], [s * 30, -14], [s * 46, -2]); stroke(c, q, w, [s * 38, -26], [s * 58, -30], [s * 64, -18]); } } c.restore(); }
 }
