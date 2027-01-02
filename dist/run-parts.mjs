@@ -17,7 +17,7 @@ export const empty = (pic, icon, title, text) => `<div class="mt-none">${pic(ico
 export const fit = (el, most = 1.75, r = el.getBoundingClientRect()) => { const d = Math.min(devicePixelRatio || 1, most), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d)); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; return true; } return false; };
 /** Has a picture's box changed shape since it was painted? Only asked when nothing moves. */
 export const off = el => { const r = el?.getBoundingClientRect(); return !!r?.width && Math.abs(el.width / el.height - r.width / r.height) > .02; };
-export const wide = env => { const r = env.root(), k = env.zoom(); return r.clientWidth / k >= 900 && r.clientHeight / k >= 540; };
+export const wide = env => { const r = env.root(), k = env.zoom(); return r.clientWidth / k >= 900 && r.clientHeight / k >= 560; };
 export const seen = (el, box) => { const b = box.getBoundingClientRect(), r = el.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom && r.width > 0; };
 /** The canvases of a list that are in sight, each with its box: [[el, rect]]. They are all measured before anything is painted,
     because a size read after painting makes the browser lay out the whole page again. The card around a canvas is measured first:
@@ -30,6 +30,61 @@ export function paged(env, ui, on) { const box = () => env.$('.rs-scroll'), y = 
 /** Tells the style sheet how much of the page shows at once (--vh), now and whenever the window changes. */
 let box_ = null; const settle = () => box_?.style.setProperty('--vh', box_.clientHeight + 'px'), sizes = globalThis.ResizeObserver && new ResizeObserver(settle);
 export function measure(root) { sizes.disconnect(); box_ = root.querySelector('.rs-scroll'); if (box_) { settle(); sizes.observe(box_); } }
+
+/** Everything on one screen. A list that has to show all of itself gets the biggest tiles that fit; a longer one is dealt out in pages.
+    pack: the number of columns and the height of a tile for n tiles in a box of w by h. */
+export function pack(w, h, n, ratio = 1, gap = 6) { let best = [1, 0]; for (let c = 2; c <= 18; c++) { const r = Math.ceil(n / c), t = Math.floor(Math.min((w - gap * (c - 1)) / c * ratio, (h - gap * (r - 1)) / r) * 10) / 10; if (t > best[1]) best = [c, t]; } return best; }
+/** Shrinks what is in a box of a fixed size until all of it shows. The box itself never changes, whatever is in it. */
+export function snug(el, least = .66) { el.style.zoom = ''; let z = 1; for (let i = 0; i < 5 && z > least && el.scrollHeight > el.clientHeight + 1; i++) { z = Math.max(least, Math.floor(z * Math.max(.9, el.clientHeight / el.scrollHeight) * 100 - .01) / 100); el.style.zoom = z; } }
+const brush = globalThis.document?.createElement('canvas').getContext('2d');
+/** Makes the words in a closed drop-down small enough to be read in full. */
+export function trim(el) { el.style.removeProperty('font-size'); const s = getComputedStyle(el), room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 2; if (room < 20) return; brush.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; const w = brush.measureText(el.selectedOptions[0]?.text || '').width; if (w > room) el.style.setProperty('font-size', Math.max(10, Math.floor(parseFloat(s.fontSize) * room / w * 10) / 10) + 'px', 'important'); }
+/** Goes over a page that was just drawn: nothing may be cut off, and nothing may need a scroll bar that can do without. */
+export function neat(root, fx) {
+  const big = root.classList.contains('big');
+  for (const grid of big ? [] : root.querySelectorAll('.cs:not(.wide) [data-all]')) { const box = grid.closest('.rs-scroll'), a = box.getBoundingClientRect(), b = grid.getBoundingClientRect(), stage = grid.matches('.sg-grid'), [c, t] = pack(grid.clientWidth, a.bottom - b.top - 12, +grid.dataset.all, stage ? .66 : 1.1); grid.style.setProperty('--c', c); grid.style.setProperty('--tile', Math.max(stage ? 34 : 30, t) + 'px'); }
+  for (const el of root.querySelectorAll('#pnName,#stName')) { el.style.fontSize = ''; const s = parseFloat(getComputedStyle(el).fontSize); if (!big && el.scrollWidth > el.clientWidth) el.style.fontSize = Math.max(17, Math.floor(s * el.clientWidth / el.scrollWidth * 10 - 1) / 10) + 'px'; }
+  if (!big) for (const el of root.querySelectorAll('.cs.wide>.cs-who,.cs.wide .cs-pane,.wd.wide .wd-info,.hm-side')) snug(el);
+  const cols = root.querySelector('.leaf .gd-cols,.rs-scroll>.st-page .gd-cols'); if (cols && root.classList.contains('full')) { const box = cols.closest('.rs-scroll'); cols.style.zoom = ''; for (let z = 1; z > .8 && cols.getBoundingClientRect().bottom + box.scrollTop > box.getBoundingClientRect().bottom - 6;) cols.style.zoom = z = Math.round(z * 100 - 4) / 100; }
+  for (const el of root.querySelectorAll('select')) if (el.clientWidth) trim(el);
+  bind(root, fx);
+  const card = root.querySelector('#rsPanel:not(.lobby):not([hidden])>#rsBody'), body = root.querySelector('#rsBody'); if (body && body !== card) body.style.zoom = ''; if (card) { card.style.zoom = ''; const ts = +getComputedStyle(card).zoom || 1, least = root.clientWidth < 700 ? .86 : .7; let z = 1; for (let i = 0; i < 5 && !big && z > least && card.scrollHeight > card.clientHeight + 1; i++) { z = Math.max(least, Math.floor(z * Math.max(.88, card.clientHeight / card.scrollHeight) * 100 - .01) / 100); card.style.zoom = ts * z; } }
+}
+/** Which page of a list this is, with a button on either side. */
+export const pager = (at, of) => `<div class="pgr${of > 1 ? '' : ' one'}"><button data-act="pageBack" aria-label="Page before" ${at ? '' : 'disabled'}>${ARROWS[-1]}</button><span aria-live="polite" aria-label="Page ${at + 1} of ${of}">${at + 1} / ${of}</span><button data-act="pageNext" aria-label="Next page" ${at < of - 1 ? '' : 'disabled'}>${ARROWS[1]}</button></div>`;
+/** Turning pages with the wheel or a swipe. */
+export function flips(el, turn, both = false) {
+  let last = 0, x = 0, y = 0, swiped = 0; el.addEventListener('wheel', e => { e.preventDefault(); if (Math.abs(e.deltaY) + Math.abs(e.deltaX) < 8 || e.timeStamp < last + 160) return; last = e.timeStamp; turn(e.deltaY + e.deltaX > 0 ? 1 : -1); }, { passive: false });
+  el.addEventListener('pointerdown', e => { x = e.clientX; y = e.clientY; }); el.addEventListener('pointerup', e => { let d = e.clientX - x, o = e.clientY - y; if (both && Math.abs(o) > Math.abs(d)) [d, o] = [o, d]; if (e.pointerType !== 'mouse' && Math.abs(d) > 46 && Math.abs(d) > Math.abs(o) * 1.3) { swiped = e.timeStamp; turn(d < 0 ? 1 : -1); } }); el.addEventListener('click', e => { if (swiped && e.timeStamp - swiped < 400) { swiped = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+}
+
+/** A page longer than the screen is a book, not a scroll: split() finds the places where it can be cut without going through anything. */
+const SOLID = 'button,figure,svg,canvas,tr,li:not(.cp-phase),article,.cp-card,.ad-card,.gd-item,.ca-chart,.set>section,[data-one]', heads = /^H[1-6]$/;
+let book = null, turned = 0;
+// The last number of a row is the height of the heads of its table, which stay on top of every page.
+function split(box) {
+  const edge = box.getBoundingClientRect(), k = edge.height / box.offsetHeight || 1, room = box.clientHeight, bits = [], y = v => (v - edge.top) / k + box.scrollTop;
+  const walk = el => { for (const c of el.children) { const r = c.getBoundingClientRect(); if (r.height < 1 || getComputedStyle(c).position === 'absolute') continue; if (r.height / k > room * .3 && c.childElementCount && (r.height / k > room || !c.matches(SOLID))) walk(c); else bits.push([y(r.top), y(r.bottom), heads.test(c.tagName), c.tagName === 'TR' && c.closest('tbody') && c.closest('.ca-scroll') ? c.closest('table').tHead?.offsetHeight || 0 : 0]); } }; walk(box);
+  bits.sort((a, b) => a[0] - b[0]); const rows = []; for (const [a, b, h, t] of bits) { const l = rows.at(-1); if (l && a < l[1] - 1) { l[1] = Math.max(l[1], b); l[2] &&= h; } else rows.push([a, b, h, t]); }
+  const from = [0], to = []; let end = 0, hard = 0; rows.forEach(([a, b], i) => { let s = a, j = i; while (j && rows[j - 1][2] && rows[j - 1][0] > from.at(-1) + 20) s = rows[--j][0]; if (b - from.at(-1) > room - 4 && s > from.at(-1) + 20) { to.push(Math.min(a, (j ? rows[j - 1][1] : end) + 4)); from.push(Math.max(0, j ? rows[j - 1][1] : 0, s - 10) - (rows[j][3] && j && rows[j - 1][3] ? rows[j][3] : 0)); } while (b - from.at(-1) > room + 2) { to.push(from.at(-1) + room); from.push(from.at(-1) + room - 24); hard++; } end = b; }); to.push(end);
+  return { box, room, from, to, hard };
+}
+const leafOf = (b, y) => { let i = 0; while (i < b.from.length - 1 && b.from[i + 1] <= y + 1) i++; return i; };
+/** Opens the book at a page and covers what belongs to the next one. */
+function openAt(i, way = 0) {
+  const b = book; if (!b) return; i = Math.max(0, Math.min(i, b.from.length - 1)); b.at = i; b.box.scrollTop = b.from[i]; b.set = b.box.scrollTop; const rest = b.room - (b.to[i] - b.from[i]); b.box.style.clipPath = rest > 1 && i < b.from.length - 1 ? `inset(0 0 ${Math.floor(rest)}px 0)` : '';
+  const old = b.top?.querySelector('.pgr'), now = pager(i, b.from.length).replace('pgr"', 'pgr flip"').replace('pageBack', 'flipBack').replace('pageNext', 'flipNext'); if (old) { const had = old.contains(document.activeElement) && document.activeElement.dataset.act; old.outerHTML = now; if (had) (b.top.querySelector(`[data-act=${had}]:not(:disabled)`) || b.top.querySelector('.pgr button:not(:disabled)')).focus({ preventScroll: true }); } else { const coins = b.top?.querySelector('.rs-coins'); if (coins) coins.insertAdjacentHTML('beforebegin', now); else b.top?.insertAdjacentHTML('beforeend', now); }
+  if (way && !b.root.classList.contains('calm')) b.box.animate([{ opacity: .2, translate: `${way * 18}px 0` }, { opacity: 1, translate: '0 0' }], 130);
+}
+export function turnLeaf(d, fx) { if (!book?.box.isConnected || book.from.length < 2) return false; const end = book.from.length - 1, to = Math.abs(d) > 1 ? Math.max(0, Math.min(end, book.at + d)) : book.at + d; if (to < 0 || to > end || to === book.at) return true; fx?.('swish', .35); openAt(to, d); return true; }
+/** Makes a book of the page on the screen, if it needs one. A phone, and very large text, scroll as they always do. */
+function bind(root, fx) {
+  const box = root.querySelector('#rsPanel.lobby .cp-page #cpPane') || root.querySelector('#rsPanel.lobby .rs-scroll'), can = box && root.classList.contains('full') && !box.querySelector(':scope>.cs,:scope>.up.wide') && !box.matches('.wd-rail'); if (!can) { if (book) { book.top?.querySelector('.pgr.flip')?.remove(); book = null; } return; }
+  const y = box.scrollTop; box.classList.add('leaf'); box.style.clipPath = ''; box.style.removeProperty('padding-bottom'); book = Object.assign(split(box), { root, top: root.querySelector('#rsPanel .rs-top') }); const n = book.from.length; box.dataset.cut = book.hard; if (n < 2) { book.top?.querySelector('.pgr.flip')?.remove(); box.scrollTop = 0; return; }
+  const more = book.from[n - 1] + book.room - box.scrollHeight; if (more > 0) box.style.paddingBottom = parseFloat(getComputedStyle(box).paddingBottom) + more + 2 + 'px'; openAt(leafOf(book, y + (y ? book.room * .4 : 0)));
+  if (box.bound) return; box.bound = true; let wait = 0; box.addEventListener('scroll', () => { if (book?.box !== box || Math.abs(box.scrollTop - book.set) < 2) return; clearTimeout(wait); wait = setTimeout(() => { if (book?.box === box && Math.abs(box.scrollTop - book.set) > 2) openAt(leafOf(book, box.scrollTop + book.room * .4)); }, 70); });
+  box.addEventListener('focusin', e => { if (book?.box !== box) return; const a = box.getBoundingClientRect(), r = e.target.getBoundingClientRect(), y = (r.top + Math.min(r.height / 2, 30) - a.top) / (a.height / box.offsetHeight) + box.scrollTop, i = leafOf(book, y); if (i !== book.at) openAt(i, Math.sign(i - book.at)); }); flips(box, d => turnLeaf(d, fx), true);
+}
 
 /** One drop-down in place of a row of buttons. Choosing something is the same as clicking a button with data-<name>.
     groups: [[value, text], ...] or [{ label, list: [[value, text], ...] }, ...] */

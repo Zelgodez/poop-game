@@ -5,7 +5,7 @@ import {Sound} from './audio.mjs?v=82';
 import {Renderer} from './render.mjs?v=49';
 import {Recorder,frameAt,SPEED} from './replay.mjs';
 import {pic} from './run-view.mjs';
-import {openRun,runRecord} from './run.mjs?v=111';
+import {openRun,runRecord} from './run.mjs?v=112';
 const $=id=>document.getElementById(id),canvas=$('world'),sound=new Sound();
 const sy=(id,turn=0)=>`<svg class="sy" aria-hidden="true"${turn?` style="transform:rotate(${turn}deg)"`:''}><use href="#${id}"/></svg>`,was={},put=(id,html)=>{if(was[id]!==html)$(id).innerHTML=was[id]=html;};
 const SAVE=KEYS[1];let saved={medals:{},achievements:[],settings:{volume:.65,anatomy:true,bloody:true,shake:true},sandbox:null,total:0};

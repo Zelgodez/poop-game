@@ -12,7 +12,7 @@ import { dyed } from './run-view.mjs';
 import { EVERY } from './run-crapendium.mjs';
 import { met } from './run-bossfile.mjs';
 import { shut, goalText } from './run-arms.mjs';
-import { TICK, HEART, PLAY, fit, wide, seen, inSight, off, link, bar, menu, tabs, clock, int } from './run-parts.mjs';
+import { TICK, HEART, PLAY, fit, wide, seen, inSight, off, link, bar, menu, tabs, neat, clock, int } from './run-parts.mjs';
 
 const ACTS = [['idle', 'Standing'], ['attack', 'Attack'], ['evo', 'Evolution'], ['super', 'Super'], ['dash', 'Dash'], ['victory', 'Victory']], POSES = ['idle', 'victory'];
 const TINTS = ['Original', 'Second color', 'Prestige', 'Obsidian', 'Cotton candy'];
@@ -37,7 +37,7 @@ export function buttScreen(env) {
   const dice = `<div class="bt-card dice"><button data-act="randomButt" aria-label="Pick one at random">${pic('dice')}<b>Random</b></button></div>`;
   const grid = () => { const l = list(); return l.length ? l.map(card).join('') + dice : `<p class="st-none">${NONE[ui.filter] || 'No butt fits both filters.'}</p>`; };
   /** Everybody there is. On a wide screen that is always three rows. */
-  const all = () => `<div class="cs-top"><span>${BUTTS.filter(b => env.owned(b)).length} of ${BUTTS.length} unlocked</span>${menu('bfilter', 'Show', [{ label: 'Butts', list: BUTT_FILTERS.map(([id, t]) => [id, id === 'all' ? 'All butts' : t]) }, { label: 'Playstyle', list: CLASS_LIST.map(c => [`is:${c}`, c]) }], ui.kind ? `is:${ui.kind}` : ui.filter)}</div><div class="bt-grid" style="--n:${Math.ceil((BUTTS.length + 1) / 3)}">${grid()}</div>`;
+  const all = () => `<div class="cs-top"><span>${BUTTS.filter(b => env.owned(b)).length} of ${BUTTS.length} unlocked</span>${menu('bfilter', 'Show', [{ label: 'Butts', list: BUTT_FILTERS.map(([id, t]) => [id, id === 'all' ? 'All butts' : t]) }, { label: 'Playstyle', list: CLASS_LIST.map(c => [`is:${c}`, c]) }], ui.kind ? `is:${ui.kind}` : ui.filter)}</div><div class="bt-grid" data-all="${BUTTS.length + 1}" style="--n:${Math.ceil((BUTTS.length + 1) / 3)}">${grid()}</div>`;
 
   // ---- Everything about one butt --------------------------------------------------------
   const dots = (n, name) => `<span class="bt-dots" role="img" aria-label="${name} ${n} of 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -45,8 +45,8 @@ export function buttScreen(env) {
   const rows = l => l.map(([n, v]) => `<div><dt>${n}</dt><dd>${dots(v, n)}</dd></div>`).join('');
   /** The button at the end: start, unlock, or what is still missing. */
   function foot(b = now(), s = save()) {
-    if (hidden(b)) return '<button class="go" disabled>Undiscovered</button>'; const own = env.owned(b);
-    return `${own ? `<button class="go" data-act="start">START RUN</button>` : b.need || b.secret ? `<button class="go" disabled>${pic('lock')} ${b.need ? `${NEEDS[b.need].text}: ${NEEDS[b.need].have(s)} / ${NEEDS[b.need].of}` : 'Locked'}</button>` : `<button class="go" data-act="unlock" data-buy="${b.id}" ${s.coins < b.cost ? 'disabled' : ''}>Unlock for ${pic('coin')} ${b.cost}</button>`}<button class="alt" data-act="tryButt">${own ? 'Practice' : 'Try it'}</button>${own ? `<button class="alt sq" data-act="shareButt" aria-label="Share ${b.name}">${pic('share')}</button>` : ''}`;
+    if (hidden(b)) return '<button class="go" disabled>Undiscovered</button><button class="alt" disabled>Try it</button>'; const own = env.owned(b);
+    return `${own ? `<button class="go" data-act="start">START RUN</button>` : b.need || b.secret ? `<button class="go" disabled>${pic('lock')} ${b.need ? `${NEEDS[b.need].text}: ${NEEDS[b.need].have(s)} / ${NEEDS[b.need].of}` : 'Locked'}</button>` : `<button class="go" data-act="unlock" data-buy="${b.id}" ${s.coins < b.cost ? 'disabled' : ''}>Unlock <span>for</span> ${pic('coin')} ${b.cost}</button>`}<button class="alt" data-act="tryButt">${own ? 'Practice' : 'Try it'}</button>${own ? `<button class="alt sq" data-act="shareButt" aria-label="Share ${b.name}">${pic('share')}</button>` : ''}`;
   }
   /** Who it is: name, stats, what it is good and bad at, and where it feels at home. */
   function who(b = now(), s = save()) {
@@ -123,7 +123,7 @@ export function buttScreen(env) {
     const s = save(); if (d.butt) { hop = []; pick(byId(BUTTS, d.butt)); return true; }
     if (d.show) { play(d.show); return true; }
     if (d.medal) { ui.medal = +d.medal; env.fx('swish', .35); $('.cs-pane').innerHTML = info(); $(`[data-medal="${d.medal}"]`).focus({ preventScroll: true }); return true; }
-    if (d.pane) { ui.pane = d.pane; env.fx('swish', .4); env.root().querySelectorAll('[data-pane]').forEach(q => q.setAttribute('aria-selected', q === el)); $('.cs-pane').innerHTML = info(); if (!isWide) $('.rs-scroll').scrollTop = 0; if (d.pane === 'all') after(); return true; }
+    if (d.pane) { ui.pane = d.pane; env.fx('swish', .4); env.root().querySelectorAll('[data-pane]').forEach(q => q.setAttribute('aria-selected', q === el)); $('.cs-pane').innerHTML = info(); if (!isWide) $('.rs-scroll').scrollTop = 0; neat(env.root()); if (d.pane === 'all') after(); return true; }
     if (d.favbutt) { const id = d.favbutt, on = !s.favButts.includes(id); s.favButts = on ? [...s.favButts, id] : s.favButts.filter(x => x !== id); env.persist(); env.fx('swish', .6); el.setAttribute('aria-pressed', on); const c = env.root().querySelector(`[data-card="${id}"]`); if (ui.filter === 'fav') env.redraw(); else if (on) c?.insertAdjacentHTML('beforeend', `<span class="bt-fav" aria-hidden="true">${HEART}</span>`); else c?.querySelector('.bt-fav')?.remove(); return true; }
     if (d.bfilter) { const is = d.bfilter.startsWith('is:'); ui.kind = is ? d.bfilter.slice(3) : ''; ui.filter = is ? 'all' : d.bfilter; env.redraw(); return true; }
     if (d.dye !== undefined) { (s.ranks[now().id] ||= { dare: 0, got: [], tint: 0 }).tint = +d.dye; env.persist(); env.fx('swish', .7); refresh(); cards.filter(c => c.dataset.art === now().id).forEach(c => art(c, 2.6)); env.bar(); return true; }

@@ -135,7 +135,7 @@ function dress(c, def, fit, z, back, live) {
   const worn = (fit || []).filter(Boolean), tilt = live && LIVE.weak, k = z * 400 / 320, w = def.w || 1;
   for (const id of layered(worn)) {
     if (id === 'mosaic') { if (!back) mosaic(c, z * 78 / 320); continue; } if (!back && !shows(id, worn)) continue;
-    const im = fitSprite(id, back); if (!im) continue; const [x, y0, size] = place(id, worn), q = k * size, y = y0 - (def.deco === 'saucer' && !back && isHat(id) ? .19 : 0); // a hat goes on top of the dome
+    const im = fitSprite(id, back); if (!im) continue; const [x, y0, size] = place(id, worn), q = k * size, y = y0 - (def.deco === 'saucer' && !back && isHat(id) ? .14 : 0); // a hat goes on top of the dome
     const eyewear = live && !back && LOOKING.has(id), hop = live && !back && (eyewear || isHat(id)) ? LIVE.jolt * k * .045 : 0; if (tilt && !back && isHat(id)) { c.save(); c.rotate(.16); c.drawImage(im, x * k * w - q / 2 * w, y * k - q / 2 - hop, q * w, q); c.restore(); } else c.drawImage(im, x * k * w - q / 2 * w, y * k - q / 2 - hop, q * w, q); if (eyewear) { c.save(); c.translate(x * k * w, y * k - hop); c.scale(q * w / 400, q / 400); lenses(c, id); c.restore(); } if (id === 'googly') pupils(c, def, z, live);
   }
 }

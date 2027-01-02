@@ -41,7 +41,7 @@ import { master, loadMastery, loadPlaces, loadLast, loadTimes } from './run-mast
 import { sfx } from './run-sounds.mjs';
 import { shell, TABS, ARROW } from './run-shell.mjs';
 import { homeScreen } from './run-home.mjs';
-import { measure } from './run-parts.mjs';
+import { measure, neat, trim, turnLeaf } from './run-parts.mjs';
 import { buttScreen } from './run-butts.mjs';
 import { room, keep, arm, charge } from './run-practice.mjs';
 import { spar, again as sparAgain } from './run-demo.mjs';
@@ -156,7 +156,10 @@ function settings() {
 function leave() { binding = ''; if (from === 'pause') { screen = ''; pause(); } else lobby(); }
 function fullscreen() { if (can('fullscreen')) ask('fullscreen'); else if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
 /** A small window, or a larger one with larger text: the pages get narrower columns. */
-const tighten = () => root.classList.toggle('tight', root.clientWidth / (opts.text / 100) <= 1180);
+let resized = 0; const tidying = new MutationObserver(() => { neat(root, play); tidying.takeRecords(); });
+/** The menus are made for a screen of 1280 by 720 and up, like any game: a smaller window shows the same screen smaller, a very large one shows it larger. */
+const scale = () => { const t = opts.text / 100, w = root.clientWidth, h = root.clientHeight; return t > 1.1 || w < 900 || h < 560 ? t : t * Math.max(.68, Math.min(w / 1280 / t, h / 720 / t) < 1 ? Math.min(w / 1280 / t, h / 720 / t) : Math.max(1, Math.min(w / 1920 / t, h / 1080 / t))); };
+const tighten = () => { root.style.setProperty('--us', scale()); root.classList.toggle('tight', root.clientWidth / scale() <= 1180); root.classList.toggle('full', opts.text <= 110 && root.clientWidth / scale() >= 900 && root.clientHeight / scale() >= 560); };
 function comfort(o) { if (!root) return; root.classList.toggle('calm', o.calm); root.dataset.side = o.hands; root.classList.toggle('noflash', !o.flashes); root.classList.toggle('big', o.text > 110); root.style.setProperty('--ts', o.text / 100); tighten(); view.shakeOn = o.shake; view.calm = o.calm || system.matches; view.flashOn = o.flashes; if (run) run.ease = run.soft ? 0 : o.hurt / 100; if (music && music.on !== o.music) music.toggle(o.music); }
 onOpts(comfort);
 /** A short rumble, on whatever is being held. */
@@ -184,14 +187,14 @@ function turnTab(d) { if (screen !== 'lobby') return; const i = TABS.findIndex(t
 
 const unlocker = b => b.need ? `<button class="go" disabled>${pic('lock')} ${NEEDS[b.need].text}: ${NEEDS[b.need].have(save)} / ${NEEDS[b.need].of}</button>` : `<button class="go" data-act="unlock" ${save.coins < b.cost ? 'disabled' : ''}>Unlock ${b.name} · ${pic('coin')} ${b.cost}</button>`;
 /** The stage screen, and what it needs from here. */
-const env = { music: () => music, sound: () => sound, foe: foePortrait, heading: (el, q) => heading(el, q, view.calm), outfit: (el, id, b) => outfitPortrait(el, b || byId(BUTTS, save.butt) || BUTTS[0], id), dressUp: () => { root.dataset.theme = save.theme; }, $: s => $(s), root: () => root, save: () => save, persist, pic, clock, chips, stageOpen, before, unlockTime: UNLOCK_TIME, daily, owned, visible, rushLength: RUSH_LENGTH, unlock: unlocker, calm: () => view.calm, doze: () => doze(), slow: () => pace > 24, zoom: () => opts.text / 100, fx: (n, f = .7) => fx(n, f, 0), voice: d => voice(d, 'crack', .5), redraw: () => again(() => {}), flashes: () => opts.flashes, badges: () => frame_.badges(), bar: () => {}, kept: () => keptHtml(), coins: () => num(save.coins), mode: () => places.ui.mode, go: to => follow(to), practice: o => dojo(o), dress, share: (kind, what) => share(kind, what), offer: (k, id) => offer(k, id), runBack: q => runBack(q), plan: p => { planner.use(p); follow('plan:'); }, title: d => titleFor(d), wear: id => closet.wear(id), slotOf: id => byId(OUTFITS, id)?.slot,
+const env = { music: () => music, sound: () => sound, foe: foePortrait, heading: (el, q) => heading(el, q, view.calm), outfit: (el, id, b) => outfitPortrait(el, b || byId(BUTTS, save.butt) || BUTTS[0], id), dressUp: () => { root.dataset.theme = save.theme; }, $: s => $(s), root: () => root, save: () => save, persist, pic, clock, chips, stageOpen, before, unlockTime: UNLOCK_TIME, daily, owned, visible, rushLength: RUSH_LENGTH, unlock: unlocker, calm: () => view.calm, doze: () => doze(), slow: () => pace > 24, zoom: () => scale(), fx: (n, f = .7) => fx(n, f, 0), voice: d => voice(d, 'crack', .5), redraw: () => again(() => {}), flashes: () => opts.flashes, badges: () => frame_.badges(), bar: () => {}, kept: () => keptHtml(), coins: () => num(save.coins), mode: () => places.ui.mode, go: to => follow(to), practice: o => dojo(o), dress, share: (kind, what) => share(kind, what), offer: (k, id) => offer(k, id), runBack: q => runBack(q), plan: p => { planner.use(p); follow('plan:'); }, title: d => titleFor(d), wear: id => closet.wear(id), slotOf: id => byId(OUTFITS, id)?.slot,
   heat: () => `<div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>` }, places = stageScreen(env), cheeks = buttScreen(env), closet = wardrobe(env), frame_ = shell(env), front = homeScreen(env, frame_), manual = manualScreen(env), program = programScreen(env), trophies = trophyScreen(env), career = careerScreen(env), cheer = cheers(env), planner = planScreen(env), files = crapScreen(env), dump = dumpScreen(env), SCREENS = { home: front, dump, crap: files, plan: planner, goals: trophies, stats: career, shop: program, stages: places, butts: cheeks, looks: closet, book: manual };
 /** Shimmering frames only shimmer while they are in sight: each one costs a repaint every frame, seen or not. */
 const SHINY = '.tb-card.rare.done .tb-art,.wd-item.r5,.gilt>button,.cp-card.s-master>button,.st-medals .got';
 let watch = null; function doze() { watch ??= new IntersectionObserver(l => { for (const e of l) e.target.classList.toggle('asleep', !e.isIntersecting); }); watch.disconnect(); for (const el of root.querySelectorAll(SHINY)) { el.classList.add('asleep'); watch.observe(el); } }
 function lobby() {
   if (run) { run = null; $('#rsHud').hidden = true; fakeWin(''); } view.c.setTransform(1, 0, 0, 1, 0, 0); view.c.fillStyle = '#0a2c31'; view.c.fillRect(0, 0, view.canvas.width, view.canvas.height); // nothing of the last run may show behind a menu
-  const page = SCREENS[tab]; show('lobby', `${tab === 'home' ? '' : frame_.head(tab, num(save.coins))}${page.html()}`, true); $('#rsPanel').classList.add('stages'); $('#rsPanel').dataset.tab = tab; page.after(); measure(root); doze();
+  const page = SCREENS[tab]; show('lobby', `${tab === 'home' ? '' : frame_.head(tab, num(save.coins))}${page.html()}`, true); $('#rsPanel').classList.add('stages'); $('#rsPanel').dataset.tab = tab; measure(root); neat(root, play); page.after(); tidying.takeRecords(); doze();
 }
 // Nothing is ever bought by a single tap: every price gets its own yes or no.
 let offered = null;
@@ -430,7 +433,7 @@ let pressed = { tab: '', at: 0 };
 /** With a mouse a tab opens as the button goes down, not when it comes back up. */
 function press(e) { if (e.pointerType !== 'mouse' || e.button || screen !== 'lobby' || cheer.open) return; const b = e.target.closest?.('.hm nav [data-tab]'); if (!b || b.closest('[inert]') || b.dataset.tab === tab) return; e.preventDefault(); pressed = { tab: b.dataset.tab, at: performance.now() }; sound?.unlock(); turn(b.dataset.tab); }
 function click(e) {
-  const el = e.target.closest('button') || (screen === 'chest' && e.target.closest('#rsBody') && $('[data-act=take]')); if (!el || !root.contains(el)) return; const d = el.dataset;
+  const el = e.target.closest('button') || (screen === 'chest' && e.target.closest('#rsBody') && $('[data-act=take]')); if (!el || !root.contains(el)) return; const d = el.dataset; if (d.act === 'flipBack' || d.act === 'flipNext') { turnLeaf(d.act === 'flipNext' ? 1 : -1, play); return; }
   // Ignore the tail end of frantic tapping when a panel pops up mid-fight.
   if (screen === 'picked') return;
   if (performance.now() < readyAt && ['level', 'deal', 'chest', 'win', 'over', 'buy'].includes(screen)) return;
@@ -595,7 +598,8 @@ function build() {
   root = document.createElement('section'); root.id = 'run'; root.setAttribute('aria-label', 'Butt Survivors');
   root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsJob" hidden></div><div id="rsGoals" hidden></div><div id="rsToast" role="status" hidden></div><div id="rsBoss" hidden></div><div id="rsWhoosh" aria-hidden="true" hidden></div><button id="rsFavor" class="shut" hidden></button><button id="rsSuper" aria-label="Super ability"></button><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsFake" hidden aria-hidden="true"></div><div id="rsDojo" role="toolbar" aria-label="Practice" hidden></div><div id="rsBurst" hidden></div><div id="rsCount" role="status" hidden></div><div id="rsIntro" role="alert" hidden></div><div id="rsPanel" role="dialog" aria-modal="true" tabindex="-1" hidden><div id="rsBody"></div></div>`;
   document.body.append(root); env.dressUp(); view = new RunView($('#rsCanvas')); root.addEventListener('change', choose); root.addEventListener('click', click); root.addEventListener('pointerdown', press); cheer.build(root);
-  new ResizeObserver(() => { tighten(); if (!open) return; view.size(); if (run) run.viewR = sight(); }).observe(root);
+  new ResizeObserver(() => { tighten(); if (!open) return; view.size(); if (run) run.viewR = sight(); clearTimeout(resized); resized = setTimeout(() => { if (open && screen === 'lobby' && document.activeElement?.tagName !== 'INPUT') again(() => {}); else if (open) neat(root, play); }, 120); }).observe(root);
+  tidying.observe($('#rsBody'), { childList: true, subtree: true }); $('#rsBody').addEventListener('toggle', () => neat(root, play), true); $('#rsBody').addEventListener('change', e => { if (e.target.isConnected && e.target.tagName === 'SELECT') trim(e.target); });
   $('#rsIntro').addEventListener('pointerdown', skipIntro);
   const cv = $('#rsCanvas'), pad = $('#rsStick');
   cv.addEventListener('pointerdown', e => { skipSplash(); if ((screen && !['count', 'splash'].includes(screen)) || stick.id !== null) return; stick.id = e.pointerId; cv.setPointerCapture(e.pointerId); const r = root.getBoundingClientRect(); stick.ox = e.clientX; stick.oy = e.clientY; pad.hidden = false; pad.style.left = e.clientX - r.left + 'px'; pad.style.top = e.clientY - r.top + 'px'; pad.firstChild.style.transform = ''; e.preventDefault(); });
@@ -620,6 +624,7 @@ function build() {
     const arrow = e.code.startsWith('Arrow') && e.code.slice(5).toLowerCase(), typing = document.activeElement?.matches?.('input[type=text]'), field = typing ? ['left', 'right'].includes(arrow) : document.activeElement?.matches?.('select,input[type=range]') && (arrow === 'left' || arrow === 'right' || document.activeElement.tagName === 'SELECT');
     if (arrow && !field) { e.preventDefault(); steer(...WAYS[arrow]); return; }
     if (typing && e.code !== 'Escape') { if (e.code === 'Enter') document.activeElement.blur(); return; }
+    if (['PageDown', 'PageUp', 'Home', 'End'].includes(e.code) && screen === 'lobby' && !document.activeElement?.matches?.('select,input[type=range]')) { e.preventDefault(); const d = { PageDown: 1, PageUp: -1, Home: -999, End: 999 }[e.code], b = root.querySelector(`[data-act=${d > 0 ? 'pageNext' : 'pageBack'}]:not(:disabled)`); if (!turnLeaf(d, play) && Math.abs(d) === 1) b?.click(); return; }
     if (/^[1-4]$/.test(e.key)) root.querySelector(`button[data-pick="${e.key - 1}"]`)?.click();
     else if (!e.repeat && (e.code === 'Escape' || (act === 'pause' && screen === 'pause'))) back();
   }, true);

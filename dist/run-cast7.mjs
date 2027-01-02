@@ -4,6 +4,12 @@ const TAU = Math.PI * 2, PI = Math.PI, { cos, sin, floor, min, max, abs, hypot, 
 /** Drawn below the crease, clipped to the body. */
 export const UNDER7 = ['cob', 'patched', 'tables', 'maw'];
 export const deco7 = ({ INK, oval, ink, circle, box, poly, stroke, star }) => {
+  /** The disc of the flying saucer, with a hole in the middle for what sits in it. Its middle is at 0, 12. */
+  const disc = c => {
+    const hoop = (y, a, b, x, z, fill) => { c.beginPath(); c.ellipse(0, y, a, b, 0, 0, TAU); c.ellipse(0, y, x, z, 0, 0, TAU, true); c.fillStyle = fill; c.fill(); };
+    hoop(19, 196, 52, 124, 15, INK); hoop(18, 188, 44, 131, 19, '#8ea3ba'); hoop(11, 188, 42, 131, 19, '#dfe8f2'); hoop(10, 180, 36, 134, 21, '#f6fbff');
+    for (let i = 0; i < 7; i++) { const x = (i - 3) * 51, y = 15 + sqrt(1 - (x / 172) ** 2) * 33; circle(c, x, y, 9.5); ink(c, ['#ffe25e', '#ff5f8a', '#7dff9a'][i % 3], 4.5); oval(c, x - 3, y - 3.5, 2.8, 2.8, '#fff'); }
+  };
   const sh = (c, d, f, w) => { const p = new Path2D(d); c.lineJoin = 'round'; if (w) { c.strokeStyle = INK; c.lineWidth = w; c.stroke(p); } c.fillStyle = f; c.fill(p); };
   /** Draw in units of a hundredth of the radius. */
   const units = (c, r, fn) => { c.save(); c.scale(r / 100, r / 100); fn(); c.restore(); };
@@ -12,16 +18,16 @@ export const deco7 = ({ INK, oval, ink, circle, box, poly, stroke, star }) => {
     // Corn on the cob, husk and all.
     'cob:back'(c, r) { units(c, r, () => { for (const s of [-1, 1]) { sh(c, `M${s * 40} 90Q${s * 170} 120 ${s * 196} -20Q${s * 150} 20 ${s * 108} 24Z`, '#7cb342', 5); sh(c, `M${s * 10} 96Q${s * 110} 170 ${s * 168} 78Q${s * 110} 84 ${s * 70} 50Z`, '#94cc52', 5); } }); },
     cob(c, r, body) { c.save(); c.clip(body); units(c, r, () => { for (let y = -110; y < 120; y += 27) for (let x = -176 + (floor(y / 27) & 1) * 14; x < 180; x += 29) { box(c, x, y, 25, 23, 9); c.fillStyle = mix(x * 3 + y) > .8 ? '#ffe98c' : mix(x + y * 7) > .75 ? '#f3b52c' : '#ffd23d'; c.fill(); c.strokeStyle = '#c98a16'; c.lineWidth = 2.5; c.stroke(); oval(c, x + 9, y + 7, 5, 3.5, '#fff8d0'); } c.globalAlpha = .22; oval(c, 0, 118, 190, 60, '#a45c00'); c.globalAlpha = 1; }); c.restore(); units(c, r, () => { puff(c, -92, -104, 24); puff(c, -44, -112, 28); puff(c, 60, -112, 25); puff(c, 104, -88, 19); sh(c, 'M-20 -98Q-4 -112 16 -98Q20 -66 10 -60Q2 -56 2 -72Q-4 -80 -8 -66Q-16 -58 -18 -74Z', '#ffeb7a', 4); }); },
-    // A flying saucer: the cheeks are its hull, and the driver sits on top under glass.
+    // A flying saucer all the way round the cheeks: the far side of the disc is behind them, the near side in front, and the driver has a small dome on top.
+    'saucer:back'(c, r) { units(c, r, () => disc(c)); },
     saucer(c, r) { units(c, r, () => {
-      for (const s of [-1, 1]) { stroke(c, '#2b3a5866', 4, [s * 112, -16], [s * 124, 10], [s * 118, 38]); for (const [x, y] of [[98, -22], [114, 46]]) { circle(c, s * x, y, 4.500); c.fillStyle = '#2b3a5888'; c.fill(); } }
-      const dome = new Path2D('M-84 -78C-92 -212 92 -212 84 -78Z'); c.fillStyle = '#1d4a63'; c.fill(dome); c.save(); c.clip(dome);
-      oval(c, 0, -80, 34, 24, INK); oval(c, 0, -80, 29, 19, '#5cc24f'); for (const [x, y] of [[-58, -112], [56, -108]]) { stroke(c, INK, 14, [x * .45, -88], [x, y]); stroke(c, '#7dea6c', 7.500, [x * .45, -88], [x, y]); } stroke(c, INK, 5, [60, -88], [60, -112]); circle(c, 60, -116, 8); ink(c, '#ff5f8a', 4); circle(c, -59, -115, 7); ink(c, '#7dea6c', 4);
-      c.restore(); c.beginPath(); c.moveTo(0, -96); c.bezierCurveTo(-28, -98, -46, -120, -42, -140); c.bezierCurveTo(-36, -170, 36, -170, 42, -140); c.bezierCurveTo(46, -120, 28, -98, 0, -96); c.closePath(); ink(c, '#7dea6c', 6);
-      for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 19, -130, 11, 16, s * .5, 0, TAU); c.fillStyle = INK; c.fill(); oval(c, s * 19 - 3, -136, 4, 5, '#fff'); } c.beginPath(); c.arc(0, -114, 8, .2, PI - .2); c.strokeStyle = INK; c.lineWidth = 4; c.stroke();
-      c.fillStyle = '#a6f4ff33'; c.fill(dome); c.strokeStyle = INK; c.lineWidth = 8; c.lineJoin = 'round'; c.stroke(dome); c.beginPath(); c.ellipse(-60, -136, 6, 20, .36, 0, TAU); c.fillStyle = '#ffffffcc'; c.fill();
-      c.beginPath(); c.ellipse(0, -68, 186, 32, 0, 0, TAU); ink(c, '#b9c9da', 8); c.beginPath(); c.ellipse(0, -76, 172, 22, 0, 0, TAU); c.fillStyle = '#eef5fb'; c.fill(); c.beginPath(); c.ellipse(0, -80, 90, 11, 0, 0, TAU); c.fillStyle = '#9fb2c8'; c.fill();
-      for (let i = 0; i < 7; i++) { const x = (i - 3) * 50, y = -74 + sqrt(1 - (x / 186) ** 2) * 24; circle(c, x, y, 9.500); ink(c, ['#ffe25e', '#ff5f8a', '#7dff9a'][i % 3], 4.500); oval(c, x - 3, y - 3.500, 2.800, 2.800, '#fff'); }
+      for (const s of [-1, 1]) for (const [x, y] of [[106, -30], [86, -62]]) { circle(c, s * x, y, 4.5); c.fillStyle = '#2b3a5888'; c.fill(); }
+      const dome = new Path2D('M-56 -74C-66 -190 66 -190 56 -74C32 -60 -32 -60 -56 -74Z'); c.fillStyle = '#1d4a63'; c.fill(dome); c.save(); c.clip(dome);
+      oval(c, 0, -62, 32, 28, INK); oval(c, 0, -62, 27, 23, '#5cc24f'); c.beginPath(); c.moveTo(0, -78); c.bezierCurveTo(-26, -80, -41, -99, -38, -118); c.bezierCurveTo(-32, -147, 32, -147, 38, -118); c.bezierCurveTo(41, -99, 26, -80, 0, -78); c.closePath(); ink(c, '#7dea6c', 6);
+      for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 17, -109, 10, 14.5, s * .5, 0, TAU); c.fillStyle = INK; c.fill(); oval(c, s * 17 - 2.5, -114, 3.6, 4.500, '#fff'); } c.beginPath(); c.arc(0, -94, 7, .2, PI - .2); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); c.restore();
+      c.fillStyle = '#a6f4ff33'; c.fill(dome); c.strokeStyle = INK; c.lineWidth = 8; c.lineJoin = 'round'; c.stroke(dome); c.beginPath(); c.ellipse(-42, -122, 4.5, 15, .34, 0, TAU); c.fillStyle = '#ffffffcc'; c.fill();
+      c.beginPath(); c.moveTo(-62, -80); c.quadraticCurveTo(0, -50, 62, -80); c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 18; c.stroke(); c.strokeStyle = '#dfe8f2'; c.lineWidth = 8; c.stroke();
+      c.save(); c.beginPath(); c.rect(-230, 12, 460, 120); c.clip(); c.beginPath(); c.ellipse(0, 26, 146, 42, 0, .25, PI - .25); c.strokeStyle = '#1d335855'; c.lineWidth = 24; c.stroke(); disc(c); c.restore();
     }); },
     // The hat, the glasses and the bandages are easy to see.
     outline(c, r, body) { units(c, r, () => { for (const [x, y, w, q] of [[-64, 46, 100, .16], [-60, 68, 92, .06], [66, 48, 96, -.12]]) { c.save(); c.translate(x, y); c.rotate(q); box(c, -w / 2, -9, w, 18, 5); ink(c, '#fffdf2', 5); stroke(c, '#d8d2bd', 2.5, [-w * .3, 0], [w * .3, 0]); c.restore(); }
