@@ -47,7 +47,7 @@ export const ROOMS = {
       bench(g, -60, 372, 312, 128); flask(g, 105, 245, 1, '#ff6fa8', '#c93a79', .5, 2); flask(g, 186, 245, .92, '#4fd0e6', '#1f8fb4', .55, 5); cart(g, right - 196, 366, .86);
       reflect(g, W, H, y, 250, .6); patch(g, W, H, [[[s.x + 60, 420], [s.x + 320, 388], [s.x + 360, 420], [s.x + 90, 470]], [[s.x - 300, 470], [s.x - 40, 440], [s.x, 500], [s.x - 280, 540]]], undefined, .5); glow(g, s.x, s.y - 90, 330, '#ffe3a0', .34); pedestal(g, s.x, s.y, s.r * 1.2);
       soft(g, W, H, 10, c => fill(c, poly([s.x - s.r * .9, s.y], [s.x + s.r * .9, s.y], [s.x + s.r * 1.1, 90], [s.x - s.r * 1.1, 90]), lin(c, 0, s.y, 0, 90, '#ffdf96', '#ffdf9600')), 'screen', .3);
-      panel(g, W, H, right + 26); shade(g, W - 540, H, { top: .5, th: 120, left: .4, lw: 340 }); const b = 500; rect(g, 0, b, W, H - b, lin(g, 0, b, 0, H, '#0a3d49', '#062a34')); rect(g, 0, b, W, 2.4, '#3f8792'); grain(g, W, H);
+      panel(g, W, H, right + 26); shade(g, W - 540, H, { top: .5, th: 120, left: .4, lw: 340 }); const b = 512; rect(g, 0, b, W, H - b, lin(g, 0, b, 0, H, '#0a3d49', '#062a34')); rect(g, 0, b, W, 2.4, '#3f8792'); grain(g, W, H);
     }, dust: [.1, .05, .55, .6],
   },
   stages: HALL,

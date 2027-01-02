@@ -52,8 +52,8 @@ export function portraitCard(canvas, butt, t, o = {}) {
 }
 /** The butt by itself, on nothing. spot: where it stands, as [x, y, r]. */
 export function figure(canvas, butt, t, o = {}) {
-  const c = canvas.getContext('2d'); if (!o.spot) c.clearRect(0, 0, canvas.width, canvas.height); const [x, y, r] = o.spot || [canvas.width / 2, canvas.height * .47, Math.min(canvas.width * .29, canvas.height * .35)];
+  const c = canvas.getContext('2d'); if (!o.spot) c.clearRect(0, 0, canvas.width, canvas.height); const [x, y, r] = o.spot || [canvas.width / 2, canvas.height * .47, Math.min(canvas.width * .29, canvas.height * .35)]; const tall = butt.id === 'abduct' && !o.spot ? .8 : 1;
   if (o.mystery) { c.fillStyle = '#08242c'; for (const s of [-1, 1]) { c.beginPath(); c.arc(x + s * r * .48, y, r * .72, 0, TAU); c.fill(); } c.fillStyle = '#ffd23f'; c.font = `${r * 1.2}px Shrikhand,system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', x, y + (o.calm ? 0 : sin(t * 2) * r * .05)); return; }
-  const im = STUDIO.butt(butt), z = r / 78 * 320, b = o.calm ? 0 : sin(t * 2.1) * .02; oval(c, x, y + r * .95, r * 1.05, r * .15, '#04141c66'); c.save(); c.translate(x, y + r * .8); c.scale(1 + b, 1 - b); if (o.dark) c.filter = 'grayscale(.7) brightness(.5)'; c.drawImage(im, -z / 2, -z / 2 - r * .8, z, z); c.restore(); c.filter = 'none';
+  const im = STUDIO.butt(butt), z = r / 78 * 320 * tall, b = o.calm ? 0 : sin(t * 2.1) * .02; oval(c, x, y + r * .95, r * 1.05, r * .15, '#04141c66'); c.save(); c.translate(x, y + r * .8); c.scale(1 + b, 1 - b); if (o.dark) c.filter = 'grayscale(.7) brightness(.5)'; c.drawImage(im, -z / 2, -z / 2 - r * .8, z, z); c.restore(); c.filter = 'none';
 }
 for (const id in HABIT) if (HABIT[id][1] && !STUDIO.has(HABIT[id][1])) throw Error(`No picture of ${HABIT[id][1]}`);
