@@ -1,8 +1,9 @@
-// The Butts tab. The butt you are looking at is the page: a big picture of it, its stats and the button that starts the run. Beside
-// that is everybody else to pick from, and everything there is to know about it. What the classes, ratings and ranks mean is in run-classes.mjs. run.mjs hands over `env`.
+// The Butts tab, a character select screen: everybody in rows along the bottom, the one you picked big in the middle, who it is on
+// the left, and its moves, mastery or records on the right. All of it fits on one screen. On a phone the rows and those three take
+// turns below the picture. What the classes, ratings and ranks mean is in run-classes.mjs. run.mjs hands over `env`.
 import { medalPin } from './run-pins.mjs';
 import { BUTTS, WEAPONS, STAGES, STYLES, SUPER_LEVEL, AILMENTS, NEEDS, shrugs, byId } from './run-data.mjs';
-import { classOf, hardOf, lineOf, CLASSES, CLASS_LIST, BUTT_FILTERS, ratings, pros, cons, ranks, rankOf, masteredButt, wonStages, mayDye, tintOf } from './run-classes.mjs';
+import { classOf, hardOf, lineOf, CLASS_LIST, BUTT_FILTERS, ratings, pros, cons, ranks, rankOf, masteredButt, wonStages, mayDye, tintOf } from './run-classes.mjs';
 import { places } from './run-homes.mjs';
 import { path } from './run-secrets.mjs';
 import { stage, portraitCard } from './run-show.mjs';
@@ -11,13 +12,13 @@ import { dyed } from './run-view.mjs';
 import { EVERY } from './run-crapendium.mjs';
 import { met } from './run-bossfile.mjs';
 import { shut, goalText } from './run-arms.mjs';
-import { TICK, HEART, PLAY, fit, wide, seen, inSight, off, face, link, bar, menu, fold, clock, int } from './run-parts.mjs';
+import { TICK, HEART, PLAY, fit, wide, seen, inSight, off, link, bar, menu, tabs, clock, int } from './run-parts.mjs';
 
 const ACTS = [['idle', 'Standing'], ['attack', 'Attack'], ['evo', 'Evolution'], ['super', 'Super'], ['dash', 'Dash'], ['victory', 'Victory']], POSES = ['idle', 'victory'];
 const TINTS = ['Original', 'Second color', 'Prestige', 'Obsidian', 'Cotton candy'];
 
 export function buttScreen(env) {
-  const ui = { at: '', filter: 'all', kind: '', act: 'idle' }, { $, pic, chips } = env; let isWide = null, cards = [], turn = 0, show = null, since = 0, hop = [];
+  const ui = { at: '', filter: 'all', kind: '', act: 'idle', pane: 'all', medal: -1 }, { $, pic, chips } = env; let isWide = null, cards = [], turn = 0, show = null, since = 0, hop = [];
   const save = () => env.save(), now = () => byId(BUTTS, ui.at) || byId(BUTTS, save().butt) || BUTTS[0], hidden = b => !env.visible(b), skin = b => dyed(b, tintOf(save(), b)), worn = () => save().worn;
   const list = () => BUTTS.filter(b => {
     const s = save(), own = env.owned(b); if (ui.kind && classOf(b) !== ui.kind) return false; if (hidden(b)) return ui.filter === 'secret' || (ui.filter === 'all' && !ui.kind);
@@ -33,7 +34,10 @@ export function buttScreen(env) {
     return `<div class="bt-card${at ? ' on' : ''}${own ? '' : ' shut'}${used ? ' used' : ''}${!dark && rankOf(s, b) >= 5 ? ' gilt' : ''}" data-card="${b.id}"><button data-butt="${b.id}" aria-pressed="${at}" aria-label="${label}${fav ? '. Favorite' : ''}"><canvas data-art="${b.id}"></canvas>${TICK}<b>${dark ? '???' : b.name}</b>${own || dark ? '' : `<small>${b.need || b.secret ? pic('lock') : why(b)}</small>`}</button>${fav && !dark ? `<span class="bt-fav" aria-hidden="true">${HEART}</span>` : ''}${fresh ? '<span class="nw">New</span>' : ''}</div>`;
   }
   const NONE = { fav: 'No favorites yet. Every butt has a heart next to its name.', buy: 'Nothing left to buy. You own every cheek in the shop.', unmastered: 'Every butt is mastered. Go outside.', home: 'No butt you know has its Home Turf on the stage you picked.', secret: 'Nothing here.' };
-  const grid = () => { const l = list(); return l.length ? l.map(card).join('') : `<p class="st-none">${NONE[ui.filter] || 'No butt fits both filters.'}</p>`; };
+  const dice = `<div class="bt-card dice"><button data-act="randomButt" aria-label="Pick one at random">${pic('dice')}<b>Random</b></button></div>`;
+  const grid = () => { const l = list(); return l.length ? l.map(card).join('') + dice : `<p class="st-none">${NONE[ui.filter] || 'No butt fits both filters.'}</p>`; };
+  /** Everybody there is. On a wide screen that is always three rows. */
+  const all = () => `<div class="cs-top"><span>${BUTTS.filter(b => env.owned(b)).length} of ${BUTTS.length} unlocked</span>${menu('bfilter', 'Show', [{ label: 'Butts', list: BUTT_FILTERS.map(([id, t]) => [id, id === 'all' ? 'All butts' : t]) }, { label: 'Playstyle', list: CLASS_LIST.map(c => [`is:${c}`, c]) }], ui.kind ? `is:${ui.kind}` : ui.filter)}</div><div class="bt-grid" style="--n:${Math.ceil((BUTTS.length + 1) / 3)}">${grid()}</div>`;
 
   // ---- Everything about one butt --------------------------------------------------------
   const dots = (n, name) => `<span class="bt-dots" role="img" aria-label="${name} ${n} of 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -44,30 +48,43 @@ export function buttScreen(env) {
     if (hidden(b)) return '<button class="go" disabled>Undiscovered</button>'; const own = env.owned(b);
     return `${own ? `<button class="go" data-act="start">START RUN</button>` : b.need || b.secret ? `<button class="go" disabled>${pic('lock')} ${b.need ? `${NEEDS[b.need].text}: ${NEEDS[b.need].have(s)} / ${NEEDS[b.need].of}` : 'Locked'}</button>` : `<button class="go" data-act="unlock" data-buy="${b.id}" ${s.coins < b.cost ? 'disabled' : ''}>Unlock for ${pic('coin')} ${b.cost}</button>`}<button class="alt" data-act="tryButt">${own ? 'Practice' : 'Try it'}</button>${own ? `<button class="alt sq" data-act="shareButt" aria-label="Share ${b.name}">${pic('share')}</button>` : ''}`;
   }
-  /** The butt itself: picture, name and stats. */
-  function hero(b = now(), s = save()) {
-    if (hidden(b)) return `${view('A shape nobody recognizes')}<div class="pk-name"><h3 id="pnName">???</h3><p>Nobody has found this one yet</p></div>${isWide ? `<div class="pk-go">${foot()}</div>` : ''}`;
-    return `${view(`${b.name}, ${named(ui)}`)}<div class="pk-name"><h3 id="pnName">${b.name}</h3><p>${lineOf(b)}</p><button class="hrt" data-favbutt="${b.id}" aria-pressed="${s.favButts.includes(b.id)}" aria-label="Favorite">${HEART}</button></div><dl class="pk-rate">${rows(ratings(b))}</dl>${isWide ? `<div class="pk-go">${foot()}</div>` : ''}`;
+  /** Who it is: name, stats, what it is good and bad at, and where it feels at home. */
+  function who(b = now(), s = save()) {
+    if (hidden(b)) return `<div class="pk-name"><h3 id="pnName">???</h3><p>Nobody has found this one yet</p></div>`;
+    return `<div class="pk-name"><h3 id="pnName">${b.name}</h3><p>${lineOf(b)}</p><button class="hrt" data-favbutt="${b.id}" aria-pressed="${s.favButts.includes(b.id)}" aria-label="Favorite">${HEART}</button></div><dl class="pk-rate">${rows(ratings(b))}</dl>${isWide ? about(b) : ''}`;
+  }
+  /** Under the ratings: its class and what it is good and bad at. */
+  const about = (b = now(), l = [...pros(b), ...cons(b)]) => `<div class="cs-about"><p class="bt-hard"><b>${classOf(b)}</b> Difficulty ${dots(hardOf(b), 'Difficulty')}</p>${l.length ? `<div class="rs-chips">${chips(l)}</div>` : ''}</div>`;
+  /** Where it feels at home, where it does not, and what it never catches. */
+  function traits(b) {
+    const home = places(b), proof = b.proof || {}, turf = (l, icon, word) => l.map(o => link(`stage:${o.stage.id}`, `${pic(icon)}<span><b>${word}: ${o.stage.name}</b>${o.why}</span>`)).join(''), never = [...shrugs(b).filter(n => !(proof.ails || []).some(id => byId(AILMENTS, id).name.toLowerCase() === n)).map(n => `<b>${n}</b>`), ...(proof.ails || []).map(id => link(`ail:${id}`, byId(AILMENTS, id).name, 'word'))];
+    return `${isWide ? '' : about(b)}<div class="cs-list">${turf(home.home, 'door', 'Home Turf')}${turf(home.weak, 'hazard', 'Vulnerable')}${shrugs(b).length ? `<p class="bt-p">${pic('shield')}<span>Shrugs off ${never.join(', ')}</span></p>` : ''}</div>`;
   }
   function secretInfo(b) {
     const p = path(b, save()); return `<section><h4>What is known</h4><p class="pk-say">"${p.hint}"</p><p class="st-dim">${p.have} of ${p.of} ${p.of === 1 ? 'thing' : 'things'} done. ${p.have ? 'You are on the right track.' : 'That line up there is all anybody will tell you.'}</p>${bar(p.have, p.of, 'gold')}${p.have ? `<ul class="st-goals2">${p.steps.filter(q => q[1]).map(q => `<li class="got">${pic('check')}<span>${byId(EVERY, q[0]) ? `Defeat ${byId(EVERY, q[0]).name}` : q[0]}</span></li>`).join('')}</ul>` : ''}</section>`;
   }
   /** A move you can watch: pressing it plays it in the big picture. */
-  const move = (act, icon, kind, name, text) => `<button class="mv" data-show="${act}" aria-pressed="${ui.act === act}"><i>${pic(icon)}</i><span><small>${kind}</small><b>${name}</b>${text}</span>${PLAY}</button>`;
-  function info() {
-    const b = now(), s = save(); if (hidden(b)) return secretInfo(b); const own = env.owned(b), w = byId(WEAPONS, b.weapon), home = places(b), st = s.stats.butts[b.id], got = ranks(s, b), up = pros(b), down = cons(b), gun = st && Object.entries(st.by).filter(([id]) => byId(WEAPONS, id)).sort((p, q) => q[1].d - p[1].d)[0], proof = b.proof || {}, closed = shut(s, w.id);
-    const row = (n, v) => `<div><dt>${n}</dt><dd>${v}</dd></div>`, turf = (l, icon, word, cls) => l.map(o => link(`stage:${o.stage.id}`, `${pic(icon)}<span><small>${word}</small><b>${o.stage.name}</b>${o.why}</span>`, cls)).join('');
-    return `<section><h4>${classOf(b)}</h4><p class="pk-say">${CLASSES[classOf(b)]}</p><p class="bt-hard">Difficulty ${dots(hardOf(b), 'Difficulty')}</p>${up.length + down.length ? `<div class="rs-chips">${chips([...up, ...down])}</div>` : ''}</section>
-      <section><h4>Moves</h4><div class="mvs">${move('dash', 'shoe', 'Movement', STYLES[b.move].name, STYLES[b.move].text)}${move('attack', w.icon, 'Attack', w.name, w.text)}${closed && !own ? '' : move('evo', w.evo.icon, 'Evolves into', w.evo.name, w.evo.text)}${move('super', b.sup.icon, `Super, from level ${SUPER_LEVEL}`, b.sup.name, b.sup.text)}${move('victory', 'trophy', 'After a win', 'Victory dance', 'Nobody asked for it.')}</div>
-      ${closed ? `<p class="st-dim">${pic('lock')} ${b.name} always carries it. For everybody else: ${goalText(s, w.id, met).replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())}.</p>` : ''}${shrugs(b).length ? `<p class="bt-p">${pic('shield')}<span>Shrugs off ${[...shrugs(b).filter(n => !(proof.ails || []).some(id => byId(AILMENTS, id).name.toLowerCase() === n)).map(n => `<b>${n}</b>`), ...(proof.ails || []).map(id => link(`ail:${id}`, byId(AILMENTS, id).name, 'word'))].join(', ')}</span></p>` : ''}<p class="bt-p">${link(`weapon:${w.id}`, `${w.name} in the Guide`, 'word')}</p></section>
-      ${home.home.length + home.weak.length ? `<section><h4>Home Turf</h4>${turf(home.home, 'door', 'Home Turf', 'good')}${turf(home.weak, 'hazard', 'Vulnerable', 'bad')}</section>` : ''}
-      ${[1, 2, 3, 4].some(i => mayDye(s, b, i)) ? `<section><h4>Color</h4><div class="bt-dye" role="radiogroup" aria-label="Color">${TINTS.map((n, i) => mayDye(s, b, i) ? `<button role="radio" data-dye="${i}" aria-checked="${tintOf(s, b) === i}"><canvas data-dyed="${i}" width="96" height="96"></canvas>${n}</button>` : '').join('')}</div></section>` : ''}
-      <section>${fold('ranks', 'Mastery', `${got.filter(q => q.done).length} of ${got.length}`, `<ol class="bt-ranks">${got.map(q => `<li class="${q.done ? 'got' : ''}"><i>${pic(medalPin(q.medal, q.done, `butt:${b.id}`))}</i><div><b>${q.name}</b><span>${q.text}</span>${q.done ? '' : `${bar(q.have, q.of)}<small>${int(q.have)} / ${int(q.of)}</small>`}<em>${pic('gift')} ${q.reward}</em></div></li>`).join('')}</ol>`)}
-      ${fold('record', 'Records', st?.runs ? `${int(st.runs)} ${st.runs === 1 ? 'run' : 'runs'}` : 'No runs yet', `<dl class="st-facts three">${row('Runs', int(st?.runs || 0))}${row('Victories', int(st?.wins || 0))}${row('Best survival', st?.best ? clock(st.best) : 'None')}${row('Total kills', int(st?.kills || 0))}${row('Favorite weapon', gun ? link(`weapon:${gun[0]}`, byId(WEAPONS, gun[0]).name, 'word') : 'None')}${row('Stages beaten', `${wonStages(s, b).length} / ${STAGES.length}`)}</dl>`)}</section>`;
-  }
+  const move = (act, icon, kind, name, text) => `<button class="mv" data-show="${act}" aria-pressed="${ui.act === act}"><i>${pic(icon)}</i><span><span class="mv-n"><b>${name}</b><small>${kind}</small></span>${text}</span>${PLAY}</button>`;
+  const PANES = [['moves', 'Moves'], ['traits', 'Traits'], ['mastery', 'Mastery'], ['records', 'Records']], pane = () => isWide && ui.pane === 'all' ? 'moves' : ui.pane, pages = () => isWide ? PANES : [['all', 'Butts'], ...PANES];
+  const show_ = {
+    all,
+    moves(b, s) { const own = env.owned(b), w = byId(WEAPONS, b.weapon), closed = shut(s, w.id); return `<div class="mvs">${move('dash', 'shoe', 'Movement', STYLES[b.move].name, STYLES[b.move].text)}${move('attack', w.icon, 'Attack', w.name, w.text)}${closed && !own ? '' : move('evo', w.evo.icon, 'Evolves into', w.evo.name, w.evo.text)}${move('super', b.sup.icon, `Super, from level ${SUPER_LEVEL}`, b.sup.name, b.sup.text)}${move('victory', 'trophy', 'After a win', 'Victory dance', 'Nobody asked for it.')}</div>${closed ? `<p class="st-dim">${pic('lock')} ${b.name} always carries ${w.name}. For everybody else: ${goalText(s, w.id, met).replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())}.</p>` : ''}`; },
+    traits,
+    /** Six medals in a row, and what the one you picked asks for. That is the next one until you pick another. */
+    mastery(b, s) {
+      const l = ranks(s, b), next = l.findIndex(q => !q.done), at = ui.medal >= 0 ? ui.medal : next < 0 ? l.length - 1 : next, q = l[at], art = r => pic(medalPin(r.medal, r.done, `butt:${b.id}`));
+      return `<div class="cs-medals" role="group" aria-label="Ranks">${l.map((r, i) => `<button data-medal="${i}" aria-pressed="${i === at}" aria-label="${r.name}${r.done ? ', earned' : ''}" class="${r.done ? 'got' : ''}">${art(r)}</button>`).join('')}</div><div class="cs-rank" role="status"><h4>${q.name}</h4><p>${q.text}</p>${q.done ? `<p class="got">${pic('check')} Earned</p>` : `<div>${bar(q.have, q.of)}<b>${int(q.have)} / ${int(q.of)}</b></div>`}<p>${pic('gift')} ${q.reward}</p></div>`;
+    },
+    records(b, s) { const st = s.stats.butts[b.id], gun = st && Object.entries(st.by).filter(([id]) => byId(WEAPONS, id)).sort((p, q) => q[1].d - p[1].d)[0], row = (n, v) => `<div><dt>${n}</dt><dd>${v}</dd></div>`; return `<dl class="cs-facts">${row('Runs', int(st?.runs || 0))}${row('Victories', int(st?.wins || 0))}${row('Best survival', st?.best ? clock(st.best) : 'None')}${row('Total kills', int(st?.kills || 0))}${row('Favorite weapon', gun ? link(`weapon:${gun[0]}`, byId(WEAPONS, gun[0]).name, 'word') : 'None')}${row('Stages beaten', `${wonStages(s, b).length} of ${STAGES.length}`)}</dl>`; },
+  };
+  const info = () => hidden(now()) && pane() !== 'all' ? secretInfo(now()) : show_[pane()](now(), save());
+  /** The colors you have earned for it, on the picture itself. */
+  const dye = (b = now(), s = save()) => !hidden(b) && [1, 2, 3, 4].some(i => mayDye(s, b, i)) ? `<div class="bt-dye" role="radiogroup" aria-label="Color">${TINTS.map((n, i) => mayDye(s, b, i) ? `<button role="radio" data-dye="${i}" aria-checked="${tintOf(s, b) === i}" aria-label="${n}"><canvas data-dyed="${i}" width="96" height="96"></canvas></button>` : '').join('')}</div>` : '';
+  const label = (b = now()) => hidden(b) ? 'A shape nobody recognizes' : `${b.name}, ${named(ui)}`;
   function html() {
     isWide = wide(env); if (!byId(BUTTS, ui.at)) ui.at = save().butt;
-    return `<div class="rs-scroll"><div class="pg bt ${isWide ? 'wide' : ''}"><div class="pk-pair"><section class="pk-hero st-fix" aria-labelledby="pnName">${hero()}</section><section class="pk-list" aria-label="Every butt"><div class="st-filters">${menu('bfilter', 'Show', [{ label: 'Butts', list: BUTT_FILTERS.map(([id, t]) => [id, id === 'all' ? 'All butts' : t]) }, { label: 'Playstyle', list: CLASS_LIST.map(c => [`is:${c}`, c]) }], ui.kind ? `is:${ui.kind}` : ui.filter)}<button data-act="randomButt" aria-label="Pick one at random">${pic('dice')}</button></div><div class="bt-grid">${grid()}</div></section></div><section class="pk-info st-fix" aria-label="More about it">${info()}</section></div></div>${isWide ? '' : `<div class="pk-go pk-foot">${foot()}</div>`}`;
+    const pic_ = `<section class="cs-pic" aria-label="Picture">${view(label())}<div class="cs-dye">${dye()}</div>${isWide ? `<div class="pk-go">${foot()}</div>` : ''}</section><section class="cs-who" aria-labelledby="pnName">${who()}</section>`, tab = tabs(pages(), pane(), 'About this butt'), body = `<div class="cs-pane" role="tabpanel">${info()}</div>`;
+    return isWide ? `<div class="rs-scroll"><div class="pg cs bt wide">${pic_}<section class="cs-more">${tab}${body}</section><section class="cs-all" aria-label="Every butt">${all()}</section></div></div>` : `<div class="pg cs bt">${pic_}<div class="cs-more">${tab}<div class="rs-scroll">${body}</div></div><div class="pk-go">${foot()}</div></div>`;
   }
 
   // ---- Painting -------------------------------------------------------------------------
@@ -89,14 +106,14 @@ export function buttScreen(env) {
   }
 
   // ---- Touching things ---------------------------------------------------------------------
-  const mark = b => env.root().querySelectorAll('.bt-card').forEach(el => { const on = el.dataset.card === b.id; el.classList.toggle('on', on); el.querySelector('[data-butt]').setAttribute('aria-pressed', on); });
-  function refresh(top) { const el = $('.pk-hero'); if (!el) return; show = null; el.innerHTML = hero(); $('.pk-info').innerHTML = info(); if (!isWide) $('.pk-foot').innerHTML = foot(); if (top) face(); big(performance.now() / 1000, .016); dyes(); }
+  const mark = b => env.root().querySelectorAll('.bt-card[data-card]').forEach(el => { const on = el.dataset.card === b.id; el.classList.toggle('on', on); el.querySelector('[data-butt]').setAttribute('aria-pressed', on); });
+  function refresh() { if (!$('.cs-who')) return; show = null; $('.cs-who').innerHTML = who(); $('.cs-dye').innerHTML = dye(); $('.pk-go').innerHTML = foot(); $('#btView').setAttribute('aria-label', label()); if (pane() !== 'all') $('.cs-pane').innerHTML = info(); big(performance.now() / 1000, .016); dyes(); }
   /** Plays a move in the big picture. Pressing it again stops it. */
-  function play(act) { ui.act = ui.act === act ? 'idle' : act; since = performance.now() / 1000; show = null; for (const el of env.root().querySelectorAll('[data-show]')) el.setAttribute('aria-pressed', el.dataset.show === ui.act); $('#btView').setAttribute('aria-label', `${now().name}, ${named(ui)}`); env.fx(ui.act === 'dash' ? 'dash' : 'swish', .5); if (env.calm()) big(since, .016); if (!isWide) $('.rs-scroll').scrollTo({ top: 0, behavior: env.calm() ? 'auto' : 'smooth' }); else face(); }
+  function play(act) { ui.act = ui.act === act ? 'idle' : act; since = performance.now() / 1000; show = null; for (const el of env.root().querySelectorAll('[data-show]')) el.setAttribute('aria-pressed', el.dataset.show === ui.act); $('#btView').setAttribute('aria-label', `${now().name}, ${named(ui)}`); env.fx(ui.act === 'dash' ? 'dash' : 'swish', .5); if (env.calm()) big(since, .016); }
   /** Looking at a butt picks it at once if it is yours. One that is not only gets looked at. */
   function pick(b, reveal = false) {
-    const s = save(); ui.at = b.id; ui.act = 'idle'; since = performance.now() / 1000; const isNew = s.news.butts.indexOf(b.id); if (isNew >= 0) { s.news.butts.splice(isNew, 1); env.root().querySelector(`[data-card="${b.id}"] .nw`)?.remove(); env.persist(); env.badges(); }
-    if (!hidden(b)) env.fx('step-' + b.move, .7); if (env.owned(b) && s.butt !== b.id) { s.butt = b.id; env.persist(); env.root().querySelectorAll('.bt-card').forEach(el => el.classList.toggle('used', el.dataset.card === b.id)); const own = s.looks.find(l => l.butt === b.id); if (own) env.dress([...own.items]); env.bar(); } mark(b); if (reveal) env.root().querySelector(`[data-card="${b.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: env.calm() ? 'auto' : 'smooth' }); refresh(true);
+    const s = save(); ui.at = b.id; ui.act = 'idle'; ui.medal = -1; since = performance.now() / 1000; const isNew = s.news.butts.indexOf(b.id); if (isNew >= 0) { s.news.butts.splice(isNew, 1); env.root().querySelector(`[data-card="${b.id}"] .nw`)?.remove(); env.persist(); env.badges(); }
+    if (!hidden(b)) env.fx('step-' + b.move, .7); if (env.owned(b) && s.butt !== b.id) { s.butt = b.id; env.persist(); env.root().querySelectorAll('.bt-card').forEach(el => el.classList.toggle('used', el.dataset.card === b.id)); const own = s.looks.find(l => l.butt === b.id); if (own) env.dress([...own.items]); env.bar(); } mark(b); if (reveal) env.root().querySelector(`[data-card="${b.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: env.calm() ? 'auto' : 'smooth' }); refresh();
   }
   function random() {
     const pool = list().filter(b => b !== now() && !hidden(b) && env.owned(b)); if (!pool.length) return; const b = pool[Math.floor(Math.random() * pool.length)], at = performance.now(); if (env.calm() || pool.length < 3) return pick(b, true);
@@ -105,11 +122,13 @@ export function buttScreen(env) {
   function click(d, el) {
     const s = save(); if (d.butt) { hop = []; pick(byId(BUTTS, d.butt)); return true; }
     if (d.show) { play(d.show); return true; }
+    if (d.medal) { ui.medal = +d.medal; env.fx('swish', .35); $('.cs-pane').innerHTML = info(); $(`[data-medal="${d.medal}"]`).focus({ preventScroll: true }); return true; }
+    if (d.pane) { ui.pane = d.pane; env.fx('swish', .4); env.root().querySelectorAll('[data-pane]').forEach(q => q.setAttribute('aria-selected', q === el)); $('.cs-pane').innerHTML = info(); if (!isWide) $('.rs-scroll').scrollTop = 0; if (d.pane === 'all') after(); return true; }
     if (d.favbutt) { const id = d.favbutt, on = !s.favButts.includes(id); s.favButts = on ? [...s.favButts, id] : s.favButts.filter(x => x !== id); env.persist(); env.fx('swish', .6); el.setAttribute('aria-pressed', on); const c = env.root().querySelector(`[data-card="${id}"]`); if (ui.filter === 'fav') env.redraw(); else if (on) c?.insertAdjacentHTML('beforeend', `<span class="bt-fav" aria-hidden="true">${HEART}</span>`); else c?.querySelector('.bt-fav')?.remove(); return true; }
     if (d.bfilter) { const is = d.bfilter.startsWith('is:'); ui.kind = is ? d.bfilter.slice(3) : ''; ui.filter = is ? 'all' : d.bfilter; env.redraw(); return true; }
     if (d.dye !== undefined) { (s.ranks[now().id] ||= { dare: 0, got: [], tint: 0 }).tint = +d.dye; env.persist(); env.fx('swish', .7); refresh(); cards.filter(c => c.dataset.art === now().id).forEach(c => art(c, 2.6)); env.bar(); return true; }
     const own = { randomButt: random, tryButt: () => env.practice({ butt: now().id }), shareButt() { const s = save(), b = now(), st = s.stats.butts[b.id], home = places(b).home[0]; env.share('butt', { butt: skin(b), fit: worn(), rank: rankOf(s, b) ? `${ranks(s, b).filter(q => q.done).at(-1)?.name || 'Rookie'}, ${classOf(b)}` : classOf(b), line: lineOf(b), stage: home?.stage, lines: [['Runs', int(st?.runs || 0)], ['Victories', int(st?.wins || 0)], ['Best survival', st?.best ? clock(st.best) : 'None'], ['Kills', int(st?.kills || 0)], ['Stages beaten', `${wonStages(s, b).length} / ${STAGES.length}`], ['Super', b.sup.name]] }); } }[d.act]; own?.(); return !!own;
   }
-  return { ui, html, after, frame, click, refresh, open(id, kind, back) { ui.at = id; if (!back) { ui.filter = 'all'; ui.kind = ''; } }, close: () => false, visit() { ui.at = save().butt; ui.act = 'idle'; hop = []; }, at: now };
+  return { ui, html, after, frame, click, refresh, open(id, kind, back) { ui.at = id; if (!back) { ui.filter = 'all'; ui.kind = ''; } }, close: () => false, visit() { ui.at = save().butt; ui.act = 'idle'; ui.pane = 'all'; hop = []; }, at: now };
 }
 

@@ -6,7 +6,7 @@ import { sfx, bossSfx } from './run-sounds.mjs';
 import { fileOf } from './run-dossier.mjs';
 import { bossPreview } from './run-view.mjs';
 import { opts, setOpt } from './options.mjs';
-import { HEART, layout, paged, face, fit, wide, bar, menu } from './run-parts.mjs';
+import { tabs, HEART, layout, paged, fit, bar, menu } from './run-parts.mjs';
 import { sleeve, jukebox, partName } from './run-sleeves.mjs';
 import { partPin } from './run-pins.mjs';
 import { TRACKS, TITLES, TOTAL, PARTS, MAX_MIXES, TONE, BOARDS, track, has, count, gold, golds, collected, hidden, lacks, trackOf, guests, habits, starFor, plainMix, nameOf, sameMix, perform, board } from './run-dump.mjs';
@@ -16,8 +16,8 @@ const svg = d => `<svg class="ad-i" viewBox="0 0 24 24" aria-hidden="true">${d}<
 const TASTE = 10, SONG = 45, DESK = [['calm', 'Calm', 'log'], ['fight', 'Horde', 'foe:rat'], ['boss', 'Boss', 'skull']], VIEWS = [['records', 'Records'], ['mine', 'My Music'], ['board', 'Soundboard']];
 
 export function dumpScreen(env) {
-  const ui = { view: 'records', at: '', sheet: false, kind: 'voices', plain: true, mine: { guest: '', parts: [...PARTS] }, shuffle: '', choosing: false, note: '', say: '' }, { $, pic } = env, save = () => env.save(), d = () => save().dump;
-  let cur = null, on = false, taste = null, played = 0, swapAt = 0, was = '', came = 0, turn = 0, spin = 0, beat = -1, tipTo = 0, isWide = true, queue = [], order = [], shown = '', busyRow = '', busyTo = 0; const pulse = {}, sleeves = new Map(), stand = document.createElement('canvas'); stand.width = stand.height = 280;
+  const ui = { view: 'records', at: '', sheet: false, pane: 'tracks', kind: 'voices', plain: true, mine: { guest: '', parts: [...PARTS] }, shuffle: '', choosing: false, note: '', say: '' }, { $, pic } = env, save = () => env.save(), d = () => save().dump;
+  let cur = null, on = false, taste = null, played = 0, swapAt = 0, was = '', came = 0, turn = 0, spin = 0, beat = -1, tipTo = 0, queue = [], order = [], shown = '', busyRow = '', busyTo = 0; const pulse = {}, sleeves = new Map(), stand = document.createElement('canvas'); stand.width = stand.height = 280;
   let dish = null, tape = null; // the soundboard has a volume and a stop of its own
   const now = () => performance.now() / 1000, at = () => byId(STAGES, ui.at) || byId(STAGES, save().stage) || STAGES[0], music = () => env.music(), vol = () => d().vol ?? (opts.musicVol || 65), keep = () => env.persist();
   const setup = () => ui.plain ? { guest: '', parts: [...PARTS] } : { guest: ui.mine.guest, parts: [...ui.mine.parts] }, desk = () => on && cur?.stage === at().id ? cur : { stage: at().id, sec: 'calm', low: false, ...setup() };
@@ -77,7 +77,7 @@ export function dumpScreen(env) {
   }
   function mixer() {
     const q = desk(), s = save(), team = guests(s), g = byId(BOSSES, ui.mine.guest), bits = ui.plain ? PARTS : ui.mine.parts, set = { ...q, ...setup() }, menu = d().menu, free = !lacks(s, set).length, held = d().mixes.some(m => sameMix(m, set));
-    return `<h4>Mixing desk</h4><div class="ad-desk">${DESK.map(([sec, n, icon]) => `<button data-sec="${sec}" aria-pressed="${on && cur.stage === q.stage && q.sec === sec}">${pic(icon)}<b>${n}</b></button>`).join('')}</div>
+    return `<div class="ad-desk">${DESK.map(([sec, n, icon]) => `<button data-sec="${sec}" aria-pressed="${on && cur.stage === q.stage && q.sec === sec}">${pic(icon)}<b>${n}</b></button>`).join('')}</div>
       <button class="rs-switch" role="switch" data-act="adLow" aria-checked="${q.low}"><span>Low health<small>${lacks(s, { ...q, low: true }).includes('low') ? 'A short preview until you collect The Close Call here' : 'Faster and darker, with a heartbeat'}</small></span><i></i></button>
       <div class="ad-two" role="group" aria-label="Which arrangement"><button data-act="adPlain" aria-pressed="${ui.plain}">Original</button><button data-act="adMine" aria-pressed="${!ui.plain}">My mix</button></div>
       <div class="ad-parts" role="group" aria-label="Parts of the band">${PARTS.map(k => `<button class="${k}" data-part="${k}" aria-pressed="${bits.includes(k)}">${partName(k)}</button>`).join('')}</div>
@@ -87,9 +87,11 @@ export function dumpScreen(env) {
       <button class="rs-switch" role="switch" data-act="adCalm" aria-checked="${opts.calm}"><span>Less movement<small>Nothing spins or bounces</small></span><i></i></button>`;
   }
   const controls = () => `<button class="go" data-act="adPlay" aria-label="${on ? 'Stop' : 'Play'}">${on ? STOP + ' Stop' : PLAY + ' Play'}</button><button data-act="adNext" aria-label="Next collected track" ${collected(save()).length ? '' : 'disabled'}>${NEXT}</button><button data-act="adShuffle" aria-label="Shuffle collected" aria-pressed="${ui.shuffle === 'all'}" ${collected(save()).length ? '' : 'disabled'}>${MIX}</button>`;
-  const panel = () => `<div class="st-in ad-in"><div class="st-view ad-view"><canvas id="adBox" role="img" aria-label="A toilet with a record spinning on the seat"></canvas><p id="adState" class="ad-state"></p></div><div id="adNow">${playing()}</div><p id="adSay" class="st-hid" role="status">${ui.say}</p><div class="ad-bar"><span id="adCtl">${controls()}</span><label class="ad-vol"><span>Volume</span><input type="range" id="adVol" min="0" max="100" step="5" value="${vol()}"></label></div><h4 class="ad-of">${TITLES[at().id]}<small>${count(save(), at().id)} of ${TRACKS.length}</small></h4><ul class="ad-tracks" id="adTracks">${rows()}</ul><div id="adMixer">${mixer()}</div></div>`;
-  const strip = () => isWide || !cur ? '' : `<div class="ad-strip"><button data-act="adOpen">${pic('vinyl')}<span><b id="adMini">${nameOf(cur)}</b><small>${byId(STAGES, cur.stage).name}</small></span></button><button data-act="adPlay">${on ? 'Stop' : 'Play'}</button></div>`;
-  const html = () => { isWide = wide(env); return layout(isWide, `<div class="ad-views" role="group" aria-label="Audio Dump">${VIEWS.map(([id, n]) => `<button data-aview="${id}" aria-pressed="${ui.view === id}">${n}</button>`).join('')}</div><div id="adStrip">${strip()}</div>${{ records, mine, board: sounds }[ui.view]()}`, panel, ui.sheet, 'adName'); };
+  /** An album: the turntable and its buttons on the left, its tracks or the mixing desk on the right. */
+  const panel = () => `<div class="ad-in"><section class="ad-deck"><div class="st-view ad-view"><canvas id="adBox" role="img" aria-label="A toilet with a record spinning on the seat"></canvas><p id="adState" class="ad-state"></p></div><div id="adNow">${playing()}</div><p id="adSay" class="st-hid" role="status">${ui.say}</p><div class="ad-bar"><span id="adCtl">${controls()}</span><label class="ad-vol"><span>Volume</span><input type="range" id="adVol" min="0" max="100" step="5" value="${vol()}"></label></div></section><section class="ad-side">${tabs([['tracks', `Tracks, ${count(save(), at().id)} of ${TRACKS.length}`], ['desk', 'Mixing Desk']], ui.pane, TITLES[at().id])}<ul class="ad-tracks" id="adTracks" ${ui.pane === 'tracks' ? '' : 'hidden'}>${rows()}</ul><div id="adMixer" ${ui.pane === 'desk' ? '' : 'hidden'}>${mixer()}</div></section></div>`;
+  /** What is on, at the bottom of every page but the album's own. */
+  const strip = () => !cur || ui.sheet ? '' : `<div class="ad-strip"><button data-act="adOpen">${pic('vinyl')}<span><b id="adMini">${nameOf(cur)}</b><small>${byId(STAGES, cur.stage).name}</small></span></button><button data-act="adNext" aria-label="Next collected track" ${collected(save()).length ? '' : 'disabled'}>${NEXT}</button><button data-act="adPlay" class="go">${on ? STOP + ' Stop' : PLAY + ' Play'}</button></div>`;
+  const html = () => layout(`<div class="ad-views" role="group" aria-label="Audio Dump">${VIEWS.map(([id, n]) => `<button data-aview="${id}" aria-pressed="${ui.view === id}">${n}</button>`).join('')}</div>${{ records, mine, board: sounds }[ui.view]()}`, panel, ui.sheet, 'adName') + `<div id="adStrip">${strip()}</div>`;
   function after() {
     queue = [...env.root().querySelectorAll('[data-sleeve]')]; for (const el of [...queue]) if (sleeves.has(keyOf(el))) draw(el); shown = stated = ''; marks(); $('#adVol')?.addEventListener('input', e => { d().vol = +e.target.value; keep(); const s = env.sound(); if (on && s) { s.player = vol() / 100; s.apply(); } });
     $('#adBoardVol')?.addEventListener('input', e => { ui.boardVol = +e.target.value; dish?.master.gain.setTargetAtTime(ui.boardVol / 100, dish.ctx.currentTime, .02); });
@@ -100,7 +102,7 @@ export function dumpScreen(env) {
   /** Replaces the parts that changed, and keeps the focus where it was. */
   function paint() {
     const f = document.activeElement, sel = f && env.root().contains(f) ? ['act', 'track', 'sec', 'part', 'guest', 'heart'].filter(k => f.dataset[k] !== undefined).map(k => `[data-${k}="${f.dataset[k]}"]`)[0] : '', in_ = f?.closest?.('#adCtl,#adTracks,#adMixer,#adStrip');
-    if ($('#adNow')) { $('#adNow').innerHTML = shown = playing(); $('#adCtl').innerHTML = controls(); $('#adTracks').innerHTML = rows(); $('#adMixer').innerHTML = mixer(); $('.ad-of').innerHTML = `${TITLES[at().id]}<small>${count(save(), at().id)} of ${TRACKS.length}</small>`; } if ($('#adStrip')) $('#adStrip').innerHTML = strip();
+    if ($('#adNow')) { $('#adNow').innerHTML = shown = playing(); $('#adCtl').innerHTML = controls(); $('#adTracks').innerHTML = rows(); $('#adMixer').innerHTML = mixer(); $('[data-pane=tracks]').textContent = `Tracks, ${count(save(), at().id)} of ${TRACKS.length}`; } if ($('#adStrip')) $('#adStrip').innerHTML = strip();
     for (const b of env.root().querySelectorAll('.ad-sum [data-act=adShuffle]')) b.setAttribute('aria-pressed', ui.shuffle === 'all'); marks(); if (sel && in_) env.$('#' + in_.id)?.querySelector(sel)?.focus({ preventScroll: true });
   }
   function sheet(open) { paged(env, ui, open); if (open) $('#adCtl .go')?.focus({ preventScroll: true }); else env.root().querySelector(`[data-rec="${at().id}"]`)?.focus({ preventScroll: true }); }
@@ -121,7 +123,7 @@ export function dumpScreen(env) {
   function note() { if (ui.note && $('#adNow') && ui.note.startsWith('That was')) $('#adNow').insertAdjacentHTML('beforeend', `<p class="ad-need">${pic('lock')} ${ui.note}</p>`); }
   const tune = change => { ui.plain = false; change(); if (on && cur.stage === at().id) { if (ui.mine.guest !== cur.guest && ui.mine.guest) came = now(); const next = { ...cur, ...setup() }; cur = next; perform(music(), cur); } paint(); };
   const seen = id => { const l = save().news.dump, n = l.length; save().news.dump = l.filter(k => !k.startsWith(id + ':')); if (save().news.dump.length !== n) { keep(); env.badges(); env.root().querySelector(`[data-card="${id}"] .nw`)?.remove(); } };
-  function pick(id) { ui.at = id; ui.choosing = false; if (!isWide) { sheet(true); seen(id); return; } paint(); seen(id); face(); env.fx('swish', .5); }
+  function pick(id) { ui.at = id; ui.choosing = false; ui.pane = 'tracks'; env.fx('swish', .5); sheet(true); seen(id); }
   function click(q, el) {
     if (q.aview) { ui.view = q.aview; ui.bin = null; hush(); env.redraw(); $('.rs-scroll').scrollTop = 0; env.root().querySelector(`[data-aview=${q.aview}]`)?.focus({ preventScroll: true }); return true; } if (q.rec) { pick(q.rec); return true; }
     if (q.track) { const t = track(q.track), next = { stage: at().id, sec: t.sec, low: !!t.low, ...setup() }; if (on && sameMix(cur, next)) stop(); else put(next); return true; }
@@ -130,6 +132,7 @@ export function dumpScreen(env) {
     if (q.heart) { const f = d().favs, i = f.indexOf(q.heart); if (i < 0) f.push(q.heart); else f.splice(i, 1); keep(); env.fx('swish', .4); if (ui.view === 'mine') again(); else paint(); return true; }
     if (q.play) { ui.at = q.play.split(':')[0]; ui.plain = true; put(byKey(q.play)); return true; } if (q.mix !== undefined) { const m = d().mixes[+q.mix]; ui.at = m.stage; ui.plain = plainMix(m); ui.mine = { guest: m.guest, parts: [...m.parts] }; put({ ...m }); return true; }
     if (q.bin !== undefined) { if (ui.bin === +q.bin) { d().mixes.splice(+q.bin, 1); ui.bin = null; keep(); } else ui.bin = +q.bin; again(`[data-bin="${q.bin}"]`); return true; }
+    if (q.pane) { ui.pane = q.pane; env.fx('swish', .4); env.root().querySelectorAll('[data-pane]').forEach(b => b.setAttribute('aria-selected', b === el)); $('#adTracks').hidden = q.pane !== 'tracks'; $('#adMixer').hidden = q.pane !== 'desk'; return true; }
     if (q.kind) { ui.kind = q.kind; hush(); again(); return true; } if (q.hit) { hit(q.hit); return true; }
     const own = { adPlay() { if (on) stop(); else put(cur && cur.stage === at().id && !lacks(save(), cur).length ? cur : { stage: at().id, sec: 'calm', low: false, ...setup() }); if (ui.view !== 'records') paint(); }, adNext() { skip(); }, adShuffle() { ui.shuffle = ui.shuffle === 'all' ? '' : 'all'; if (ui.shuffle) { order = []; skip(); } else paint(); }, adFavs() { ui.shuffle = ui.shuffle === 'favs' ? '' : 'favs'; if (ui.shuffle) { order = []; if (list().length) skip(); } else paint(); el.isConnected && el.setAttribute('aria-pressed', ui.shuffle === 'favs'); },
       adLow() { const q_ = desk(); put({ ...q_, ...setup(), low: !q_.low }); }, adPlain() { ui.plain = true; if (on && cur.stage === at().id) { cur = { ...cur, ...setup() }; perform(music(), cur); } paint(); }, adMine() { tune(() => {}); }, adChoose() { ui.choosing = !ui.choosing; paint(); },
@@ -137,6 +140,6 @@ export function dumpScreen(env) {
       adCalm() { setOpt('calm', !opts.calm); paint(); }, adOpen() { ui.at = cur.stage; sheet(true); }, adQuiet() { hush(); }, unsheet() { sheet(false); } }[q.act]; own?.(); return !!own;
   }
   function again(focus) { const y = $('.rs-scroll')?.scrollTop || 0; env.redraw(); $('.rs-scroll').scrollTop = y; if (focus) env.root().querySelector(focus)?.focus({ preventScroll: true }); }
-  return { ui, html, after, frame, click, quit, refresh() {}, get busy() { return on || !!music()?.force; }, playing: () => on ? cur : null, close() { if (ui.sheet && !isWide) { sheet(false); return true; } if (ui.choosing) { ui.choosing = false; paint(); return true; } return false; }, open(id) { ui.view = 'records'; ui.at = byId(STAGES, id) ? id : ''; ui.sheet = !!ui.at && !wide(env); if (ui.at) seenSoon(id); }, visit() { ui.sheet = false; ui.choosing = false; ui.bin = null; }, at: () => ui.at ? { id: ui.at } : null };
+  return { ui, html, after, frame, click, quit, refresh() {}, get busy() { return on || !!music()?.force; }, playing: () => on ? cur : null, close() { if (ui.sheet) { sheet(false); return true; } if (ui.choosing) { ui.choosing = false; paint(); return true; } return false; }, open(id) { ui.view = 'records'; ui.at = byId(STAGES, id) ? id : ''; ui.sheet = !!ui.at; ui.pane = 'tracks'; if (ui.at) seenSoon(id); }, visit() { ui.sheet = false; ui.choosing = false; ui.bin = null; }, at: () => ui.at ? { id: ui.at } : null };
   function seenSoon(id) { setTimeout(() => seen(id), 0); }
 }

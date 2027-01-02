@@ -41,16 +41,43 @@ export const bodyKit = kit => {
   const J = (c, x, y, rot, fn, sx = 1, sy = sx, dx = 0, dy = 0) => { c.save(); c.translate(x + dx, y + dy); c.rotate(rot); c.scale(sx, sy); c.translate(-x, -y); fn(); c.restore(); };
   /** Two bones from a shoulder to a hand. They stretch before they come off. */
   const bones = (x, y, a, b, len, bend) => { const d = hypot(a - x, b - y) || 1, l = max(len, d / 1.97), h = sqrt(max(0, l * l - d * d / 4)) * bend; return [(x + a) / 2 - (b - y) / d * h, (y + b) / 2 + (a - x) / d * h]; };
-  const limb = (c, q, w, x, y, a, b, len, bend = 1, edge = 4) => { const e = bones(x, y, a, b, len, bend); for (const [col, z] of [[INK, w + edge * 2], [q, w]]) { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (e[0] - x) * .55, y + (e[1] - y) * .55, ...e); c.quadraticCurveTo(e[0] + (a - e[0]) * .2, e[1] + (b - e[1]) * .2, a, b); c.strokeStyle = col; c.lineWidth = z; c.stroke(); } return e; };
-  /** An arm with a hand, posed by the attack. o: skin, r, len, item(c) drawn in the hand, still (0-1, less pose), by [x, y] a push of its own. */
-  const arm = (c, p, s, q, w, x, y, hx, hy, o = {}) => {
-    const [dx, dy, r] = reach(p, s), k = 1 - (o.still || 0), a = hx + dx * k + (o.by?.[0] || 0), b = hy + dy * k + (o.by?.[1] || 0), e = limb(c, q, w, x, y, a, b, o.len || hypot(hx - x, hy - y) * .62, o.bend ?? -s), turn = (o.rot || 0) + r * k;
-    if (o.item && !o.over) at(c, a, b, 1, () => o.item(c), turn); circle(c, a, b, o.r || w * .68); ink(c, o.skin || q, 4); if (o.item && o.over) at(c, a, b, 1, () => o.item(c), turn); void e; return [a, b, turn];
+  const bend3 = (c, x, y, e, a, b, col, w) => { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + (e[0] - x) * .55, y + (e[1] - y) * .55, ...e); c.quadraticCurveTo(e[0] + (a - e[0]) * .2, e[1] + (b - e[1]) * .2, a, b); c.strokeStyle = col; c.lineWidth = w; c.stroke(); };
+  const limb = (c, q, w, x, y, a, b, len, bend = 1, edge = 4) => { const e = bones(x, y, a, b, len, bend); bend3(c, x, y, e, a, b, INK, w + edge * 2); bend3(c, x, y, e, a, b, q, w); return e; };
+  /** What the body wears right now, and its outline if it is known, so that arms can grow out of it. Set by chest(), wear() or dress(), cleared before every drawing. */
+  const suit = { q: '', path: null, at: null };
+  const dress = (q, c, path) => { suit.q = q; suit.path = path ? typeof path === 'string' ? new Path2D(path) : path : null; suit.at = path && c.getTransform ? c.getTransform() : null; };
+  const wear = (c, d, q, w = 4) => { sh(c, d, q, w); dress(q, c, d); };
+  const PLANE = 'M-900 -900H900V900H-900Z';
+  /** Paints everywhere but on the body near the shoulder x, y. There an arm and its body share one outline; farther along, the arm may cross the body. */
+  const beyond = (c, x, y, r, paint) => {
+    if (!suit.at) return paint(); const ring = k => { const p = new Path2D(); p.arc(x, y, k, 0, TAU); return p; }, rest = new Path2D(PLANE); rest.addPath(ring(r));
+    c.save(); c.clip(rest, 'evenodd'); paint(); c.restore();
+    const off = new Path2D(PLANE), m = c.getTransform(); off.addPath(suit.path); c.save(); c.clip(ring(r + 1)); c.setTransform(suit.at); c.clip(off, 'evenodd'); c.setTransform(m); paint(); c.restore();
   };
+  /** A short sleeve from the shoulder x, y towards e. */
+  const cuff = (c, w, x, y, e, coat) => { const d = hypot(e[0] - x, e[1] - y) || 1, l = min(d * .8, w * .95), u = [(e[0] - x) / d, (e[1] - y) / d], line = (col, z, n) => { c.beginPath(); c.moveTo(x, y); c.lineTo(x + u[0] * n, y + u[1] * n); c.lineCap = 'butt'; c.strokeStyle = col; c.lineWidth = z; c.stroke(); c.lineCap = 'round'; }; beyond(c, x, y, w * .5 + 11, () => line(INK, w + 12, l + 4)); line(coat, w + 4, l); circle(c, x, y, w * .5 + 1); c.fillStyle = coat; c.fill(); };
+  /** A limb that grows out of a body that is already there, and covers nothing on it. In the coat's color it opens straight into the body, in any
+      other color it comes out of a short sleeve, or with vest out of an armhole. */
+  const sleeve = (c, q, w, x, y, a, b, len, bend, coat = suit.q, vest = false) => {
+    if (!coat) return limb(c, q, w, x, y, a, b, len, bend); const e = bones(x, y, a, b, len, bend), one = coat === q;
+    beyond(c, x, y, w * .5 + 11, () => bend3(c, x, y, e, a, b, INK, w + 8)); if (one) bend3(c, x, y, e, a, b, q, w); else { beyond(c, x, y, w * .5 + 11, () => bend3(c, x, y, e, a, b, q, w)); if (!vest) cuff(c, w, x, y, e, coat); } return e;
+  };
+  /** An arm with a hand, posed by the attack. o: skin, r, len, item(c) drawn in the hand, still (0-1, less pose), by [x, y] a push of its own,
+      on the color it grows out of when that is not the chest, behind when the body is painted over the shoulder afterwards. */
+  const arm = (c, p, s, q, w, x, y, hx, hy, o = {}) => {
+    const coat = o.behind ? '' : o.on || suit.q; if (!o.fixed) { if (coat) x -= s * 2; else { x -= s * 5; y -= 3; } if (!o.still) { const d = hypot(hx - x, hy - y) || 1, far = min(40, w * 2.700); if (d < far) { hx = x + (hx - x) * far / d; hy = y + (hy - y) * far / d; } } }
+    const [dx, dy, r] = reach(p, s), k = 1 - (o.still || 0), a = hx + dx * k + (o.by?.[0] || 0), b = hy + dy * k + (o.by?.[1] || 0), turn = (o.rot || 0) + r * k; sleeve(c, q, w, x, y, a, b, o.len || max(w * 1.500, hypot(hx - x, hy - y) * .58), o.bend ?? -s, coat, o.vest);
+    if (o.item && !o.over) at(c, a, b, 1, () => o.item(c), turn); circle(c, a, b, o.r || w * .68); ink(c, o.skin || q, 4); if (o.item && o.over) at(c, a, b, 1, () => o.item(c), turn); return [a, b, turn];
+  };
+  /** A plunger held cup out: the stick goes into the round top and the wide rim faces away. Gripped at 0, 0, pointing up. */
+  const plunger = (c, back = 24, reach = 30, k = 1) => at(c, 0, 0, k, () => { const y = -reach; stroke(c, INK, 13, [0, back], [0, y]); stroke(c, '#d09a5a', 6, [0, back], [0, y]); sh(c, `M-8 ${y + 3}Q-22 ${y - 1} -21 ${y - 20}H21Q22 ${y - 1} 8 ${y + 3}Z`, '#d8463c', 4.5); li(c, '#ff9a88', 4, `M-13 ${y - 12}Q-12 ${y - 6} -7 ${y - 4}`); box(c, -27, y - 29, 54, 11, 5.5); ink(c, '#b43c32', 4.5); });
+  /** A hand on top of what it holds. */
+  const fist = (c, x, y, r, q) => { circle(c, x, y, r); ink(c, q, 4); };
+  const body = (c, coat, skin, w = 38) => { const p = new Path2D(); p.roundRect(-w, -8, w * 2, 62, 18); dress(coat, c, p); torso(c, coat, skin, w); };
   /** Two legs that take steps. y is the hip, len the length down to the floor. */
   const legs = (c, p, q, w, y, gap, len, shoe = INK, o = {}) => { for (const s of [-1, 1]) { const g = p.gait + (s > 0 ? PI : 0), lift = max(0, sin(g)) * 11 * p.go + (p.cue === 'jump' ? p.on * 8 : 0), step = cos(g) * 12 * p.go, x = s * gap, fx = x * (o.wide || 1.1) + step + (p.cue === 'rush' && p.wind ? (s > 0 ? -1 : 1) * p.wind * 8 * abs(sin(p.t * 20)) : 0), fy = y + len - lift; limb(c, q, w, x, y, fx, fy, len * .56, s * .7 + .3); box(c, fx - w * .8, fy - 4, w * 2.1, 10, 5); ink(c, shoe, 3.5); } };
   /** The usual torso, breathing. */
-  const chest = (c, p, coat, w = 38, y = -8, h = 60) => { const b = sin(p.t * 2.4) * 1.2 + p.wind * 2; box(c, -w - b, y - b * .6, (w + b) * 2, h, 18); ink(c, coat); };
+  const chest = (c, p, coat, w = 38, y = -8, h = 60) => { const b = sin(p.t * 2.4) * 1.2 + p.wind * 2, o = new Path2D(); o.roundRect(-w - b, y - b * .6, (w + b) * 2, h, 18); dress(coat, c, o); box(c, -w - b, y - b * .6, (w + b) * 2, h, 18); ink(c, coat); };
   /** The head: tilts, lags behind the body and follows the player. */
   const head = (c, p, fn, x = 0, y = -8, k = 1) => J(c, x, y, (p.look[0] * .07 + p.sway * .13 + sin(p.t * 1.6) * .035) * k - p.hit * .22 + (p.cue === 'rush' ? p.on * .12 : 0), fn, 1 + p.act * .03, 1 - p.wind * .05 + p.bob * .04, p.look[0] * 2, p.wind * 3 - p.act * 3 + p.look[1] * 1.5);
   /** Its own eyes and mouth, from run-faces.mjs. */
@@ -82,5 +109,5 @@ export const bodyKit = kit => {
   const fly = (c, u, x, y, vx, vy, spin, fn, g = 180) => { if (u < 1) at(c, x + vx * u, y + vy * u + g * u * u, 1, () => { const was = c.globalAlpha; c.globalAlpha = was * clamp((1 - u) * 3); fn(); c.globalAlpha = was; }, spin * u); };
   const poof = (c, u, x, y, r, q = '#fff') => { if (u <= 0 || u >= 1) return; const was = c.globalAlpha; for (let i = 0; i < 9; i++) { c.globalAlpha = was * (1 - u); oval(c, x + cos(i * .7) * u * r, y + sin(i * .7) * u * r * .8, r * .38 * (1 - u * .4), r * .34 * (1 - u * .4), i % 2 ? q : '#dfe6ea'); } c.globalAlpha = was; };
   const sign = (c, x, y, text, z = 14, u = 1, q = '#c4304e') => { if (u > 0) at(c, x, y, u, () => { c.font = `900 ${z}px system-ui`; const w = max(z * 2, c.measureText(text).width / 1 + 14); box(c, -w / 2, -z * .85, w, z * 1.7, 4); ink(c, '#fffdf4', 3); T.word(c, text, 0, 1, z, q); }); };
-  return { ...kit, ...T, torso, limb3, J, bones, limb, arm, legs, chest, head, eyes, mouth, tail, chain, flame, drip, glow, wheel, crack, spray, steam, drop, chip, smile, sweat, vein, fly, poof, sign, clamp, ease, ramp, rnd, TAU, sin, cos, abs, max, min, floor, PI, still: kit.eyes };
+  return { ...kit, ...T, torso, limb3, J, bones, limb, sleeve, cuff, beyond, wear, dress, suit, fist, plunger, body, arm, legs, chest, head, eyes, mouth, tail, chain, flame, drip, glow, wheel, crack, spray, steam, drop, chip, smile, sweat, vein, fly, poof, sign, clamp, ease, ramp, rnd, TAU, sin, cos, abs, max, min, floor, PI, still: kit.eyes };
 };

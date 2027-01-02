@@ -3,16 +3,16 @@
 import { BUTTS, WEAPONS, PASSIVES, DEALS, COMBOS, EVENTS, BOOSTS, AILMENTS, STAGES, ENEMIES, GOBLIN, AI_TEXT, BOSSES, STATS, describe, byId } from './run-data.mjs';
 import { RIVALS, BIOS } from './run-lore.mjs';
 import { SECTIONS, BASICS, RISKS, typeLine, modifiers, sheet as numbersOf, levels, starters, dealFacts, ailFacts, stageFacts, controls, search } from './run-facts.mjs';
-import { EVERY, knows } from './run-crapendium.mjs';
+import { knows } from './run-crapendium.mjs';
 import { met } from './run-bossfile.mjs';
 import { shut, goalText, part, partText, foundOf } from './run-arms.mjs';
 import { Show } from './run-practice.mjs';
-import { TICK, fit, wide, seen, layout, paged, face, link, bar, empty, clock, int, safe } from './run-parts.mjs';
+import { TICK, ARROWS, fit, seen, layout, paged, link, bar, empty, clock, int, safe } from './run-parts.mjs';
 
 const ONE = Object.fromEntries(SECTIONS.map(s => [s.id, s])), PLURAL = { foe: 'Enemies' };
 export function manualScreen(env) {
-  const ui = { sec: '', at: '', find: '', sheet: false, evo: false }, { $, pic, chips } = env; let isWide = null, show = null, stills = [], clips = [], turn = 0;
-  const save = () => env.save(), sec = () => ONE[ui.sec], list = () => sec().list(save()), now = () => sec() && (list().find(e => e.id === ui.at) || (isWide ? list()[0] : null)), got = s => s.found?.(save()), mark = def => describe(def.mods || {});
+  const ui = { sec: '', at: '', find: '', sheet: false, evo: false }, { $, pic, chips } = env; let show = null, stills = [], clips = [], turn = 0;
+  const save = () => env.save(), sec = () => ONE[ui.sec], list = () => sec().list(save()), now = () => sec() && list().find(e => e.id === ui.at), got = s => s.found?.(save()), mark = def => describe(def.mods || {});
   const effect = d => d.text ? [{ text: d.text, good: BOOSTS.includes(d) }] : mark(d), row = (n, v) => `<div><dt>${n}</dt><dd>${v}</dd></div>`, set = l => `<div class="rs-chips">${chips(l)}</div>`, mug = b => link(`butt:${b.id}`, `${pic(b.icon)}${b.name}`, 'tag'), faces = l => `<div class="gd-tags">${l.map(mug).join('')}</div>`;
   const beat = id => got(ONE.foe).includes(id), known = d => knows(save(), d), boss = d => known(d) ? link(`boss:${d.id}`, `${pic('foe:' + d.id)}${d.name}`, 'tag') : `<span class="tag">${pic('lock')}???</span>`;
 
@@ -24,7 +24,7 @@ export function manualScreen(env) {
 
   // ---- A chapter -------------------------------------------------------------------------------
   function item(e, s, away = false) {
-    const f = got(s), met = !f || f.includes(e.id), foe = s.id === 'foe'; if (e.off) return `<button class="gd-item off${!away && now()?.id === e.id ? ' on' : ''}" data-entry="${s.id}:${e.id}" ${away ? '' : `aria-pressed="${now()?.id === e.id}"`} aria-label="${e.name === '???' ? 'Unknown evolution' : e.name}. Locked. ${e.text}"><i>${pic(e.icon)}</i><span><b>${e.name}</b><small>${e.text}</small>${s.id === 'weapon' ? meter(e.id) : ''}</span><em class="gd-lock">${pic('lock')}</em></button>`; return `<button class="gd-item${!away && now()?.id === e.id ? ' on' : ''}${met ? '' : ' fresh'}${foe && !met ? ' dark' : ''}" data-entry="${s.id}:${e.id}" ${away ? '' : `aria-pressed="${now()?.id === e.id}"`}>${foe ? `<canvas data-foe2="${e.id}" width="84" height="84"></canvas>` : `<i>${pic(e.icon)}</i>`}<span><b>${foe && !met ? '???' : e.name}</b><small>${foe && !met ? 'Not beaten yet' : `${away ? `${s.name}. ` : ''}${e.text}`}</small></span>${f && met ? TICK : ''}</button>`;
+    const f = got(s), met = !f || f.includes(e.id), foe = s.id === 'foe'; if (e.off) return `<button class="gd-item off" data-entry="${s.id}:${e.id}" aria-label="${e.name === '???' ? 'Unknown evolution' : e.name}. Locked. ${e.text}"><i>${pic(e.icon)}</i><span><b>${e.name}</b><small>${e.text}</small>${s.id === 'weapon' ? meter(e.id) : ''}</span><em class="gd-lock">${pic('lock')}</em></button>`; return `<button class="gd-item${met ? '' : ' fresh'}${foe && !met ? ' dark' : ''}" data-entry="${s.id}:${e.id}">${foe ? `<canvas data-foe2="${e.id}" width="84" height="84"></canvas>` : `<i>${pic(e.icon)}</i>`}<span><b>${foe && !met ? '???' : e.name}</b><small>${foe && !met ? 'Not beaten yet' : `${away ? `${s.name}. ` : ''}${e.text}`}</small></span>${f && met ? TICK : ''}</button>`;
   }
   /** How far along a locked weapon is, when there is something to count. */
   function meter(id) { const t = partText(save(), id), [n, of] = part(save(), id); return t ? `<u class="gd-far"><s style="width:${n / of * 100}%"></s><q>${t}</q></u>` : ''; }
@@ -33,7 +33,7 @@ export function manualScreen(env) {
     const s = sec(), f = got(s), n = list().length, head = `<div class="gd-head"><h3>${pic(s.icon)}${s.name}</h3><small>${s.id === 'weapon' ? `${foundOf(save())} of ${n} unlocked` : f ? `${f.length} of ${n} discovered` : ''}</small></div>`;
     if (s.id === 'start') return `<div class="rs-scroll">${head}${first()}<div class="gd-more"><button data-act="tryNow" class="go">${pic('duck')}<span><b>Try it</b>A room where nothing can stop you</span></button><button data-sec="keys">${pic('pad')}<span><b>Controls</b>Keyboard, controller and touch</span></button></div></div>`;
     if (s.id === 'keys') return `<div class="rs-scroll">${head}<div class="gd-keys">${controls().map(c => `<section><h4>${pic(c.icon)}${c.name}</h4><dl>${c.rows.map(r => row(...r)).join('')}</dl></section>`).join('')}</div><div class="gd-more"><button data-act="settings">${pic('gear')}<span><b>Change them</b>Every key and button can be moved in Settings</span></button></div></div>`;
-    return layout(isWide, `${head}<div class="gd-list">${list().map(e => item(e, s)).join('')}</div>`, panel, ui.sheet && now());
+    return layout(`${head}<div class="gd-list">${list().map(e => item(e, s)).join('')}</div>`, panel, ui.sheet && now());
   }
 
   // ---- One page -----------------------------------------------------------------------------------
@@ -82,7 +82,11 @@ export function manualScreen(env) {
     super(id) { const b = byId(BUTTS, id); return { head: head(b.sup.icon, b.sup.name, b.name), body: `${live(`${b.sup.name} in use`)}<p>${b.sup.text}</p>${faces([b])}`, foot: `<button class="go" data-act="tryIt">Try it</button>` }; },
     job(id) { const e = list().find(q => q.id === id), [kind, ...rest] = e.text.split('. '); return { head: head(e.icon, e.name, kind), body: `<p>${rest.join('. ')}.</p>` }; },
   };
-  function panel() { const e = now(); if (!e) return ''; const p = PAGES[ui.sec](e.id); return `<div class="st-in gd-page">${p.head}${p.body}</div>${p.foot ? `<div class="st-go">${p.foot}</div>` : ''}`; }
+  /** A page, with the ones before and after it in the same chapter one click away. */
+  function panel() {
+    const e = now(), p = PAGES[ui.sec](e.id), l = list(), i = l.findIndex(q => q.id === e.id), step = (d, q = l[(i + d + l.length) % l.length]) => `<button data-entry="${ui.sec}:${q.id}" data-step="${d}" aria-label="${d < 0 ? 'Previous' : 'Next'}">${ARROWS[d]}</button>`;
+    return `<nav class="gd-nav" aria-label="${sec().name}"><button data-act="unsheet">${pic(sec().icon)}All ${sec().name}</button><span>${i + 1} of ${l.length}</span>${step(-1)}${step(1)}</nav><div class="gd-page">${p.head}<div class="gd-cols">${p.body}${p.foot ? `<div class="gd-go">${p.foot}</div>` : ''}</div></div>`;
+  }
 
   // ---- Painting ----------------------------------------------------------------------------------------
   const demo = (el, act, o = {}) => { const butt = o.butt || save().butt; return new Show(el, butt, act, { calm: env.calm(), flashes: env.flashes(), fit: o.butt ? [] : save().worn, ...o }); };
@@ -93,26 +97,26 @@ export function manualScreen(env) {
   }
   function portraits() { for (const el of env.root().querySelectorAll('[data-foe2]')) env.foe(el, byId([...ENEMIES, GOBLIN], el.dataset.foe2), !beat(el.dataset.foe2)); }
   function after() {
-    isWide = wide(env); show = null; portraits(); clips = [...env.root().querySelectorAll('[data-clip]')].map(el => ({ el, show: null })); const f = $('#gdFind'); f?.addEventListener('input', () => { ui.find = f.value; $('[data-act=unfind]').hidden = !ui.find; const box = $('#gdBody'); box.innerHTML = ui.find.trim() ? results() : chapters(); portraits(); });
+    show = null; portraits(); clips = [...env.root().querySelectorAll('[data-clip]')].map(el => ({ el, show: null })); const f = $('#gdFind'); f?.addEventListener('input', () => { ui.find = f.value; $('[data-act=unfind]').hidden = !ui.find; const box = $('#gdBody'); box.innerHTML = ui.find.trim() ? results() : chapters(); portraits(); });
     if (env.calm()) { big()?.frame(.05); for (const c of clips) { c.show = clipOf(c.el); for (let i = 0; i < 24; i++) c.show.frame(.05); } }
   }
   function frame(at, dt) {
-    if (ui.sec && isWide !== wide(env)) { ui.sheet = false; env.redraw(); return; } if (env.calm()) return; big()?.frame(dt); const box = $('.rs-scroll'), up = clips.filter(c => seen(c.el, box)); if (!up.length) return;
+    if (env.calm()) return; big()?.frame(dt); const box = $('.rs-scroll'), up = clips.filter(c => seen(c.el, box)); if (!up.length) return;
     // All of them move, as many each frame as fit in a few milliseconds. The rest go first next time, and catch up on the time they missed.
     const from = performance.now(); for (const c of up) c.late = Math.min(.1, (c.late || 0) + dt); for (let i = 0; i < up.length && (!i || performance.now() - from < 7); i++) { const c = up[turn++ % up.length]; c.show ??= clipOf(c.el); c.show.frame(c.late); c.late = 0; }
   }
 
   // ---- Touching things -----------------------------------------------------------------------------------
-  function refresh(top) { const p = $('.st-panel'); if (!p) return; show = null; p.innerHTML = panel(); portraits(); if (top) face(); if (env.calm()) big()?.frame(.05); }
-  function sheet(on) { const at = ui.at; paged(env, ui, on); (on ? $('.rs-top .bk') : env.root().querySelector(`[data-entry="${ui.sec}:${at}"]`))?.focus({ preventScroll: true }); }
-  function pick(s, id) { const same = ui.sec === s; ui.sec = s; ui.at = id; ui.evo = s === 'evo'; env.fx('swish', .4); if (!same || !isWide) { if (isWide) env.redraw(); else sheet(true); if (!same) env.root().querySelector('.gd-item.on')?.scrollIntoView({ block: 'center' }); return; } env.root().querySelectorAll('.gd-item').forEach(el => { const on = el.dataset.entry === `${s}:${id}`; el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); }); refresh(true); }
+  function refresh() { if (!$('.gd-page')) return; show = null; $('.st-page').innerHTML = panel(); portraits(); if (env.calm()) big()?.frame(.05); }
+  function sheet(on) { const at = ui.at; paged(env, ui, on); if (!on) ui.at = ''; (on ? $('.rs-top .bk') : env.root().querySelector(`[data-entry="${ui.sec}:${at}"]`))?.focus({ preventScroll: true }); }
+  function pick(s, id, step) { ui.sec = s; ui.at = id; ui.evo = s === 'evo'; env.fx('swish', .4); sheet(true); if (step) $(`[data-step="${step}"]`)?.focus({ preventScroll: true }); }
   function chapterOf(id) { ui.sec = id; ui.at = ''; ui.sheet = false; ui.evo = id === 'evo'; env.redraw(); const b = $('.rs-scroll'); if (b) b.scrollTop = 0; (id ? $('.rs-top .bk') : $('.gd-cards button'))?.focus({ preventScroll: true }); }
   function click(d) {
-    if (d.sec) { env.fx('swish', .5); chapterOf(d.sec); return true; } if (d.entry) { const [s, id] = d.entry.split(':'); pick(s, id); return true; }
+    if (d.sec) { env.fx('swish', .5); chapterOf(d.sec); return true; } if (d.entry) { const [s, id] = d.entry.split(':'); pick(s, id, d.step); return true; }
     const own = { chapters() { const was = ui.sec; chapterOf(''); env.root().querySelector(`[data-sec="${was}"]`)?.focus(); }, unsheet: () => sheet(false), unfind() { ui.find = ''; env.redraw(); $('#gdFind').focus(); }, base() { ui.evo = false; if (ui.sec === 'evo') ui.sec = 'weapon'; refresh(); }, evolved() { ui.evo = true; refresh(); }, tryNow: () => env.practice({}), tryIt: () => env.practice(ui.sec === 'super' ? { butt: now().id } : { weapon: now().id, level: ui.evo ? 'evo' : 1 }), planner: () => env.go('plan:') }[d.act]; own?.(); return !!own;
   }
-  return { ui, html() { isWide = wide(env); return ui.sec ? chapter() : landing(); }, after, frame, click, refresh, at: () => ui.sec ? { id: `${ui.sec}|${ui.at}` } : null,
+  return { ui, html: () => ui.sec ? chapter() : landing(), after, frame, click, refresh, at: () => ui.sec ? { id: `${ui.sec}|${ui.at}` } : null,
     /** From a link: open('lob', 'weapon'). Coming back: open('weapon|lob', '', true). */
-    open(id, kind, back) { if (back) [ui.sec, ui.at] = id.split('|'); else { ui.sec = kind === 'rule' ? 'rule' : kind; ui.at = id; ui.evo = kind === 'evo'; ui.sheet = !wide(env); } if (!ONE[ui.sec]) ui.sec = ''; },
-    close() { if (ui.sheet && !isWide) { sheet(false); return true; } if (ui.sec) { click({ act: 'chapters' }); return true; } return false; }, up() { if (!ui.sec) return false; click({ act: 'chapters' }); return true; }, visit() { ui.sheet = false; ui.sec = ''; } };
+    open(id, kind, back) { if (back) [ui.sec, ui.at] = id.split('|'); else { ui.sec = kind; ui.at = id; ui.evo = kind === 'evo'; } if (!ONE[ui.sec]) ui.sec = ''; ui.sheet = !!ui.at; },
+    close() { if (ui.sheet) { sheet(false); return true; } if (ui.sec) { click({ act: 'chapters' }); return true; } return false; }, up() { if (!ui.sec) return false; click({ act: 'chapters' }); return true; }, visit() { ui.sheet = false; ui.sec = ui.at = ''; } };
 }

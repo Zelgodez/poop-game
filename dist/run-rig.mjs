@@ -18,15 +18,16 @@ const TAU = Math.PI * 2, { sin, cos, abs, max, min, floor, PI, hypot } = Math;
 export const CUES = { charge: 'rush', ring: 'slam', aimed: 'throw', spiral: 'spin', summon: 'call', wall: 'sweep', mines: 'throw', blink: 'spin', pull: 'inhale', stomp: 'jump', rain: 'call', cross: 'point', sweep: 'sweep', sprinkler: 'spin', blow: 'blow', spills: 'throw', cage: 'point', chase: 'point', diapers: 'throw', tantrum: 'slam', cooler: 'throw', mop: 'sweep', beam: 'blow', flood: 'call', quake: 'slam', stream: 'blow', slams: 'jump', rampage: 'rush', vacuum: 'inhale', debris: 'throw', family: 'call' };
 
 export const rigs = kit => {
-  const { INK, oval, circle, box, stroke, star } = kit, K = bodyKit(kit), { glow, at, sh } = K;
+  const { INK, oval, circle, box, stroke, star, ink } = kit, K = bodyKit(kit), { glow, at, sh } = K;
   const BODIES = Object.assign({}, ...[bodies0, bodies1, bodies2, bodies3, bodies4, bodies5, bodies6, bodies7].map(make => make(K)));
+  for (const b of Object.values(BODIES)) { const paint = b.draw; b.draw = (...a) => { K.dress(''); paint(...a); }; }
   const RIGS = Object.fromEntries(Object.entries(BODIES).map(([id, b]) => [id, b.draw]));
   /** Portraits and small copies show the same body, standing still. */
   const still = Object.fromEntries(Object.entries(BODIES).map(([id, b]) => [id, (c, f, turn = 0, flip = false) => { const z = .74 * (b.fit || 1), was = mood.style; mood.style = was || fileOf(id).face || ''; mood.rage = 0; c.save(); c.scale(z, z); c.translate(0, 4 + (b.low || 0)); mirror(flip); b.draw(c, f, { ...REST, gait: turn * PI / 4, t: REST.t + turn * .2 }); mirror(false); c.restore(); mood.style = was; }]));
   still.hellhead = (c, f) => BODIES.cerberus.draw(c, f, { ...REST, only: true });
 
-  /** Wounds painted onto a boss, by how it will end. Drawn with source-atop, so they stay inside its outline. */
-  const spots = (seed, n, fn) => { for (let i = 0; i < n; i++) { let x = -54 + rnd(seed + i * 3) * 108; const y = -50 + rnd(seed + i * 3 + 1) * 104; if (abs(x) < 27 && y > -48 && y < 16) x += x < 0 ? -27 : 27; fn(x, y, rnd(seed + i * 3 + 2), i); } }; // off the face
+  /** Wounds painted onto a boss, by how it will end. */
+  const spots = (seed, n, fn) => { for (let i = 0; i < n; i++) { let x = -54 + rnd(seed + i * 3) * 108; const y = -50 + rnd(seed + i * 3 + 1) * 104; if (abs(x) < 27 && y > -48 && y < 26) x += x < 0 ? -27 : 27; fn(x, y, rnd(seed + i * 3 + 2), i); } }; // off the face
   const fissure = (c, x, y, u, w, q) => { c.beginPath(); c.moveTo(x, y); let a = u * TAU; for (let i = 0; i < 4; i++) { a += (rnd(x + i * 7) - .5) * 1.8; x += cos(a) * 13; y += sin(a) * 13; c.lineTo(x, y); } c.strokeStyle = q; c.lineWidth = w; c.stroke(); };
   const WEAR = {
     shatter(c, s, h) { spots(s, 5 + h * 5, (x, y, u) => { fissure(c, x, y, u, 6, INK); fissure(c, x, y, u, h > 1 ? 2.500 : 0.01, '#9ff0ff'); }); },
@@ -35,11 +36,11 @@ export const rigs = kit => {
     burn(c, s, h) { spots(s, 6 + h * 6, (x, y, u) => { oval(c, x, y, 11 + u * 11, 8 + u * 8, '#2a1410bb', u * 3); oval(c, x, y, 4 + u * 5, 3 + u * 3, h > 1 ? '#ffb03a' : '#d8502a', u * 3); }); },
     glitch(c, s, h) { spots(s, 9 + h * 9, (x, y, u, i) => { c.fillStyle = ['#ff2fa8cc', '#2fffe0cc', '#1b1530cc', '#fff27acc'][i % 4]; c.fillRect(x - 10, y, 14 + u * 28, 5 + u * 7); }); },
     swarm(c, s, h) { spots(s, 5 + h * 5, (x, y, u) => { oval(c, x, y, 5 + u * 7, 5 + u * 6, INK); oval(c, x + 1, y + 1, 3 + u * 5, 3 + u * 4, '#0c0718'); }); },
-    confetti(c, s, h) { spots(s, 5 + h * 4, (x, y, u) => at(c, x, y, 1, () => { stroke(c, INK, 4, [-14, 0], [14, 0]); for (let i = -2; i < 3; i++) stroke(c, INK, 3, [i * 6, -6], [i * 6, 6]); }, u * 3)); },
+    confetti(c, s, h) { spots(s, 3 + h * 4, (x, y, u) => at(c, x, y, 1, () => { stroke(c, INK, 4, [-14, 0], [14, 0]); for (let i = -2; i < 3; i++) stroke(c, INK, 3, [i * 6, -6], [i * 6, 6]); }, u * 3)); },
     deflate(c, s, h) { spots(s, 3 + h * 3, (x, y, u) => at(c, x, y, 1, () => { box(c, -12, -9, 24, 18, 3); c.fillStyle = '#ffffffaa'; c.fill(); c.setLineDash([4, 4]); c.strokeStyle = INK; c.lineWidth = 2.500; c.stroke(); c.setLineDash([]); }, u * 3)); },
     nova(c, s, h) { spots(s, 5 + h * 5, (x, y, u) => { fissure(c, x, y, u, 9, '#ff7a2a99'); fissure(c, x, y, u, 3.500, '#fff3c0'); }); },
     spiral(c, s, h) { spots(s, 3 + h * 3, (x, y, u) => { c.beginPath(); for (let i = 0; i < 18; i++) c.lineTo(x + cos(i * .7) * i * .9, y + sin(i * .7) * i * .9); c.strokeStyle = '#7fe9ffcc'; c.lineWidth = 4; c.stroke(); }); },
-    poof(c, s, h) { spots(s, 3 + h * 3, (x, y, u) => at(c, x, y, 1, () => { for (const a of [-.7, .7]) at(c, 0, 0, 1, () => { box(c, -14, -5, 28, 10, 5); c.fillStyle = '#f7d9b0'; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }, a); }, u)); },
+    poof(c, s, h) { const at4 = [[31, 42], [-31, 46], [-21, -60], [38, -4], [22, -58]]; for (let i = 0; i < 2 + Math.round(h * 3); i++) { const [x, y] = at4[(s + i) % 5]; at(c, x, y, 1, () => { for (const a of i % 2 ? [0] : [-.75, .75]) at(c, 0, 0, 1, () => { box(c, -12, -4.5, 24, 9, 4.5); ink(c, '#fff1d6', 2); oval(c, -8, 0, 1, 1, '#d9b88c'); oval(c, 8, 0, 1, 1, '#d9b88c'); }, a); box(c, -4, -4, 8, 8, 2); c.fillStyle = '#f2bfa4'; c.fill(); }, rnd(s + i * 5) * 1.4 - .7); } },
     fling(c, s, h) { spots(s, 4 + h * 4, (x, y, u) => { oval(c, x, y, 10 + u * 8, 7 + u * 5, '#6a2f8a77', u); star(c, x, y, 5 + u * 4, '#fff27acc'); }); },
   };
   const TINT = { shatter: '#7fe9ff', crumble: '#c98a4a', melt: '#9be24f', burn: '#ff6a2a', glitch: '#ff2fa8', swarm: '#5b6b4a', confetti: '#ffd84f', deflate: '#ff9cc2', nova: '#ffb35c', spiral: '#4cbde4', poof: '#dfe6ea', fling: '#c04fd0' };
@@ -49,8 +50,19 @@ export const rigs = kit => {
     const m = c.getTransform(), px = hypot(m.a, m.b) || 1, z = min(900, Math.ceil(300 * px / 64) * 64), s = sheets.pop() || document.createElement('canvas'); if (s.width !== z) s.width = s.height = z; const q = s.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, z, z); q.setTransform(z / 300, 0, 0, z / 300, z / 2, z / 2); q.lineCap = q.lineJoin = 'round'; paint(q); after?.(q); c.drawImage(s, -150, -150, 300, 300); sheets.push(s);
   }
   const seedOf = id => [...id].reduce((n, q) => n * 3 + q.charCodeAt(0), 7) % 977;
-  /** The damage of a phase, over the whole body. */
-  const scar = (q, id, ph) => { if (ph < 2) return; const end = fileOf(id).end || 'nova'; q.save(); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .35 + ph * .1; (WEAR[end] || WEAR.nova)(q, seedOf(id), [0, 0, .1, .5, .8][ph]); q.restore(); };
+  /** The damage of a phase, painted once for each boss, phase and size. Only the middle of the sheet ever holds any: BOX, in the body's own units. */
+  const marks = new Map(), WHOLE = { poof: 1, deflate: 1, confetti: 1 }, BOX = [-92, -86, 184, 190];
+  const marked = (id, ph, z, [x, y, w, h]) => {
+    const key = id + ph + ':' + z; let s = marks.get(key); if (s) return s;
+    const end = WEAR[fileOf(id).end] ? fileOf(id).end : 'nova'; s = document.createElement('canvas'); s.width = w; s.height = h; const q = s.getContext('2d'); q.translate(z / 2 - x, z / 2 - y); q.scale(z / 300, z / 300); q.lineCap = q.lineJoin = 'round'; q.globalAlpha = WHOLE[end] || .35 + ph * .1; WEAR[end](q, seedOf(id), [0, 0, .1, .5, .8][ph]);
+    if (marks.size > 11) marks.delete(marks.keys().next().value); marks.set(key, s); return s;
+  };
+  let cut = null;
+  /** Lays it over the body, a line's width in from the edge, so that no mark ever breaks the outline. Pixel for pixel, which costs next to nothing. */
+  const scar = (q, id, ph) => {
+    if (ph < 2 || !q.canvas) return; const z = q.canvas.width, at4 = [BOX[0] + 150, BOX[1] + 150, BOX[2], BOX[3]].map(v => Math.round(v * z / 300)), [x, y, w, h] = at4, d = Math.round(z / 60); cut ||= document.createElement('canvas'); if (cut.width !== w || cut.height !== h) { cut.width = w; cut.height = h; } const m = cut.getContext('2d'); m.imageSmoothingEnabled = false; m.globalCompositeOperation = 'copy'; m.drawImage(marked(id, ph, z, at4), 0, 0); m.globalCompositeOperation = 'destination-in';
+    for (const [a, b] of [[-d, 0], [d, 0], [0, -d], [0, d]]) m.drawImage(q.canvas, x + a, y + b, w, h, 0, 0, w, h); q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-atop'; q.drawImage(cut, x, y); q.restore();
+  };
   const feel = (def, p, f) => { mood.style = f.face || ''; mood.feel = p.hit > .45 || p.stun ? 'hurt' : p.wind > .15 || p.act > .5 || p.on ? 'wind' : (p.t * .27) % 1 < .04 ? 'blink' : ''; mood.x = p.look[0]; mood.y = p.look[1]; mood.rage = BODIES[def.id].cool ? 0 : p.ph - 1; };
   const unfeel = () => { mood.style = mood.feel = ''; mood.x = mood.y = mood.rage = 0; };
 

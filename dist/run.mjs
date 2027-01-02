@@ -41,7 +41,7 @@ import { master, loadMastery, loadPlaces, loadLast, loadTimes } from './run-mast
 import { sfx } from './run-sounds.mjs';
 import { shell, TABS, ARROW } from './run-shell.mjs';
 import { homeScreen } from './run-home.mjs';
-import { stick as cling } from './run-parts.mjs';
+import { measure } from './run-parts.mjs';
 import { buttScreen } from './run-butts.mjs';
 import { room, keep, arm, charge } from './run-practice.mjs';
 import { spar, again as sparAgain } from './run-demo.mjs';
@@ -163,16 +163,19 @@ onOpts(comfort);
 function buzz(ms, strong = .5) { if (!opts.buzz) return; try { if (padUsed) navigator.getGamepads().find(Boolean)?.vibrationActuator?.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: strong * .6 }); else navigator.vibrate?.(ms * .4); } catch {} }
 
 // ---- Getting around menus without a pointer ------------------------------------
-const spots = () => [...$('#rsBody').querySelectorAll('button:not(:disabled),summary,select,input')].filter(el => el.getClientRects().length);
-const home = () => $('.st-page .go') || $('#rsBody [data-pick]') || $('#rsBody [data-card].on button') || (screen === 'lobby' && [...($('.rs-scroll')?.querySelectorAll('button:not(:disabled)') || [])].find(el => el.getClientRects().length && el.dataset.act !== 'upReset')) || $('#rsBody .go') || spots()[0];
+const folded = 'details:not([open]) > :not(summary)';
+/** Everything that can take the focus. What is folded away still has a size in some browsers, so that is asked separately. */
+const spots = () => [...$('#rsBody').querySelectorAll('button:not(:disabled),summary,select,input')].filter(el => el.getClientRects().length && !el.closest(folded));
+/** Where the focus starts on a screen: the main thing on it, as long as it can be seen. */
+const home = () => { const all = spots(), first = q => all.find(el => el.matches(q)); return first('.st-page .go') || first('[data-pick]') || first('[data-card].on button') || (screen === 'lobby' && all.find(el => el.closest('.rs-scroll') && el.tagName === 'BUTTON' && el.dataset.act !== 'upReset')) || first('.go') || all[0]; };
 /** Move the focus to the nearest thing in that direction; sliders and lists change instead when pushed sideways. */
 function steer(dx, dy) {
   root.classList.add('nav'); const all = spots(), now = all.includes(document.activeElement) ? document.activeElement : null; if (!now) { home()?.focus(); return; }
   if (dx && now.type === 'range') { now.value = +now.value + dx * now.step; now.dispatchEvent(new Event('input', { bubbles: true })); return; }
   if (dx && now.tagName === 'SELECT') { now.selectedIndex = Math.max(0, Math.min(now.options.length - 1, now.selectedIndex + dx)); now.dispatchEvent(new Event('change', { bubbles: true })); return; }
-  const box = $('.rs-scroll'), view = box && !box.contains(now) && box.getBoundingClientRect(); // from outside a list, only what can be seen in it counts
+  const box = $('.rs-scroll'), edge = box?.getBoundingClientRect(), inside = !!box?.contains(now), view = !inside && edge; // from outside a list, only what can be seen in it counts; from inside one, a bar above it is never below
   const a = now.getBoundingClientRect(), gap = (p, q, r, s) => Math.max(0, r - q, p - s); let best = null, low = Infinity;
-  for (const el of all) { if (el === now) continue; const b = el.getBoundingClientRect(); if (view && box.contains(el) && (b.bottom > view.bottom + 4 || b.top < view.top - 4)) continue; const mx = (b.left + b.right - a.left - a.right) / 2, my = (b.top + b.bottom - a.top - a.bottom) / 2; if (dx * mx + dy * my < 4 || (dx && gap(a.top, a.bottom, b.top, b.bottom) > 0)) continue; const along = dx ? gap(a.left, a.right, b.left, b.right) : gap(a.top, a.bottom, b.top, b.bottom), side = dx ? Math.abs(my) : gap(a.left, a.right, b.left, b.right) * 2 + Math.abs(mx) * .1, cost = along + side; if (cost < low) { low = cost; best = el; } }
+  for (const el of all) { if (el === now) continue; const b = el.getBoundingClientRect(); if (view && box.contains(el) && (b.bottom > view.bottom + 4 || b.top < view.top - 4)) continue; if (inside && dy && !box.contains(el) && (dy > 0 ? b.top < edge.bottom - 4 : b.bottom > edge.top + 4)) continue; const mx = (b.left + b.right - a.left - a.right) / 2, my = (b.top + b.bottom - a.top - a.bottom) / 2; if (dx * mx + dy * my < 4 || (dx && gap(a.top, a.bottom, b.top, b.bottom) > 0)) continue; const along = dx ? gap(a.left, a.right, b.left, b.right) : gap(a.top, a.bottom, b.top, b.bottom), side = dx ? Math.abs(my) : gap(a.left, a.right, b.left, b.right) * 2 + Math.abs(mx) * .1, cost = along + side; if (cost < low) { low = cost; best = el; } }
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }); } else if (dy) scrollBy(dy * 90);
 }
 const scrollBy = y => { const box = $('.rs-scroll') || $('#rsBody'); box.scrollTop += y; };
@@ -188,7 +191,7 @@ const SHINY = '.tb-card.rare.done .tb-art,.wd-item.r5,.gilt>button,.cp-card.s-ma
 let watch = null; function doze() { watch ??= new IntersectionObserver(l => { for (const e of l) e.target.classList.toggle('asleep', !e.isIntersecting); }); watch.disconnect(); for (const el of root.querySelectorAll(SHINY)) { el.classList.add('asleep'); watch.observe(el); } }
 function lobby() {
   if (run) { run = null; $('#rsHud').hidden = true; fakeWin(''); } view.c.setTransform(1, 0, 0, 1, 0, 0); view.c.fillStyle = '#0a2c31'; view.c.fillRect(0, 0, view.canvas.width, view.canvas.height); // nothing of the last run may show behind a menu
-  const page = SCREENS[tab]; show('lobby', `${tab === 'home' ? '' : frame_.head(tab, num(save.coins))}${page.html()}`, true); $('#rsPanel').classList.add('stages'); $('#rsPanel').dataset.tab = tab; page.after(); cling(root); doze();
+  const page = SCREENS[tab]; show('lobby', `${tab === 'home' ? '' : frame_.head(tab, num(save.coins))}${page.html()}`, true); $('#rsPanel').classList.add('stages'); $('#rsPanel').dataset.tab = tab; page.after(); measure(root); doze();
 }
 // Nothing is ever bought by a single tap: every price gets its own yes or no.
 let offered = null;

@@ -60,8 +60,15 @@ const DECO = {
   leaf(c, r) { stroke(c, '#5f3b22', r * .1, [0, -.72 * r], [.05 * r, -1.08 * r]); c.save(); c.translate(.32 * r, -1.02 * r); c.rotate(-.35); c.beginPath(); c.ellipse(0, 0, r * .33, r * .14, 0, 0, TAU); ink(c, '#79c34d', r * .035); stroke(c, '#3f7a32', r * .025, [-.25 * r, 0], [.25 * r, 0]); c.restore(); for (const s of [-1, 1]) oval(c, s * .85 * r, .2 * r, r * .22, r * .15, '#ff5f6e55'); },
   stripes(c, r, body) { c.save(); c.clip(body); for (const y of [-.42, .02, .46]) { c.beginPath(); c.moveTo(-1.6 * r, y * r); c.quadraticCurveTo(0, (y + .16) * r, 1.6 * r, y * r); c.strokeStyle = '#3a2a1c'; c.lineWidth = r * .19; c.stroke(); } c.restore(); },
   crown(c, r) { poly(c, [-.42 * r, -.8 * r], [-.5 * r, -1.28 * r], [-.22 * r, -1.02 * r], [0, -1.4 * r], [.22 * r, -1.02 * r], [.5 * r, -1.28 * r], [.42 * r, -.8 * r]); ink(c, '#ffd24a', r * .045); [['#e23b5e', 0], ['#4cbde4', -.25], ['#4cbde4', .25]].forEach(([f, x]) => oval(c, x * r, -.91 * r, r * .06, r * .06, f)); for (const [x, y] of [[-.5, -1.3], [0, -1.42], [.5, -1.3]]) oval(c, x * r, y * r, r * .06, r * .06, '#fff3a9'); },
-  stars(c, r) { for (const [x, y, s] of [[-.9, -.3, .12], [-.5, .3, .07], [.5, -.4, .08], [.95, .1, .14], [.65, .45, .06], [-1.05, .3, .06], [-.6, -.6, .06]]) star(c, x * r, y * r, s * r, '#fff'); c.save(); c.rotate(-.18); c.beginPath(); c.ellipse(0, .05 * r, 1.75 * r, .3 * r, 0, .12, Math.PI - .12); c.strokeStyle = '#191539'; c.lineWidth = r * .19; c.stroke(); c.strokeStyle = '#7ae9df'; c.lineWidth = r * .1; c.stroke(); c.restore(); },
+  'stars:back'(c, r) { ringed(c, r, false); },
+  stars(c, r) { for (const [x, y, s] of [[-.9, -.3, .12], [-.5, .3, .07], [.5, -.4, .08], [1, -.28, .14], [.56, .68, .06], [-1.05, .3, .06], [-.6, -.6, .06]]) star(c, x * r, y * r, s * r, '#fff'); ringed(c, r, true); },
 };
+/** The ring of Uranus: all of it behind the planet, then its near half again in front, so it goes the whole way round. */
+function ringed(c, r, near) {
+  c.save(); c.scale(r / 100, r / 100); c.translate(0, 4); c.rotate(-.2); if (near) { c.beginPath(); c.rect(-230, 0, 460, 90); c.clip(); c.beginPath(); c.ellipse(0, 11, 150, 44, 0, .2, Math.PI - .2); c.strokeStyle = '#19153955'; c.lineWidth = 18; c.stroke(); }
+  const hoop = (x, y, x2, y2, fill) => { c.beginPath(); c.ellipse(0, 0, x, y, 0, 0, TAU); c.ellipse(0, 0, x2, y2, 0, 0, TAU, true); c.fillStyle = fill; c.fill(); };
+  hoop(193, 55, 147, 29, '#191539'); hoop(187, 50, 168, 39.500, '#7ae9df'); hoop(187, 50, 180, 46, '#c5fbf4'); hoop(163.500, 36.500, 153, 33, '#ffb98a'); c.restore();
+}
 Object.assign(DECO, moreDeco(KIT), deco6(KIT), deco7(KIT));
 const CLIPPED = ['stripes', 'disco', ...UNDER_CREASE, ...UNDER7];
 function paintButt(c, def, r) {
@@ -128,7 +135,7 @@ function dress(c, def, fit, z, back, live) {
   const worn = (fit || []).filter(Boolean), tilt = live && LIVE.weak, k = z * 400 / 320, w = def.w || 1;
   for (const id of layered(worn)) {
     if (id === 'mosaic') { if (!back) mosaic(c, z * 78 / 320); continue; } if (!back && !shows(id, worn)) continue;
-    const im = fitSprite(id, back); if (!im) continue; const [x, y, size] = place(id, worn), q = k * size;
+    const im = fitSprite(id, back); if (!im) continue; const [x, y0, size] = place(id, worn), q = k * size, y = y0 - (def.deco === 'saucer' && !back && isHat(id) ? .19 : 0); // a hat goes on top of the dome
     const eyewear = live && !back && LOOKING.has(id), hop = live && !back && (eyewear || isHat(id)) ? LIVE.jolt * k * .045 : 0; if (tilt && !back && isHat(id)) { c.save(); c.rotate(.16); c.drawImage(im, x * k * w - q / 2 * w, y * k - q / 2 - hop, q * w, q); c.restore(); } else c.drawImage(im, x * k * w - q / 2 * w, y * k - q / 2 - hop, q * w, q); if (eyewear) { c.save(); c.translate(x * k * w, y * k - hop); c.scale(q * w / 400, q / 400); lenses(c, id); c.restore(); } if (id === 'googly') pupils(c, def, z, live);
   }
 }
@@ -184,7 +191,9 @@ export function preview(canvas, def, t, fit, move) {
   p.low = .6; oval(c, x, 38, 32 - (move?.lift || 0) * .4, 8, '#0f203044'); if (move) { c.translate(x, -(move.lift || 0)); const w = move.turn ?? 1, high = ['float', 'buzz', 'leap'].includes(def.move), low = ['roll', 'wheel', 'sit', 'strut'].includes(def.move), n = move.even ? 1 : (move.small || 1) * (high ? .84 : low ? .82 : 1), foot = low ? 4 : 38; c.translate(0, foot); c.scale((Math.abs(w) < .06 ? .06 : w) * n, n); c.translate(-x, -foot); } effects(c, fit, x, 0, 27, t, following(x, 0, dir, t, 27), move?.calm); walker(c, def, p, 27, t, move?.squash || 0, fit); c.restore();
 }
 /** Draw a butt portrait on a card's canvas. */
-export function portrait(canvas, def, dark) { const c = canvas.getContext('2d'), s = canvas.width; c.clearRect(0, 0, s, s); if (dark) c.filter = 'brightness(.6)'; c.drawImage(buttSprite(def), -s * .09, -s * .05, s * 1.18, s * 1.18); c.filter = 'none'; }
+/** Butts with something sticking out on both sides are drawn a little smaller, so that all of it is in the picture. */
+const WIDE = ['stars', 'saucer', 'halo'], room = def => WIDE.includes(def.deco) ? 1.02 : 1.18;
+export function portrait(canvas, def, dark) { const c = canvas.getContext('2d'), s = canvas.width, z = s * room(def); c.clearRect(0, 0, s, s); if (dark) c.filter = 'brightness(.6)'; c.drawImage(buttSprite(def), (s - z) / 2, s * .54 - z / 2, z, z); c.filter = 'none'; }
 
 // ---- Enemies -------------------------------------------------------------
 // Painted at radius ~50 on a 160px canvas.
@@ -250,7 +259,7 @@ export function bossPreview(canvas, def, t, o = {}) {
 /** Any drawn thing by name: an icon, 'foe:id', 'butt:id', two of them joined with '+', or a pin (run-pins.mjs). */
 const picture = (name, size = 64) => sprite('i' + name + size, size, c => isPin(name) ? paintPin(c, name, size, paint) : paint(c, name, size));
 function paint(c, name, size) {
-  const one = n => { const [kind, id] = n.split(':'); if (hasIcon(n)) paintIcon(c, n, size); else if (kind === 'butt') c.drawImage(buttSprite(byId(BUTTS, id)), -size * .56, -size * .54, size * 1.12, size * 1.12); else if (kind === 'foe') c.drawImage(foeSprite({ id, color: [...ENEMIES, ...BOSSES, GOBLIN, ...SECRETS, ...MONSTERS].find(f => f.id === id).color }), -size * .62, -size * .62, size * 1.24, size * 1.24); else throw Error('No art for ' + n); };
+  const one = n => { const [kind, id] = n.split(':'); if (hasIcon(n)) paintIcon(c, n, size); else if (kind === 'butt') { const def = byId(BUTTS, id), z = size * room(def) * .95; c.drawImage(buttSprite(def), -z / 2, size * .02 - z / 2, z, z); } else if (kind === 'foe') c.drawImage(foeSprite({ id, color: [...ENEMIES, ...BOSSES, GOBLIN, ...SECRETS, ...MONSTERS].find(f => f.id === id).color }), -size * .62, -size * .62, size * 1.24, size * 1.24); else throw Error('No art for ' + n); };
   const parts = name.split('+'); if (parts.length === 1) return one(name);
   parts.forEach((n, i) => { c.save(); c.translate(size * (i ? .17 : -.17), size * (i ? .15 : -.15)); c.scale(.66, .66); one(n); c.restore(); });
 }
@@ -267,8 +276,8 @@ const SHOTS = {
   lobE: c => { c.rotate(Math.PI / 2); box(c, -14, -28, 28, 56, 12); ink(c, '#9a6236', 3); stroke(c, '#6b4022', 4, [-6, -16], [-5, 14]); stroke(c, '#c8925c', 4, [5, -18], [6, 8]); },
   pellets: c => lump(c, 20, 2, '#7a4d2e'), boulder: c => { lump(c, 22, 5, '#6d5140'); stroke(c, '#3e2a1f', 3, [-10, -6], [0, 2], [-3, 12]); },
   roll: c => { box(c, -20, -20, 40, 40, 11); ink(c, '#fffdf4', 3); circle(c, 0, 0, 8); ink(c, '#c99e6d', 2); stroke(c, '#c5ccd1', 3, [-14, 12], [14, 12]); },
-  plunger: c => { box(c, -28, -4, 34, 8, 3); ink(c, '#d9a866', 2.5); c.beginPath(); c.moveTo(4, -15); c.quadraticCurveTo(26, -14, 26, 0); c.quadraticCurveTo(26, 14, 4, 15); c.closePath(); ink(c, '#d8463c', 3); },
-  plungerE: c => { SHOTS.plunger(c); c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#ffd24acc'; c.fillRect(-32, -32, 64, 64); },
+  plunger: (c, x, [stick, cup, shine, rim] = ['#d9a866', '#d8463c', '#ff9a88', '#b43c32']) => { box(c, -30, -4, 36, 8, 3); ink(c, stick, 2.5); c.beginPath(); c.moveTo(-1, -6); c.quadraticCurveTo(3, -16, 18, -16); c.lineTo(18, 16); c.quadraticCurveTo(3, 16, -1, 6); c.closePath(); ink(c, cup, 3); stroke(c, shine, 3, [6, -8], [13, -10]); box(c, 17, -20, 9, 40, 4); ink(c, rim, 3); },
+  plungerE: c => SHOTS.plunger(c, 0, ['#fff0c2', '#ffc93c', '#fff6cf', '#e89a1c']),
   bubble: c => { circle(c, 0, 0, 27); c.fillStyle = '#c9f4ff66'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 4; c.stroke(); circle(c, 0, 0, 23); c.strokeStyle = '#ff9fe077'; c.stroke(); oval(c, -9, -11, 8, 5, '#fff'); },
   swarm: c => { for (const s of [-1, 1]) oval(c, -2, s * 13, 9, 14, '#e6f6ffdd', s * .4); c.beginPath(); c.ellipse(0, 0, 20, 12, 0, 0, TAU); ink(c, '#55607a', 3); oval(c, 14, -5, 5, 5, '#e2475b'); oval(c, 14, 5, 5, 5, '#e2475b'); },
   spine: c => { poly(c, [-22, -5], [28, 0], [-22, 5]); ink(c, '#fbffe0', 3); },
