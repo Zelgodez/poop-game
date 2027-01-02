@@ -17,10 +17,10 @@ export function manualScreen(env) {
   const beat = id => got(ONE.foe).includes(id), known = d => knows(save(), d), boss = d => known(d) ? link(`boss:${d.id}`, `${pic('foe:' + d.id)}${d.name}`, 'tag') : `<span class="tag">${pic('lock')}???</span>`;
 
   // ---- The landing page ----------------------------------------------------------------------
-  const field = () => `<label class="gd-find">${pic('search')}<input type="text" id="gdFind" placeholder="Search weapons, items, effects, enemies" aria-label="Search the guide" value="${safe(ui.find)}" autocomplete="off" spellcheck="false" maxlength="40"><button data-act="unfind" aria-label="Clear the search" ${ui.find ? '' : 'hidden'}>Clear</button></label>`;
+  const field = () => `<label class="gd-find">${pic('search')}<input type="text" id="gdFind" placeholder="Search the guide" aria-label="Search the guide" value="${safe(ui.find)}" autocomplete="off" spellcheck="false" maxlength="40"><button data-act="unfind" aria-label="Clear the search" ${ui.find ? '' : 'hidden'}>Clear</button></label>`;
   function results() { const l = search(ui.find, save()); return l.length ? `<p class="st-count" role="status">${l.length === 40 ? 'The first 40 matches' : l.length === 1 ? '1 match' : `${l.length} matches`}</p><div class="gd-list">${l.map(o => item(o.e, o.s, true)).join('')}</div>` : empty(pic, 'search', 'Nothing by that name', 'Try a shorter word, or what the thing does, like "poison".'); }
-  const chapters = () => `<div class="gd-cards">${SECTIONS.map(s => { const n = s.list(save()).length, f = got(s); return `<button data-sec="${s.id}"><i>${pic(s.icon)}</i><b>${s.name}</b><span>${s.text}</span><small>${f ? `${f.length} of ${n} discovered` : `${n} ${n === 1 ? 'entry' : 'entries'}`}</small>${f ? bar(f.length, n) : ''}</button>`; }).join('')}</div><div class="gd-more"><button data-act="planner">${pic('frame')}<span><b>Build Planner</b>Plan the perfect mess</span></button></div>`;
-  const landing = () => `<div class="rs-scroll gd-home">${field()}<div id="gdBody">${ui.find.trim() ? results() : chapters()}</div></div>`;
+  const chapters = () => `<div class="gb">${SECTIONS.map((s, i) => { const n = s.list(save()).length, f = got(s); return `<button data-sec="${s.id}" style="--r:${[-.9, .7, -.4, 1, -.7][i % 5]}deg" aria-label="${s.name}. ${s.text}${f ? `. ${f.length} of ${n} discovered` : ''}"><i>${pic(s.icon)}</i><b>${s.name}</b><small>${f ? `${f.length} / ${n}` : `${n} ${n === 1 ? 'page' : 'pages'}`}</small></button>`; }).join('')}</div>`;
+  const landing = () => `<div class="hd">${field()}<button class="quiet" data-act="planner">${pic('frame')}<span>Build Planner</span></button></div><div id="gdBody" class="${ui.find.trim() ? 'rs-scroll' : 'scr gb-page'}">${ui.find.trim() ? results() : chapters()}</div>`;
 
   // ---- A chapter -------------------------------------------------------------------------------
   function item(e, s, away = false) {
@@ -30,10 +30,10 @@ export function manualScreen(env) {
   function meter(id) { const t = partText(save(), id), [n, of] = part(save(), id); return t ? `<u class="gd-far"><s style="width:${n / of * 100}%"></s><q>${t}</q></u>` : ''; }
   const first = () => `<div class="gd-basics">${BASICS.map((b, i) => `<article><canvas data-clip="${b.id}" role="img" aria-label="${b.name}"></canvas><h4><em>${i + 1}</em>${b.name}</h4><p>${b.text}</p></article>`).join('')}</div>`;
   function chapter() {
-    const s = sec(), f = got(s), n = list().length, head = `<div class="gd-head"><h3>${pic(s.icon)}${s.name}</h3><small>${s.id === 'weapon' ? `${foundOf(save())} of ${n} unlocked` : f ? `${f.length} of ${n} discovered` : ''}</small></div>`;
-    if (s.id === 'start') return `<div class="rs-scroll">${head}${first()}<div class="gd-more"><button data-act="tryNow" class="go">${pic('duck')}<span><b>Try it</b>A room where nothing can stop you</span></button><button data-sec="keys">${pic('pad')}<span><b>Controls</b>Keyboard, controller and touch</span></button></div></div>`;
-    if (s.id === 'keys') return `<div class="rs-scroll">${head}<div class="gd-keys">${controls().map(c => `<section><h4>${pic(c.icon)}${c.name}</h4><dl>${c.rows.map(r => row(...r)).join('')}</dl></section>`).join('')}</div><div class="gd-more"><button data-act="settings">${pic('gear')}<span><b>Change them</b>Every key and button can be moved in Settings</span></button></div></div>`;
-    return layout(`${head}<div class="gd-list">${list().map(e => item(e, s)).join('')}</div>`, panel, ui.sheet && now());
+    const s = sec(), f = got(s), n = list().length, head = f ? `<div class="hd"><p class="gl-sum">${s.id === 'weapon' ? `<b>${foundOf(save())}</b> of ${n} unlocked` : `<b>${f.length}</b> of ${n} discovered`}</p></div>` : '';
+    if (s.id === 'start') return `<div class="rs-scroll">${first()}<div class="gd-more"><button data-act="tryNow" class="go">${pic('duck')}<span><b>Try it</b>A room where nothing can stop you</span></button><button data-sec="keys">${pic('pad')}<span><b>Controls</b>Keyboard, controller and touch</span></button></div></div>`;
+    if (s.id === 'keys') return `<div class="rs-scroll"><div class="gd-keys">${controls().map(c => `<section><h4>${pic(c.icon)}${c.name}</h4><dl>${c.rows.map(r => row(...r)).join('')}</dl></section>`).join('')}</div><div class="gd-more"><button data-act="settings">${pic('gear')}<span><b>Change them</b>Every key and button can be moved in Settings</span></button></div></div>`;
+    return ui.sheet && now() ? layout('', panel, true) : `${head}${layout(`<div class="gd-list">${list().map(e => item(e, s)).join('')}</div>`, panel, false)}`;
   }
 
   // ---- One page -----------------------------------------------------------------------------------
@@ -85,7 +85,7 @@ export function manualScreen(env) {
   /** A page, with the ones before and after it in the same chapter one click away. */
   function panel() {
     const e = now(), p = PAGES[ui.sec](e.id), l = list(), i = l.findIndex(q => q.id === e.id), step = (d, q = l[(i + d + l.length) % l.length]) => `<button data-entry="${ui.sec}:${q.id}" data-step="${d}" aria-label="${d < 0 ? 'Previous' : 'Next'}">${ARROWS[d]}</button>`;
-    return `<nav class="gd-nav" aria-label="${sec().name}"><button data-act="unsheet">${pic(sec().icon)}All ${sec().name}</button><span>${i + 1} of ${l.length}</span>${step(-1)}${step(1)}</nav><div class="gd-page">${p.head}<div class="gd-cols">${p.body}${p.foot ? `<div class="gd-go">${p.foot}</div>` : ''}</div></div>`;
+    return `<nav class="gd-nav" aria-label="${sec().name}">${step(-1)}<span>${i + 1} of ${l.length}</span>${step(1)}</nav><div class="gd-page">${p.head}<div class="gd-cols">${p.body}${p.foot ? `<div class="gd-go">${p.foot}</div>` : ''}</div></div>`;
   }
 
   // ---- Painting ----------------------------------------------------------------------------------------
@@ -97,7 +97,7 @@ export function manualScreen(env) {
   }
   function portraits() { for (const el of env.root().querySelectorAll('[data-foe2]')) env.foe(el, byId([...ENEMIES, GOBLIN], el.dataset.foe2), !beat(el.dataset.foe2)); }
   function after() {
-    show = null; portraits(); clips = [...env.root().querySelectorAll('[data-clip]')].map(el => ({ el, show: null })); const f = $('#gdFind'); f?.addEventListener('input', () => { ui.find = f.value; $('[data-act=unfind]').hidden = !ui.find; const box = $('#gdBody'); box.innerHTML = ui.find.trim() ? results() : chapters(); portraits(); });
+    show = null; portraits(); clips = [...env.root().querySelectorAll('[data-clip]')].map(el => ({ el, show: null })); const f = $('#gdFind'); f?.addEventListener('input', () => { ui.find = f.value; $('[data-act=unfind]').hidden = !ui.find; const box = $('#gdBody'); box.className = ui.find.trim() ? 'rs-scroll' : 'scr gb-page'; box.innerHTML = ui.find.trim() ? results() : chapters(); portraits(); env.neat(); });
     if (env.calm()) { big()?.frame(.05); for (const c of clips) { c.show = clipOf(c.el); for (let i = 0; i < 24; i++) c.show.frame(.05); } }
   }
   function frame(at, dt) {
@@ -110,13 +110,13 @@ export function manualScreen(env) {
   function refresh() { if (!$('.gd-page')) return; show = null; $('.st-page').innerHTML = panel(); portraits(); if (env.calm()) big()?.frame(.05); }
   function sheet(on) { const at = ui.at; paged(env, ui, on); if (!on) ui.at = ''; (on ? $('.rs-top .bk') : env.root().querySelector(`[data-entry="${ui.sec}:${at}"]`))?.focus({ preventScroll: true }); }
   function pick(s, id, step) { ui.sec = s; ui.at = id; ui.evo = s === 'evo'; env.fx('swish', .4); sheet(true); if (step) $(`[data-step="${step}"]`)?.focus({ preventScroll: true }); }
-  function chapterOf(id) { ui.sec = id; ui.at = ''; ui.sheet = false; ui.evo = id === 'evo'; env.redraw(); const b = $('.rs-scroll'); if (b) b.scrollTop = 0; (id ? $('.rs-top .bk') : $('.gd-cards button'))?.focus({ preventScroll: true }); }
+  function chapterOf(id) { ui.sec = id; ui.at = ''; ui.sheet = false; ui.evo = id === 'evo'; env.redraw(); const b = $('.rs-scroll'); if (b) b.scrollTop = 0; env.first(); }
   function click(d) {
     if (d.sec) { env.fx('swish', .5); chapterOf(d.sec); return true; } if (d.entry) { const [s, id] = d.entry.split(':'); pick(s, id, d.step); return true; }
     const own = { chapters() { const was = ui.sec; chapterOf(''); env.root().querySelector(`[data-sec="${was}"]`)?.focus(); }, unsheet: () => sheet(false), unfind() { ui.find = ''; env.redraw(); $('#gdFind').focus(); }, base() { ui.evo = false; if (ui.sec === 'evo') ui.sec = 'weapon'; refresh(); }, evolved() { ui.evo = true; refresh(); }, tryNow: () => env.practice({}), tryIt: () => env.practice(ui.sec === 'super' ? { butt: now().id } : { weapon: now().id, level: ui.evo ? 'evo' : 1 }), planner: () => env.go('plan:') }[d.act]; own?.(); return !!own;
   }
-  return { ui, html: () => ui.sec ? chapter() : landing(), after, frame, click, refresh, at: () => ui.sec ? { id: `${ui.sec}|${ui.at}` } : null,
+  return { ui, title: () => sec()?.name || 'Guide', room: () => 'book', html: () => ui.sec ? chapter() : landing(), after, frame, click, refresh, at: () => ui.sec ? { id: `${ui.sec}|${ui.at}` } : null,
     /** From a link: open('lob', 'weapon'). Coming back: open('weapon|lob', '', true). */
     open(id, kind, back) { if (back) [ui.sec, ui.at] = id.split('|'); else { ui.sec = kind; ui.at = id; ui.evo = kind === 'evo'; } if (!ONE[ui.sec]) ui.sec = ''; ui.sheet = !!ui.at; },
-    close() { if (ui.sheet) { sheet(false); return true; } if (ui.sec) { click({ act: 'chapters' }); return true; } return false; }, up() { if (!ui.sec) return false; click({ act: 'chapters' }); return true; }, visit() { ui.sheet = false; ui.sec = ui.at = ''; } };
+    close() { if (ui.sheet) { sheet(false); return true; } if (ui.sec) { click({ act: 'chapters' }); return true; } return false; }, visit() { ui.sheet = false; ui.sec = ui.at = ''; } };
 }

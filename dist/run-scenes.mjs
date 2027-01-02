@@ -154,9 +154,9 @@ export function scene(canvas, stage, t, o = {}) {
   c.drawImage(back(stage.id, sharp), 0, 0, W, H); room.live(c, t, o); if (!o.small && !o.quiet) rare(c, o, stage, t);
   const list = LOCALS[stage.id].map(id => byId(ENEMIES, id)); if (!o.locked && !o.quiet) for (const [i, def] of list.entries()) { if (o.small && i > 1) break; const v = 17 + i * 7, dir = i % 2 ? -1 : 1, x = ((i * 235 + 70 + t * v) % 560) - 40; hopper(c, def, dir > 0 ? x : W - x, 208 + i * 22, o.small ? 52 : 40, dir, t + i * 1.4, o); }
   if (o.butt && !o.small && !o.still) stroll(c, o, stage, t);
-  if (o.butt && o.still) { c.setTransform(1, 0, 0, 1, 0, 0); pose(canvas, o.butt, t, stage.fit ? [...o.fit || [], stage.fit] : o.fit || [], 'idle', { back: false, calm: o.calm, spot: [X + YOU.x * k, Y + (YOU.y - YOU.r * .21) * k, YOU.r * k] }); world(); }
+  if (o.butt && o.still) { o.under?.(c); c.setTransform(1, 0, 0, 1, 0, 0); pose(canvas, o.butt, t, stage.fit ? [...o.fit || [], stage.fit] : o.fit || [], o.mood || 'idle', { back: false, calm: o.calm, spot: [X + YOU.x * k, Y + (YOU.y - YOU.r * .21) * k, YOU.r * k] }); world(); }
   room.front?.(c, t, o);
   if (o.locked) { rect(c, 0, 0, W, H, '#0b1a2ea6'); chain(c, -10, 34, 490, 262); chain(c, -10, 262, 490, 34); icon(c, 'lock', 240, 146, o.small ? 104 : 78); }
-  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.setTransform(1, 0, 0, 1, 0, 0); return { k, X, Y };
 }
 for (const s of STAGES) if (!ROOMS[s.id] || !LOCALS[s.id]) throw Error('No picture of ' + s.id);

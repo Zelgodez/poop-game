@@ -18,8 +18,9 @@ export function fitting(canvas, def, t, worn, calm, o = {}) {
     else { look = show.now; pose = spin((u - ROLL) / TWIRL); burst = u - ROLL - .1; }
     dice = u;
   }
-  const c = canvas.getContext('2d'), k = Math.min(canvas.width, canvas.height) / 320, left = (canvas.width - 320 * k) / 2, top = (canvas.height - 320 * k) * .8, z = o.zoom || 1; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); o.back?.(c, canvas); c.setTransform(k, 0, 0, k, left, top); c.lineJoin = c.lineCap = 'round';
-  if (!o.back) rays(c, calm ? 0 : t); if (!show && o.act) pose[o.act === 'stand' ? 'still' : 'going'] = true; preview(canvas, def, o.act === 'run' ? t * 2.1 : t, look, { ...pose, at: [left + 160 * k, top + (z > 1 ? 178 : 168) * k, k * z] });
+  // spot: where it stands and how large, as [x, feet, r]. Without one it fills the picture.
+  const c = canvas.getContext('2d'), k = o.spot ? o.spot[2] / 81 : Math.min(canvas.width, canvas.height) / 320, left = o.spot ? o.spot[0] - 160 * k : (canvas.width - 320 * k) / 2, top = o.spot ? o.spot[1] - 299 * k : (canvas.height - 320 * k) * .8, z = o.zoom || 1; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, canvas.width, canvas.height); o.back?.(c, canvas); c.setTransform(k, 0, 0, k, left, top); c.lineJoin = c.lineCap = 'round';
+  if (!o.back && !o.spot) rays(c, calm ? 0 : t); if (!show && o.act) pose[o.act === 'stand' ? 'still' : 'going'] = true; preview(canvas, def, o.act === 'run' ? t * 2.1 : t, look, { ...pose, at: [left + 160 * k, top + (o.spot ? 168 - 131 * (z - 1) : z > 1 ? 178 : 168) * k, k * z] });
   c.setTransform(k, 0, 0, k, left, top);
   if (worn.length) [[36, 92, 13, 0], [286, 66, 11, 1.3], [292, 208, 9, 2.6]].forEach(([x, y, r, o]) => twinkle(c, x, y, r * (calm ? .8 : .55 + .45 * Math.sin(t * 2.4 + o)), '#fff6b8'));
   if (burst > 0 && burst < .7) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + .2, d = 60 + 120 * (1 - (1 - burst / .7) ** 3); twinkle(c, 160 + Math.cos(a) * d, 158 + Math.sin(a) * d * .85, 13 * (1 - burst / .7) + 1, ['#ffd84f', '#ffffff', '#ff7ab8'][i % 3]); }

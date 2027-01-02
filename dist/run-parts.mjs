@@ -17,7 +17,10 @@ export const empty = (pic, icon, title, text) => `<div class="mt-none">${pic(ico
 export const fit = (el, most = 1.75, r = el.getBoundingClientRect()) => { const d = Math.min(devicePixelRatio || 1, most), w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d)); if (el.width !== w || el.height !== h) { el.width = w; el.height = h; return true; } return false; };
 /** Has a picture's box changed shape since it was painted? Only asked when nothing moves. */
 export const off = el => { const r = el?.getBoundingClientRect(); return !!r?.width && Math.abs(el.width / el.height - r.width / r.height) > .02; };
-export const wide = env => { const r = env.root(), k = env.zoom(); return r.clientWidth / k >= 900 && r.clientHeight / k >= 560; };
+/** Is this the layout for a wide screen? See tighten() in run.mjs. */
+export const wide = env => env.root().classList.contains('full');
+/** A phone on its side: the pages of a phone, with more room to the right. */
+export const flat = env => env.root().classList.contains('low');
 export const seen = (el, box) => { const b = box.getBoundingClientRect(), r = el.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom && r.width > 0; };
 /** The canvases of a list that are in sight, each with its box: [[el, rect]]. They are all measured before anything is painted,
     because a size read after painting makes the browser lay out the whole page again. The card around a canvas is measured first:
@@ -42,13 +45,18 @@ export function trim(el) { el.style.removeProperty('font-size'); const s = getCo
 /** Goes over a page that was just drawn: nothing may be cut off, and nothing may need a scroll bar that can do without. */
 export function neat(root, fx) {
   const big = root.classList.contains('big');
-  for (const grid of big ? [] : root.querySelectorAll('.cs:not(.wide) [data-all]')) { const box = grid.closest('.rs-scroll'), a = box.getBoundingClientRect(), b = grid.getBoundingClientRect(), stage = grid.matches('.sg-grid'), [c, t] = pack(grid.clientWidth, a.bottom - b.top - 12, +grid.dataset.all, stage ? .66 : 1.1); grid.style.setProperty('--c', c); grid.style.setProperty('--tile', Math.max(stage ? 34 : 30, t) + 'px'); }
-  for (const el of root.querySelectorAll('#pnName,#stName')) { el.style.fontSize = ''; const s = parseFloat(getComputedStyle(el).fontSize); if (!big && el.scrollWidth > el.clientWidth) el.style.fontSize = Math.max(17, Math.floor(s * el.clientWidth / el.scrollWidth * 10 - 1) / 10) + 'px'; }
-  if (!big) for (const el of root.querySelectorAll('.cs.wide>.cs-who,.cs.wide .cs-pane,.wd.wide .wd-info,.hm-side')) snug(el);
+  for (const grid of big ? [] : root.querySelectorAll('.scr [data-all]')) { const box = grid.closest('.scr'), a = box.getBoundingClientRect(), b = grid.getBoundingClientRect(), full = root.classList.contains('full'); if (root.classList.contains('low')) { grid.style.setProperty('--c', Math.max(4, Math.floor(grid.clientWidth / 100))); grid.style.setProperty('--tile', '120px'); continue; } const [c, t] = pack(grid.clientWidth, (a.bottom - b.top) * grid.clientWidth / b.width - 24, +grid.dataset.all, full ? .98 : 1.5, 8); grid.style.setProperty('--c', c); grid.style.setProperty('--tile', Math.max(60, t) + 'px'); }
+  // The name of the page may not run into what is beside it.
+  const h = root.querySelector('.rs-top h2'); if (h && root.classList.contains('up')) { h.style.fontSize = ''; const z = root.clientWidth / h.parentElement.offsetWidth || 1, mid = root.clientWidth / 2, edge = q => root.querySelector(q)?.getBoundingClientRect(), a = edge('.rs-top .bk'), b = edge('.rs-top .rs-coins'), room = 2 * Math.min(mid - a.right, b?.width ? b.left - mid : mid - 8) - 10, w = h.offsetWidth * z; if (w > room) h.style.setProperty('font-size', Math.floor(parseFloat(getComputedStyle(h).fontSize) * room / w) + 'px', 'important'); }
+  // A long name gets smaller letters, and two lines at most.
+  for (const el of root.querySelectorAll('#pnName,#stName')) { el.style.fontSize = ''; const s = parseFloat(getComputedStyle(el).fontSize); let z = s; for (let i = 0; i < 9 && z > 17 && (el.scrollWidth > el.clientWidth + 1 || el.clientHeight > z * 2.3); i++) el.style.fontSize = (z = Math.floor(z * 9) / 10) + 'px'; }
+  if (!big) for (const el of root.querySelectorAll('#run.full .bt-read .cs-pane,#run.full .sg-side,#run.full .su-side,.wd.wide .wd-info')) snug(el);
   const cols = root.querySelector('.leaf .gd-cols,.rs-scroll>.st-page .gd-cols'); if (cols && root.classList.contains('full')) { const box = cols.closest('.rs-scroll'); cols.style.zoom = ''; for (let z = 1; z > .8 && cols.getBoundingClientRect().bottom + box.scrollTop > box.getBoundingClientRect().bottom - 6;) cols.style.zoom = z = Math.round(z * 100 - 4) / 100; }
+  for (const el of root.querySelectorAll('.fitn,.bt-card b,.wd-item b')) { el.style.fontSize = ''; for (let z = parseFloat(getComputedStyle(el).fontSize); z > 9 && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);) el.style.fontSize = (z -= .5) + 'px'; }
   for (const el of root.querySelectorAll('select')) if (el.clientWidth) trim(el);
   bind(root, fx);
-  const card = root.querySelector('#rsPanel:not(.lobby):not([hidden])>#rsBody'), body = root.querySelector('#rsBody'); if (body && body !== card) body.style.zoom = ''; if (card) { card.style.zoom = ''; const ts = +getComputedStyle(card).zoom || 1, least = root.clientWidth < 700 ? .86 : .7; let z = 1; for (let i = 0; i < 5 && !big && z > least && card.scrollHeight > card.clientHeight + 1; i++) { z = Math.max(least, Math.floor(z * Math.max(.88, card.clientHeight / card.scrollHeight) * 100 - .01) / 100); card.style.zoom = ts * z; } }
+  const sheet = root.querySelector('.ps-sheet'); if (sheet) { if (root.classList.contains('full')) snug(sheet); else sheet.style.zoom = ''; }
+  const card = root.querySelector('#rsPanel:not(.lobby):not(.ending):not(.pause):not([hidden])>#rsBody'), body = root.querySelector('#rsBody'); if (body && body !== card) body.style.zoom = ''; if (card) { card.style.zoom = ''; const ts = +getComputedStyle(card).zoom || 1, least = root.clientWidth < 700 ? .86 : .7; let z = 1; for (let i = 0; i < 5 && !big && z > least && card.scrollHeight > card.clientHeight + 1; i++) { z = Math.max(least, Math.floor(z * Math.max(.88, card.clientHeight / card.scrollHeight) * 100 - .01) / 100); card.style.zoom = ts * z; } }
 }
 /** Which page of a list this is, with a button on either side. */
 export const pager = (at, of) => `<div class="pgr${of > 1 ? '' : ' one'}"><button data-act="pageBack" aria-label="Page before" ${at ? '' : 'disabled'}>${ARROWS[-1]}</button><span aria-live="polite" aria-label="Page ${at + 1} of ${of}">${at + 1} / ${of}</span><button data-act="pageNext" aria-label="Next page" ${at < of - 1 ? '' : 'disabled'}>${ARROWS[1]}</button></div>`;

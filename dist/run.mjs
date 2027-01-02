@@ -13,7 +13,7 @@ import { lineOf } from './run-classes.mjs';
 import { crapScreen } from './run-crapscreen.mjs';
 import { dumpScreen } from './run-dumpscreen.mjs';
 import { sleeve } from './run-sleeves.mjs';
-import { listen, grant, catchUp, menuMix, perform, starFor, track, count, gold, TITLES, TRACKS, LOW, HEALED } from './run-dump.mjs';
+import { collected, TOTAL, listen, grant, catchUp, menuMix, perform, starFor, track, count, gold, TITLES, TRACKS, LOW, HEALED } from './run-dump.mjs';
 import { phaseName } from './run-boss.mjs';
 import { matter } from './run-hazards.mjs';
 import { RunView, bossPreview, portrait, foePortrait, objectPortrait, outfitPortrait, dyed, pic } from './run-view.mjs';
@@ -40,9 +40,14 @@ import { stageScreen } from './run-stages.mjs';
 import { master, loadMastery, loadPlaces, loadLast, loadTimes } from './run-mastery.mjs';
 import { sfx } from './run-sounds.mjs';
 import { shell, TABS, ARROW } from './run-shell.mjs';
-import { homeScreen } from './run-home.mjs';
+import { homeScreen, moreScreen } from './run-home.mjs';
+import { setupScreen } from './run-setup.mjs';
+import { backdrop } from './run-rooms.mjs';
 import { measure, neat, trim, turnLeaf } from './run-parts.mjs';
 import { buttScreen } from './run-butts.mjs';
+import { shout, cardHtml, prizeHtml, gearHtml, endHtml, endScene } from './run-panels.mjs';
+import { figure } from './run-show.mjs';
+import { mark as sign } from './run-marks.mjs';
 import { room, keep, arm, charge } from './run-practice.mjs';
 import { spar, again as sparAgain } from './run-demo.mjs';
 import { manualScreen } from './run-manual.mjs';
@@ -55,7 +60,9 @@ const KEY = KEYS[0];
 let save = { coins: 0, butts: [], perms: {}, best: 0, kills: 0, runs: 0, wins: 0, butt: 'classic', stage: 'lab', heat: 0, reached: {}, cleared: {}, goals: [], allStages: false, worn: [], looks: [], looksSeen: false, outfits: [], secrets: [], monsters: [], rush: 0, daily: { day: '', best: 0 }, trophies: {}, bounty: '', seen: {}, stats: newStats(), met: [], favs: [], opened: [], mastery: {}, endless: {}, lastWin: null, clues: [], found: [], ...extras() };
 const listOf = v => Array.isArray(v) ? v : [];
 { const x = loadSave(KEY); if (x) save = { ...save, ...x, ...loadBasics(x), ...loadExtras(x, GOALS), perms: { ...x.perms }, reached: { ...x.reached }, cleared: { ...x.cleared }, goals: Array.isArray(x.goals) ? x.goals : [], butts: listOf(x.butts), outfits: listOf(x.outfits), worn: tidy(x.worn || [x.wear, x.hat]), looks: loadLooks(x.looks), secrets: listOf(x.secrets), monsters: listOf(x.monsters), daily: { ...save.daily, ...x.daily }, trophies: loadTrophies(x.trophies), bounty: loadBounty(x.bounty), seen: loadSeen(x.seen), stats: loadStats(x.stats), met: listOf(x.met).filter(id => typeof id === 'string'), favs: loadPlaces(x.favs), opened: loadPlaces(x.opened), mastery: loadMastery(x.mastery), endless: loadTimes(x.endless), lastWin: loadLast(x.lastWin), clues: loadClues(x.clues), found: loadFound(x.found) }; delete save.hat; delete save.wear; }
-const persist = () => storeSave(KEY, save);
+/** What was set before, while somebody is changing it. Until they say so, the old choice is the one that is written down. */
+let draft = null;
+const persist = () => storeSave(KEY, draft ? { ...save, ...draft } : save);
 discover(save); settle(save); tell(save, 'dump', catchUp(save));
 const owned = b => b.secret ? save.allStages || save.found.includes(b.id) : b.need ? save.allStages || earned(b, save) : !b.cost || save.butts.includes(b.id);
 /** Hidden butts are not mentioned anywhere until they are found. */
@@ -71,7 +78,7 @@ const price = p => Math.round(p.cost * (1 + (save.perms[p.id] || 0) * .8));
 export const runRecord = () => { const h = kept?.head || (!looked && waiting().find(x => x.head)?.head); return h ? `Run saved at ${clock(h.t)}. Carry on where you left off` : save.runs ? `Best run ${clock(save.best)} · ${save.wins} ${save.wins === 1 ? 'win' : 'wins'} · ${save.coins} coins` : 'No survival runs yet.'; };
 
 let music = null, superQueued = false, mode = '', loot = [], hordeUntil = 0, crowd = 0;
-let root, view, run, sound, onExit, open = false, screen = '', tab = 'home', last = 0, hud = 0, readyAt = 0, bannerUntil = 0, dashQueued = false, padWas = [], banked = false;
+let root, scenery, view, run, sound, onExit, open = false, screen = '', tab = 'home', last = 0, hud = 0, readyAt = 0, bannerUntil = 0, dashQueued = false, padWas = [], banked = false;
 const keys = new Set(), down = new Set(), stick = { id: null, x: 0, y: 0, ox: 0, oy: 0 }, heard = {};
 const $ = s => root.querySelector(s);
 const chips = list => list.map(m => `<span class="${m.good ? 'up' : 'down'}">${m.text}</span>`).join('');
@@ -88,15 +95,19 @@ const places_ = {}; let trail = []; // where you were on each tab, and the way b
 /** Goes to a tab, to the place you left it. What was new on the last one has now been seen. */
 const seen = t => { if (save.news[t]) save.news[t] = []; };
 let laterAt = 0; // writing the save can wait until the new page is up
-function turn(to, keepTrail = false) { farewell = ''; places_[tab] = where(); if (to !== tab) { seen(tab); clearTimeout(laterAt); laterAt = setTimeout(persist, 500); } if (!keepTrail) trail = []; const same = to === tab; tab = to; SCREENS[tab]?.visit(); lobby(); settleAt(same ? null : places_[to]); }
+function turn(to, keepTrail = false) { farewell = ''; if (draft && !['setup', 'butts', 'stages'].includes(to)) undo(); places_[tab] = where(); if (to !== tab) { seen(tab); clearTimeout(laterAt); laterAt = setTimeout(persist, 500); } if (!keepTrail) trail = []; const same = to === tab; tab = to; SCREENS[tab]?.visit(); lobby(); settleAt(same ? null : places_[to]); }
 /** Follows a link such as 'weapon:lob' or 'stage:hell' to its page, and remembers the way back. */
 function follow(to) {
   const [kind, id] = to.split(':'), back = { tab, at: where(), open: SCREENS[tab]?.at?.()?.id || '' }, go = (t, open) => { if (trail.length > 8) trail.shift(); trail.push(back); seen(tab); tab = t; SCREENS[t]?.visit(); open?.(); lobby(); settleAt(null); $('#rsPanel').querySelector('.hit')?.scrollIntoView({ block: 'center' }); };
   if (kind === 'stage') return go('stages', () => places.open(id)); if (kind === 'butt') return go('butts', () => cheeks.open(id)); if (kind === 'boss') return go('crap', () => SCREENS.crap.open(id)); if (kind === 'crap') return go('crap', () => SCREENS.crap.open(id, 'list')); if (kind === 'hunt') return go('stages', () => places.hunt(id)); if (kind === 'tab') return turn(id); if (kind === 'plan') return go('plan');
   const t = { tape: 'dump', weapon: 'book', item: 'book', ail: 'book', deal: 'book', combo: 'book', foe: 'book', rule: 'book', goal: 'goals', perm: 'shop', fit: 'looks' }[kind]; if (t) go(t, () => SCREENS[t]?.open?.(id, kind));
 }
-/** The one way back: to where a link was, out of a chapter, or home. */
-function goBack() { const p = trail.pop(); if (!p) { if (($('.st-page') && SCREENS[tab]?.close()) || SCREENS[tab]?.up?.()) return; const was = tab; turn('home'); $(`[data-tab="${was}"]`)?.focus({ preventScroll: true }); return; } tab = p.tab; SCREENS[tab]?.visit(); if (p.open && SCREENS[tab]) SCREENS[tab].open(p.open, '', true); lobby(); settleAt(p.at); }
+/** Where a page is found: one step back from it. */
+const PARENT = { butts: 'setup', stages: 'setup', crap: 'more', goals: 'more', book: 'more', dump: 'more', stats: 'more', plan: 'more' };
+/** Puts everything back the way it was before the setup was opened. */
+function undo() { const { mode: m, ...was } = draft; draft = null; Object.assign(save, was); places.ui.mode = m; persist(); }
+/** The one way back: out of a detail, to where a link was, or to the page this one belongs to. */
+function goBack() { if (SCREENS[tab]?.title && SCREENS[tab].close()) return; const p = trail.pop(); if (!p) { if (($('.st-page') && SCREENS[tab]?.close()) || SCREENS[tab]?.up?.()) return; const was = tab; turn(PARENT[tab] || 'home'); ($(`[data-tab="${was}"]`) || $('[data-first]'))?.focus({ preventScroll: true }); return; } tab = p.tab; SCREENS[tab]?.visit(); if (p.open && SCREENS[tab]) SCREENS[tab].open(p.open, '', true); lobby(); settleAt(p.at); }
 const everyBoss = [...BOSSES, ...SECRETS, ...MONSTERS];
 // ---- Daily run ---------------------------------------------------------------
 // The date picks the butt, the stage, the twist and every random number, so it is the same for everybody.
@@ -123,14 +134,16 @@ function card(o) {
 function haulHtml({ results, jackpot }) {
   const rows = new Map(); for (const o of results) { const k = card(o), id = `${o.kind}:${o.id}`, was = rows.get(id); if (was) { was.lines.push(...k.lines); was.now = k.tag; } else rows.set(id, { ...k, lines: [...k.lines] }); }
   const n = rows.size, merge = lines => { const seen = new Map(); for (const l of lines) seen.set(l.text, { ...l, x: (seen.get(l.text)?.x || 0) + 1 }); return [...seen.values()].map(l => ({ ...l, text: l.x > 1 ? `${l.text} x${l.x}` : l.text })); };
-  return `<h2>${jackpot ? 'Secret stash' : results.length > 1 ? 'Jackpot!' : 'Something in the box'}</h2>${n > 1 ? `<p class="rs-all">You get ${n > 2 ? `all ${n}` : "both"} of these.</p>` : ''}<ul class="rs-haul">${[...rows.values()].map((k, i) => `<li class="${k.evo ? 'evo' : ''}" style="--t:${TYPES[k.type].color};--i:${i}"><i>${pic(k.icon)}</i><div><b>${k.name}</b> <small>${k.now ? (k.tag.startsWith('New') ? `${k.tag}, now ${k.now}` : k.now) : k.tag}</small>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(merge(k.lines))}</div></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L19 7"/></svg></li>`).join('')}</ul><div class="rs-row"><button class="go" data-act="take">${n > 2 ? 'Take them all' : n > 1 ? 'Take both' : 'Take it'}</button></div>`;
+  return `${shout(jackpot ? 'Secret stash!' : n > 1 ? 'Jackpot!' : 'For you!', n > 1 ? `You get ${n > 2 ? `all ${n}` : 'both'} of these` : '')}<ul class="pcs n${n}">${[...rows.values()].map((k, i) => prizeHtml(k, i, pic, effects(merge(k.lines)))).join('')}</ul><div class="pc-row"><button class="go" data-act="take" data-first>${n > 2 ? 'Take them all' : n > 1 ? 'Take both' : 'Take it'}</button></div>`;
 }
-const cardHtml = (o, i) => { const k = card(o); return `<button class="rs-card ${o.kind}" data-pick="${i}" style="--t:${TYPES[k.type].color};--i:${i}"><i>${pic(k.icon)}</i><div><small><span class="rs-type">${TYPES[k.type].name}</span> ${k.tag}</small><b>${k.name}${planned(save, o.kind === 'evolve' ? 'evo' : o.kind, o.id) ? '<span class="pl-star" title="In your plan" aria-label="in your plan" role="img"><u class="star"></u></span>' : ''}</b>${k.text ? `<p>${k.text}</p>` : ''}<div class="rs-chips">${chips(k.lines)}</div>${k.pair ? `<em>Combo: ${pic(k.pair.icon)} ${k.pair.name}</em>` : ''}${k.hint ? `<em>${k.hint}</em>` : ''}</div></button>`; };
+const effects = list => list.length ? `<span class="rs-chips">${chips(list)}</span>` : '';
+const choices = list => `<div class="pcs n${list.length}">${list.map((o, i) => { const k = card(o); return cardHtml(k, i, pic, effects(k.lines), planned(save, o.kind, o.id) ? '<span class="pl-star" title="In your plan" aria-label="in your plan" role="img"><u class="star"></u></span>' : ''); }).join('')}</div>`;
 
 // ---- Screens ---------------------------------------------------------------
 // Redrawing a screen keeps the same button focused, so a keyboard or controller never loses its place.
 const mark = el => el && $('#rsBody')?.contains(el) ? Object.entries(el.dataset).filter(([k]) => k !== 'v').map(([k, v]) => `[data-${k}="${CSS.escape(v)}"]`).join('') : '';
 function show(name, html, wide = false) {
+  if (run || !['lobby', 'settings', 'buy', 'drop', 'share'].includes(name)) scenery?.show('');
   const p = $('#rsPanel'), was = screen === name ? mark(document.activeElement) : ''; screen = name; readyAt = performance.now() + 280; p.hidden = false; p.className = name + (wide ? ' wide' : ''); $('#rsBody').innerHTML = html; $('#rsBody').scrollTop = 0; $('#rsHud').inert = true;
   p.setAttribute('aria-label', $('#rsBody h2')?.textContent || 'Menu'); const el = (was && $('#rsBody').querySelector(was)) || (root.classList.contains('nav') ? home() : null); (el || p).focus({ preventScroll: true });
   stick.id = null; stick.x = stick.y = 0; keys.clear(); $('#rsStick').hidden = true;
@@ -144,22 +157,27 @@ const slider = (id, name, min, max, step, note = '') => `<label class="rs-slide"
 const hasKeys = matchMedia('(any-hover:hover)'), canFill = () => can('fullscreen') || document.fullscreenEnabled;
 function settings() {
   const y = screen === 'settings' ? $('.rs-scroll').scrollTop : 0;
-  show('settings', `<div class="rs-top"><button class="bk" data-act="leave">${ARROW}Back</button><h2>Settings</h2></div><div class="rs-scroll"><div class="set">
+  show('settings', `<div class="rs-top"><button class="bk" data-act="leave">${ARROW}Back</button><h2>Settings</h2></div><div class="hd"><button class="quiet" data-act="reset">Reset settings</button>${can('quit') && from === 'lobby' ? '<button class="quiet" data-act="close">Quit to desktop</button>' : ''}</div><div class="rs-scroll"><div class="set">
     <section><h4>Sound</h4>${toggle('mute', 'Mute everything', 'Music and effects, everywhere in the game')}${toggle('sfx', 'Sound effects')}${slider('sfxVol', 'Sound effects volume', 0, 100, 5)}${toggle('music', 'Music')}${slider('musicVol', 'Music volume', 0, 100, 5)}</section>
     <section><h4>Screen</h4>${canFill() ? '<button class="rs-wide" data-act="fullscreen">Full screen<b>Switch</b></button>' : ''}${slider('text', 'Text size', 100, 140, 10)}${toggle('shake', 'Screen shake')}${toggle('flashes', 'Flashing effects', 'Off also stops enemies blinking white when hit')}${toggle('calm', 'Less movement', 'No sliding or bouncing menus')}</section>
     <section><h4 id="rsHands">Dash and Super buttons</h4><div class="rs-hands" role="radiogroup" aria-labelledby="rsHands">${HANDS.map(([id, name]) => `<button role="radio" data-hands="${id}" aria-checked="${opts.hands === id}"><i class="${id}" aria-hidden="true"><u></u><u></u></i>${name}</button>`).join('')}</div></section>
     <section><h4>Comfort</h4>${slider('speed', 'Game speed', 50, 100, 10, 'Slows everything down equally')}${slider('hurt', 'Damage you take', 25, 100, 25)}${toggle('autoSuper', 'Use the super by itself', 'As soon as it is ready')}${toggle('goalHud', 'Show tracked goals during a run')}${toggle('intros', 'Enemy and boss intros')}${toggle('buzz', 'Vibration', 'On phones and controllers that have it')}</section>
-    ${hasKeys.matches ? `<section><h4>Keys</h4><div class="rs-keys">${ACTIONS.map(a => `<button data-key="${a.id}" aria-pressed="${binding === a.id}"><span>${a.name}</span><b>${binding === a.id ? 'Press a key' : keyName(keyFor(a.id))}</b></button>`).join('')}</div><p>The arrow keys, left Shift, Q and Escape also work. On a controller: left stick to move, A to dash, B or X for the super, Start to pause.</p></section>` : ''}</div>
-    <div class="rs-row"><button data-act="reset">Reset settings</button>${can('quit') && from === 'lobby' ? '<button data-act="close">Quit to desktop</button>' : ''}</div></div>`, true);
-  $('#rsPanel').classList.add('lobby', 'stages'); $('#rsPanel').dataset.tab = 'settings'; $('.rs-scroll').scrollTop = y;
+    ${hasKeys.matches ? `<section><h4>Keys</h4><div class="rs-keys">${ACTIONS.map(a => `<button data-key="${a.id}" aria-pressed="${binding === a.id}"><span>${a.name}</span><b>${binding === a.id ? 'Press a key' : keyName(keyFor(a.id))}</b></button>`).join('')}</div><p>The arrow keys, left Shift, Q and Escape also work. On a controller: left stick to move, A to dash, B or X for the super, Start to pause.</p></section>` : ''}</div></div>`, true);
+  $('#rsPanel').classList.add('lobby', 'stages'); $('#rsPanel').dataset.tab = 'settings'; $('.rs-scroll').scrollTop = y; scenery.show('settings');
 }
 function leave() { binding = ''; if (from === 'pause') { screen = ''; pause(); } else lobby(); }
 function fullscreen() { if (can('fullscreen')) ask('fullscreen'); else if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
 /** A small window, or a larger one with larger text: the pages get narrower columns. */
 let resized = 0; const tidying = new MutationObserver(() => { neat(root, play); tidying.takeRecords(); });
-/** The menus are made for a screen of 1280 by 720 and up, like any game: a smaller window shows the same screen smaller, a very large one shows it larger. */
-const scale = () => { const t = opts.text / 100, w = root.clientWidth, h = root.clientHeight; return t > 1.1 || w < 900 || h < 560 ? t : t * Math.max(.68, Math.min(w / 1280 / t, h / 720 / t) < 1 ? Math.min(w / 1280 / t, h / 720 / t) : Math.max(1, Math.min(w / 1920 / t, h / 1080 / t))); };
-const tighten = () => { root.style.setProperty('--us', scale()); root.classList.toggle('tight', root.clientWidth / scale() <= 1180); root.classList.toggle('full', opts.text <= 110 && root.clientWidth / scale() >= 900 && root.clientHeight / scale() >= 560); };
+/** The menus are made for a screen of 1280 by 720, like any game: a smaller window shows the same screen smaller, a larger one
+    shows it larger. Upright they are made for 390 wide. A phone on its side, or a screen with larger text, gets pages that go on below. */
+let shape = 'full', size = 1;
+const scale = () => size;
+function tighten() {
+  const t = opts.text / 100, w = root.clientWidth, h = root.clientHeight, k = Math.min(w / 1280, h / 720), up = w < h * 1.05;
+  if (up) { shape = 'up'; size = t * Math.max(1, Math.min(w / 430, h / 760)); } else if (t > 1.01 || k < .62) { shape = 'low'; size = t * Math.max(1, k * 1.25); } else { shape = 'full'; size = k; }
+  for (const c of ['full', 'up', 'low']) root.classList.toggle(c, shape === c || c === 'up' && shape === 'low'); root.classList.toggle('tight', w / size <= 1180); root.style.setProperty('--us', size);
+}
 function comfort(o) { if (!root) return; root.classList.toggle('calm', o.calm); root.dataset.side = o.hands; root.classList.toggle('noflash', !o.flashes); root.classList.toggle('big', o.text > 110); root.style.setProperty('--ts', o.text / 100); tighten(); view.shakeOn = o.shake; view.calm = o.calm || system.matches; view.flashOn = o.flashes; if (run) run.ease = run.soft ? 0 : o.hurt / 100; if (music && music.on !== o.music) music.toggle(o.music); }
 onOpts(comfort);
 /** A short rumble, on whatever is being held. */
@@ -170,7 +188,7 @@ const folded = 'details:not([open]) > :not(summary)';
 /** Everything that can take the focus. What is folded away still has a size in some browsers, so that is asked separately. */
 const spots = () => [...$('#rsBody').querySelectorAll('button:not(:disabled),summary,select,input')].filter(el => el.getClientRects().length && !el.closest(folded));
 /** Where the focus starts on a screen: the main thing on it, as long as it can be seen. */
-const home = () => { const all = spots(), first = q => all.find(el => el.matches(q)); return first('.st-page .go') || first('[data-pick]') || first('[data-card].on button') || (screen === 'lobby' && all.find(el => el.closest('.rs-scroll') && el.tagName === 'BUTTON' && el.dataset.act !== 'upReset')) || first('.go') || all[0]; };
+const home = () => { const all = spots(), first = q => all.find(el => el.matches(q)); return first('[data-first]') || first('.st-page .go') || first('[data-pick]') || first('[data-card].on button') || (screen === 'lobby' && all.find(el => el.closest('.rs-scroll') && el.tagName === 'BUTTON' && el.dataset.act !== 'upReset')) || first('.go') || all[0]; };
 /** Move the focus to the nearest thing in that direction; sliders and lists change instead when pushed sideways. */
 function steer(dx, dy) {
   root.classList.add('nav'); const all = spots(), now = all.includes(document.activeElement) ? document.activeElement : null; if (!now) { home()?.focus(); return; }
@@ -179,22 +197,25 @@ function steer(dx, dy) {
   const box = $('.rs-scroll'), edge = box?.getBoundingClientRect(), inside = !!box?.contains(now), view = !inside && edge; // from outside a list, only what can be seen in it counts; from inside one, a bar above it is never below
   const a = now.getBoundingClientRect(), gap = (p, q, r, s) => Math.max(0, r - q, p - s); let best = null, low = Infinity;
   for (const el of all) { if (el === now) continue; const b = el.getBoundingClientRect(); if (view && box.contains(el) && (b.bottom > view.bottom + 4 || b.top < view.top - 4)) continue; if (inside && dy && !box.contains(el) && (dy > 0 ? b.top < edge.bottom - 4 : b.bottom > edge.top + 4)) continue; const mx = (b.left + b.right - a.left - a.right) / 2, my = (b.top + b.bottom - a.top - a.bottom) / 2; if (dx * mx + dy * my < 4 || (dx && gap(a.top, a.bottom, b.top, b.bottom) > 0)) continue; const along = dx ? gap(a.left, a.right, b.left, b.right) : gap(a.top, a.bottom, b.top, b.bottom), side = dx ? Math.abs(my) : gap(a.left, a.right, b.left, b.right) * 2 + Math.abs(mx) * .1, cost = along + side; if (cost < low) { low = cost; best = el; } }
+  // At the edge of a row that goes on, the next page comes in.
+  if (dx && now.closest('[data-turns]') && !best?.closest('[data-turns]')) { const b = root.querySelector(`[data-act=${dx > 0 ? 'pageNext' : 'pageBack'}]:not(:disabled)`); if (b) { SCREENS[tab]?.click(b.dataset, b); return; } }
   if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }); } else if (dy) scrollBy(dy * 90);
 }
 const scrollBy = y => { const box = $('.rs-scroll') || $('#rsBody'); box.scrollTop += y; };
-function back() { if (cheer.open) { cheer.skip(); return; } if (screen === 'share') { uncard(); return; } if (screen === 'settings') leave(); else if (screen === 'lobby' && SCREENS[tab]?.close()) return; else if (screen === 'lobby' && tab !== 'home') goBack(); else if (screen === 'buy') shop(); else if (screen === 'pause') hide(); else if (screen === 'count') pause(); else if (screen === 'drop') lobby(); }
-function turnTab(d) { if (screen !== 'lobby') return; const i = TABS.findIndex(t => t[0] === tab); turn(TABS[(i + d + TABS.length) % TABS.length][0]); }
+function back() { if (cheer.open) { cheer.skip(); return; } if (screen === 'share') { uncard(); return; } if (screen === 'over' && $('.rs-scroll')) { results(); return; } if (screen === 'settings') leave(); else if (screen === 'lobby' && SCREENS[tab]?.close()) return; else if (screen === 'lobby' && tab !== 'home') goBack(); else if (screen === 'buy') shop(); else if (screen === 'pause') hide(); else if (screen === 'count') pause(); else if (screen === 'drop') lobby(); }
+function turnTab(d) { if (screen !== 'lobby' || draft) return; const i = TABS.findIndex(t => t[0] === tab); turn(TABS[(i + d + TABS.length) % TABS.length][0]); }
 
 const unlocker = b => b.need ? `<button class="go" disabled>${pic('lock')} ${NEEDS[b.need].text}: ${NEEDS[b.need].have(save)} / ${NEEDS[b.need].of}</button>` : `<button class="go" data-act="unlock" ${save.coins < b.cost ? 'disabled' : ''}>Unlock ${b.name} · ${pic('coin')} ${b.cost}</button>`;
 /** The stage screen, and what it needs from here. */
-const env = { music: () => music, sound: () => sound, foe: foePortrait, heading: (el, q) => heading(el, q, view.calm), outfit: (el, id, b) => outfitPortrait(el, b || byId(BUTTS, save.butt) || BUTTS[0], id), dressUp: () => { root.dataset.theme = save.theme; }, $: s => $(s), root: () => root, save: () => save, persist, pic, clock, chips, stageOpen, before, unlockTime: UNLOCK_TIME, daily, owned, visible, rushLength: RUSH_LENGTH, unlock: unlocker, calm: () => view.calm, doze: () => doze(), slow: () => pace > 24, zoom: () => scale(), fx: (n, f = .7) => fx(n, f, 0), voice: d => voice(d, 'crack', .5), redraw: () => again(() => {}), flashes: () => opts.flashes, badges: () => frame_.badges(), bar: () => {}, kept: () => keptHtml(), coins: () => num(save.coins), mode: () => places.ui.mode, go: to => follow(to), practice: o => dojo(o), dress, share: (kind, what) => share(kind, what), offer: (k, id) => offer(k, id), runBack: q => runBack(q), plan: p => { planner.use(p); follow('plan:'); }, title: d => titleFor(d), wear: id => closet.wear(id), slotOf: id => byId(OUTFITS, id)?.slot,
-  heat: () => `<div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>` }, places = stageScreen(env), cheeks = buttScreen(env), closet = wardrobe(env), frame_ = shell(env), front = homeScreen(env, frame_), manual = manualScreen(env), program = programScreen(env), trophies = trophyScreen(env), career = careerScreen(env), cheer = cheers(env), planner = planScreen(env), files = crapScreen(env), dump = dumpScreen(env), SCREENS = { home: front, dump, crap: files, plan: planner, goals: trophies, stats: career, shop: program, stages: places, butts: cheeks, looks: closet, book: manual };
+const env = { music: () => music, sound: () => sound, foe: foePortrait, heading: (el, q) => heading(el, q, view.calm), outfit: (el, id, b) => outfitPortrait(el, b || byId(BUTTS, save.butt) || BUTTS[0], id), dressUp: () => { root.dataset.theme = save.theme; }, $: s => $(s), root: () => root, save: () => save, persist, pic, clock, chips, stageOpen, before, unlockTime: UNLOCK_TIME, daily, owned, visible, rushLength: RUSH_LENGTH, unlock: unlocker, calm: () => view.calm, doze: () => doze(), slow: () => pace > 24, zoom: () => scale(), fx: (n, f = .7) => fx(n, f, 0), voice: d => voice(d, 'crack', .5), redraw: () => again(() => {}), flashes: () => opts.flashes, badges: () => frame_.badges(), bar: () => {}, saved: () => ({ farewell, head: kept ? `${byId(BUTTS, kept.head.butt).name}, ${byId(STAGES, kept.head.stage).name}, ${clock(kept.head.t)}` : '' }), records: () => [collected(save).length, TOTAL], places: () => places, neat: () => neat(root, play), first: () => $('[data-first]')?.focus({ preventScroll: true }), keyed: () => keyed, linked: () => trail.length > 0, draft: { begin() { draft ??= { butt: save.butt, stage: save.stage, heat: save.heat, worn: save.worn, mode: places.ui.mode }; } },
+  chosen(row) { if (trail.length) return goBack(); if (!draft) return again(() => {}); setup.ui.at = row; turn('setup'); env.first(); }, coins: () => num(save.coins), mode: () => places.ui.mode, go: to => follow(to), practice: o => dojo(o), dress, share: (kind, what) => share(kind, what), offer: (k, id) => offer(k, id), runBack: q => runBack(q), plan: p => { planner.use(p); follow('plan:'); }, title: d => titleFor(d), wear: id => closet.wear(id), slotOf: id => byId(OUTFITS, id)?.slot,
+  heat: () => `<div class="rs-heat"><div><h4>Stink level ${save.heat}</h4><div class="rs-chips">${save.heat ? chips(describe(heatMods(save.heat))) : '<span>Normal difficulty</span>'}</div></div><button data-heat="-1" aria-label="Lower stink level" ${save.heat ? '' : 'disabled'}>−</button><button data-heat="1" aria-label="Raise stink level" ${save.heat < MAX_HEAT ? '' : 'disabled'}>+</button></div>` }, places = stageScreen(env), cheeks = buttScreen(env), closet = wardrobe(env), frame_ = shell(env), front = homeScreen(env, frame_), more = moreScreen(env, frame_), setup = setupScreen(env, frame_), manual = manualScreen(env), program = programScreen(env), trophies = trophyScreen(env), career = careerScreen(env), cheer = cheers(env), planner = planScreen(env), files = crapScreen(env), dump = dumpScreen(env), SCREENS = { home: front, more, setup, dump, crap: files, plan: planner, goals: trophies, stats: career, shop: program, stages: places, butts: cheeks, looks: closet, book: manual };
 /** Shimmering frames only shimmer while they are in sight: each one costs a repaint every frame, seen or not. */
 const SHINY = '.tb-card.rare.done .tb-art,.wd-item.r5,.gilt>button,.cp-card.s-master>button,.st-medals .got';
 let watch = null; function doze() { watch ??= new IntersectionObserver(l => { for (const e of l) e.target.classList.toggle('asleep', !e.isIntersecting); }); watch.disconnect(); for (const el of root.querySelectorAll(SHINY)) { el.classList.add('asleep'); watch.observe(el); } }
 function lobby() {
   if (run) { run = null; $('#rsHud').hidden = true; fakeWin(''); } view.c.setTransform(1, 0, 0, 1, 0, 0); view.c.fillStyle = '#0a2c31'; view.c.fillRect(0, 0, view.canvas.width, view.canvas.height); // nothing of the last run may show behind a menu
-  const page = SCREENS[tab]; show('lobby', `${tab === 'home' ? '' : frame_.head(tab, num(save.coins))}${page.html()}`, true); $('#rsPanel').classList.add('stages'); $('#rsPanel').dataset.tab = tab; measure(root); neat(root, play); page.after(); tidying.takeRecords(); doze();
+  const page = SCREENS[tab]; show('lobby', `${tab === 'home' ? '' : frame_.head(tab, num(save.coins), page.title?.())}${page.html()}`, true); $('#rsPanel').classList.add('stages'); $('#rsPanel').dataset.tab = tab; measure(root); neat(root, play); scenery.show(page.room ? page.room() : tab, $('[data-spot]')); page.after(); tidying.takeRecords(); doze();
 }
 // Nothing is ever bought by a single tap: every price gets its own yes or no.
 let offered = null;
@@ -205,7 +226,7 @@ function wares(kind, id) {
   const b = byId(BUTTS, id); return { name: b.name, cost: b.cost, free: !owned(b), text: 'It is yours for good.', draw: el => portrait(el, b, false), take() { save.butts.push(id); save.butt = id; } };
 }
 function offer(kind, id) {
-  const w = wares(kind, id); if (!w.free || save.coins < w.cost) return; offered = { kind, id, y: $('.rs-scroll').scrollTop };
+  const w = wares(kind, id); if (!w.free || save.coins < w.cost) return; offered = { kind, id, y: $('.rs-scroll')?.scrollTop || 0 };
   show('buy', `<h2>Buy ${w.name}?</h2><div class="rs-ware">${w.draw ? '<canvas id="rsWare" width="240" height="240"></canvas>' : `<i>${pic(w.icon)}</i>`}<div><p>${w.text}</p><p>Costs ${pic('coin')} <b>${num(w.cost)}</b>. You have ${num(save.coins)}, so ${num(save.coins - w.cost)} would be left.</p></div></div><div class="rs-row"><button data-act="keep">No thanks</button><button class="go" data-act="buy">Buy for ${pic('coin')} ${w.cost}</button></div>`);
   w.draw?.($('#rsWare')); if (root.classList.contains('nav')) $('[data-act=keep]').focus();
 }
@@ -222,21 +243,16 @@ function raise() { const el = $('#rsWhoosh'); screen = ''; last = 0; el.classLis
 const skipSplash = () => { if (screen === 'splash' && performance.now() - splashed > 900) raise(); };
 function buy() { const w = offered && wares(offered.kind, offered.id); if (w?.free && save.coins >= w.cost) { save.coins -= w.cost; save.spent[{ perm: 'perms', butt: 'butts', fit: 'fits', show: 'vanity' }[offered.kind]] += w.cost; w.take(); persist(); fx('coins', 1, 0); const b = offered.kind === 'butt' && byId(BUTTS, offered.id); shop(); if (b) enter(b); return; } shop(); }
 /** Back to the list, where you left it. */
-function shop() { const o = offered; offered = null; lobby(); if (!o) return; $('.rs-scroll').scrollTop = o.y; if (root.classList.contains('nav')) root.querySelector(`[data-${o.kind}="${o.id}"]`)?.focus({ preventScroll: true }); }
+function shop() { const o = offered; offered = null; lobby(); if (!o) return; if ($('.rs-scroll')) $('.rs-scroll').scrollTop = o.y; if (root.classList.contains('nav')) root.querySelector(`[data-${o.kind}="${o.id}"]`)?.focus({ preventScroll: true }); }
 // Your gear in one row, best weapon first. Tapping it opens the full list.
-function loadout() {
-  const dealt = Object.values(run.dealt).reduce((a, b) => a + b, 0) || 1, level = w => w.evo ? 'Evolved' : `Level ${w.level}`;
-  const guns = run.weapons.map(w => { const d = byId(WEAPONS, w.id), part = (run.dealt[w.id] || 0) / dealt; return { ...w, look: w.evo ? d.evo : d, part, share: part && part < .005 ? 'under 1%' : `${Math.round(part * 100)}%` }; }).sort((a, b) => b.part - a.part);
-  const icons = list => list.length ? `<p class="rs-icons">${list.map(([d, n]) => `<span title="${d.name}">${pic(d.icon)}${n}</span>`).join('')}</p>` : '', named = (title, list) => list.length ? `<p>${title}: ${list.map(d => `${pic(d.icon)} ${d.name}`).join(', ')}</p>` : '';
-  return `<details class="rs-gear"><summary><span class="rs-gun-head">Share of damage</span><span class="rs-guns">${guns.map((w, i) => `<span class="${!i && w.part ? 'top' : ''}" title="${w.look.name}">${pic(w.look.icon)}<b>${w.share.replace('under ', '&lt;')}</b></span>`).join('')}</span></summary><ul class="rs-book">${guns.map(w => `<li><i>${pic(w.look.icon)}</i><div><b>${w.look.name}</b> <small>${level(w)}</small><div class="rs-share"><u style="width:${w.part * 100}%"></u></div><small>${w.share} of damage</small></div></li>`).join('')}</ul>${icons(Object.entries(run.perks).map(([id, n]) => [byId(PERKS, id), n]))}${named('Combos', run.combos)}${named('Deals', run.deals.map(id => byId(DEALS, id)))}</details>${icons(run.passives.map(p => [byId(PASSIVES, p.id), p.level]))}`;
-}
+const loadout = () => gearHtml(run, pic);
 /** In the pause menu: what is wrong with you right now, and how your goals are doing. */
 function pauseMore() {
   const now = [...run.effects, ...(run.ot?.def ? [run.ot] : [])], ails = now.map(e => { const a = byId(AILMENTS, e.def.id), f = a && ailFacts(a); return `<li class="${e.bad ? 'bad' : ''}"><i>${pic(e.def.icon)}</i><div><b>${e.def.name}</b> <small>${Math.ceil(e.left)}s left</small><p>${e.def.text || describe(e.def.mods || {}).map(m => m.text).join(', ')}</p>${f?.cure ? `<p>${f.cure}</p>` : ''}</div></li>`; }).join('');
-  const goals = run.dojo || run.test ? [] : save.tracked.map(id => byId(GOALS, id)).filter(Boolean), then = goals.length ? { ...save, stats: withRun(statsWas, run), kills: save.kills + run.kills - counted } : save;
+  const goals = run.dojo || run.test ? [] : save.tracked.map(id => byId(GOALS, id)).filter(g => g && !save.goals.includes(g.id)), then = goals.length ? { ...save, stats: withRun(statsWas, run), kills: save.kills + run.kills - counted } : save;
   return `${ails ? `<h4>On you right now</h4><ul class="rs-book ps">${ails}</ul>` : ''}${goals.length ? `<h4>Tracked goals</h4><ul class="rs-book ps">${goals.map(g => { const [a, b, u] = run.earned?.has(g.id) ? [1, 1] : live(g, run, then), say = n => u === 'time' ? clock(n) : num(Math.floor(n)); return `<li><i>${pic(a >= b ? 'check' : g.icon || 'pin')}</i><div><b>${g.name}</b><p>${g.text}</p>${b > 1 ? `<div class="rs-share"><u style="width:${a / b * 100}%"></u></div><small>${say(a)} of ${say(b)}</small>` : a >= b ? '<small>Done</small>' : ''}</div></li>`; }).join('')}</ul>` : ''}`;
 }
-function pause() { if (!run || run.over) return; if (screen === 'splash') raise(); if (screen === 'count') { $('#rsCount').hidden = true; screen = ''; soon = true; } if (screen) { if (/burst|picked|intro/.test(screen)) pauseNext = true; return; } show('pause', `<h2>Paused</h2><p>${clock(run.t)} · level ${run.level} · ${run.kills} kills</p><p>${pic(run.butt.sup.icon)} <b>${run.butt.sup.name}</b>${run.level < SUPER_LEVEL ? `, from level ${SUPER_LEVEL}` : ''}. ${run.butt.sup.text}</p>${pauseMore()}${loadout()}<div class="rs-row"><button class="go" data-act="resume">Resume</button><button data-act="settings">Settings</button>${run.dojo || run.test ? '' : '<button data-act="stow">Save and leave</button>'}<button data-act="quit">${run.dojo ? 'Leave practice' : 'End run'}</button></div><div class="rs-row">${toggle('sfx', 'Sounds')}${toggle('music', 'Music')}</div><p id="rsStow" role="alert" hidden></p>`); putAway(); }
+function pause() { if (!run || run.over) return; if (screen === 'splash') raise(); if (screen === 'count') { $('#rsCount').hidden = true; screen = ''; soon = true; } if (screen) { if (/burst|picked|intro/.test(screen)) pauseNext = true; return; } show('pause', `<div class="ps-side"><h2>Paused</h2><p class="ps-now"><span>${pic('hourglass')}${clock(run.t)}</span><span>${pic('star')}Level ${run.level}</span><span>${pic('skull')}${num(run.kills)}</span></p><nav class="ps-list"><button class="go" data-act="resume" data-first>${sign('play')}Resume</button><button data-act="settings">${sign('gear')}Settings</button>${run.dojo || run.test ? '' : `<button data-act="stow">${sign('house')}Save and leave</button>`}<button data-act="quit">${sign('stop')}${run.dojo ? 'Leave practice' : 'End run'}</button></nav><p id="rsStow" role="alert" hidden></p><div class="ps-snd">${toggle('sfx', 'Sounds')}${toggle('music', 'Music')}</div></div><div class="ps-sheet">${pauseMore()}${loadout()}<p class="ps-sup">${pic(run.butt.sup.icon)}<span><b>${run.butt.sup.name}</b>${run.level < SUPER_LEVEL ? `, from level ${SUPER_LEVEL}` : ''}. ${run.butt.sup.text}</span></p></div>`); putAway(); }
 // Levelling up: a quick ring bursts out of your butt before the cards slide in.
 // Picking one makes it flash while the rest drop away. Both are skipped with reduced motion.
 let burstEnd = 0, closeAt = 0, closedAt = -1e9;
@@ -250,11 +266,21 @@ function pendingScreen() {
   $('#rsBurst').hidden = true;
   const p = run.pending;
   if (run.marathon && ['win', 'legend'].includes(p.type)) { spoil = null; if (p.type === 'win') run.continueEndless(); else run.close(); hide(); music.jingle('win'); banner(`${pic('hourglass')} ${p.type === 'win' ? 'The stage is beaten' : run.legend.name + ' is no more'}. The run goes on`, 3600, 'super'); return; }
-  if (p.type === 'level') { show('level', `<h2>Level ${run.level}</h2><div class="rs-cards">${p.options.map(cardHtml).join('')}</div><div class="rs-row"><button data-act="reroll" ${run.rerolls ? '' : 'disabled'}>${pic('dice')} Reroll ${run.rerolls}</button><button data-act="banish" ${run.banishes && p.options.some(o => ['weapon', 'passive'].includes(o.kind)) ? '' : 'disabled'}>${pic('nope')} Banish ${run.banishes}</button><button data-act="skip">Skip for ${pic('coin')} ${Math.round(5 * run.s.gold)}</button></div>`); }
-  if (p.type === 'deal') show('deal', `<h2>The suspicious stall</h2><p>A voice offers you something. There is always a catch.</p><div class="rs-cards">${p.options.map(cardHtml).join('')}</div><div class="rs-row">${run.dealRolls ? `<button data-act="reshuffle">${pic('dice')} Other deals ${run.dealRolls}</button>` : ''}<button data-act="skip">Back away slowly</button></div>`);
+  if (p.type === 'level') { const coins = Math.round(5 * run.s.gold); show('level', `${shout('Level up!', `You are level ${run.level} now`)}${choices(p.options)}<div class="pc-row"><canvas id="rsMini" width="220" height="190" aria-hidden="true"></canvas><button class="go" data-act="reroll" ${run.rerolls ? '' : 'disabled'}>${sign('loop')}Reroll<b>${run.rerolls}</b></button><button class="quiet" data-act="banish" ${run.banishes && p.options.some(o => ['weapon', 'passive'].includes(o.kind)) ? '' : 'disabled'}>${sign('off')}Banish<b>${run.banishes}</b></button><button class="quiet" data-act="skip">Skip for ${pic('coin')}${coins}</button></div>`); }
+  if (p.type === 'deal') show('deal', `${shout('Dubious deals', 'A voice offers you something. There is always a catch.')}${choices(p.options)}<div class="pc-row">${run.dealRolls ? `<button class="go" data-act="reshuffle">${sign('loop')}Other deals<b>${run.dealRolls}</b></button>` : ''}<button class="quiet" data-act="skip">Back away slowly</button></div>`);
   if (p.type === 'chest') { fx(p.jackpot ? 'secretdown' : 'jobdone'); show('chest', haulHtml(p)); }
-  if (p.type === 'win') { spoil = null; play('win'); show('win', `<h2>${run.mode === 'rush' ? 'All ten are down' : byId(BOSSES, run.stage.bosses.at(-1)).name + ' is down'}</h2><p>${clock(run.t)}, ${run.kills} kills. You may retire with dignity, or keep going${run.mode === 'rush' ? ' until something finally gets you' : `. Something odd happens every three minutes, and something enormous arrives at ${clock(monsterAt(run.stage))}`}.</p>${loot.length ? `<p class="rs-news">${pic('gift')} ${loot.slice(-3).map(itemName).join(', ')}</p>` : ''}${loadout()}<div class="rs-row"><button class="go" data-act="quit">Claim victory</button><button data-act="endless">Keep going</button></div>`); }
-  if (p.type === 'legend') { const got = loot.filter(o => o.boss === run.legend.id); show('win', `<h2>${run.legend.name} is no more</h2><p>${clock(run.t)}, ${run.kills} kills. There is nothing bigger than that in here. Retire a legend, or keep going: another monster turns up in fifteen minutes.</p><div class="rs-trophy"><canvas id="rsTrophy" width="360" height="360"></canvas>${got.length ? `<p class="rs-news">${pic('party')} ${got.map(itemName).join(', ')}</p>` : ''}</div>${loadout()}<div class="rs-row"><button class="go" data-act="quit">Retire a legend</button><button data-act="legendOn">Keep going</button></div>`); foePortrait($('#rsTrophy'), run.legend); }
+  const facts = [['hourglass', clock(run.t)], ['skull', `${num(run.kills)} kills`], ['star', `Level ${run.level}`]], drops = list => list.slice(-3).map(itemName).join(', ');
+  if (p.type === 'win') { spoil = null; play('win'); const rush = run.mode === 'rush', boss = byId(BOSSES, run.stage.bosses.at(-1)); ended('win', { mood: 'win', foe: rush ? null : boss, title: rush ? 'All ten!' : 'Boss down!', place: rush ? run.stage.name : boss.name, rows: loot.length ? [...facts, ['gift', drops(loot)]] : facts, line: `Retire with dignity, or keep going${rush ? ' until something gets you.' : `. Something enormous arrives at ${clock(monsterAt(run.stage))}.`}`, go: '<button class="go" data-act="quit" data-first>Claim victory</button>', links: '<button data-act="endless">Keep going</button>' }); }
+  if (p.type === 'legend') { const got = loot.filter(o => o.boss === run.legend.id); ended('win', { mood: 'win', foe: run.legend, title: 'Legend!', place: `${run.legend.name} is no more`, rows: got.length ? [...facts, ['party', drops(got)]] : facts, line: 'Nothing in here is bigger than that. Another monster turns up in fifteen minutes.', go: '<button class="go" data-act="quit" data-first>Retire a legend</button>', links: '<button data-act="legendOn">Keep going</button>' }); }
+}
+/** A scene with you in it: a boss that has just gone down, or the end of the run. */
+let finale = null;
+function ended(name, o) { finale = { ...o, butt: dyed(run.butt, tintOf(save, run.butt)), fit: wearing(), stage: run.stage }; show(name, endHtml(o, pic)); $('#rsPanel').classList.add('ending'); filming(performance.now(), true); }
+/** Draws whatever moves on the screens between two bits of a run. */
+let filmed = 0;
+function filming(now, must) {
+  if (!must && (calm.matches || now - filmed < 28)) return; filmed = now; const t = now / 1000, end = $('#enRoom'), mini = $('#rsMini');
+  if (end && finale) { const low = $('.en-side h3'); end.parentElement.style.height = shape !== 'up' ? '' : `${low.offsetTop + 12}px`; } if (end && finale) endScene(end, t, run, { ...finale, calm: calm.matches }); if (mini) figure(mini, dyed(run.butt, tintOf(save, run.butt)), t, { calm: calm.matches, spot: null });
 }
 // Can run twice for one run (tab hidden, then resumed), so it only ever adds the difference.
 let bestWas = 0, statsWas = newStats(), fxShown = null, paid = 0, counted = 0, fresh = [], armsWas = null;
@@ -298,8 +324,12 @@ function finish() { run.ended = true; soon = false; if (run.over && !run.test &&
   const shut = STAGES.filter((s, i) => !stageOpen(i)), n = bank(), gone = run.test || dropKept(), opened = shut.filter(s => stageOpen(STAGES.indexOf(s))), told_ = tell(save, 'stages', opened.map(x => x.id)), rush = run.mode === 'rush', day = run.mode === 'daily', mark = rush ? run.won ? RUSH_LENGTH : run.rush.done : day ? score(run) : Math.floor(run.t), was = bestWas, told = v => rush || day ? num(v) : clock(v);
   const versus = run.test ? 'Test run' : mark > was ? was ? `<b>New best!</b> Was ${told(was)}` : rush || day ? '' : 'First run here' : `Best ${rush ? '' : day ? 'today ' : 'here '}${told(was)}`;
   const best = run.weapons.length && !run.test ? progressHtml() : '';
-  results = () => { show('over', `<h2>${beat ? 'Victory' : run.over ? 'Wiped out' : 'Enough for today'}</h2><p class="rs-verdict">${ending(run)}</p><div class="rs-score"><span class="rs-big">${rush ? `${mark} / ${RUSH_LENGTH}` : clock(run.t)}</span><span>${day ? `${num(mark)} points. ` : ''}${versus}</span></div><p class="rs-facts-line">${pic(run.stage.icon)} ${run.stage.name} · level ${run.level} · ${num(run.kills)} kills${foe ? `<br>${run.killer.name} had ${Math.max(1, Math.round(foe.hp / foe.max * 100))}% health left` : ''}${run.over && run.won && !run.test && !rush ? `<br>${pic('medal')} You had already beaten the stage, so the win counts` : ''}</p><p class="rs-known">You are now known as <b>${titleFor(run)}</b></p>${rewards(n, opened)}${tapesHtml()}${best}${loadout()}<div class="rs-row"><button class="go" data-act="start">Run again</button><button data-act="lobby">${opened.length ? 'See the new stage' : 'Menu'}</button>${run.test ? '' : '<button data-act="report">Full report</button><button data-act="shareRun">Share</button>'}</div>`); 
-  if ($('#rsSleeve')) sleeve($('#rsSleeve'), run.stage.id, gold(save, run.stage.id)); if (loot.length) outfitPortrait($('#rsLoot'), run.butt, tidy(loot.map(o => o.id))); }; results(); tab = opened.length || run.test ? 'stages' : 'home';
+  const news = [...(run.gains?.arms || []).map(id => byId(WEAPONS, id).icon), ...met.map(b => b.icon), ...opened.map(x => x.icon), ...loot.map(() => 'gift'), ...(run.gains?.tapes || []).map(() => 'vinyl'), ...[...fresh].sort((a, b) => b.pay - a.pay).map(g => goalPin(g, true))], gold_ = n + fresh.reduce((a, g) => a + g.pay, 0), links = [['endMore', 'Details'], ...(opened.length ? [['lobby', 'See the new stage']] : [['lobby', 'Home']])];
+  const rows = [rush ? ['crown', `${mark} of ${RUSH_LENGTH} bosses`, versus] : ['hourglass', clock(run.t), day ? '' : versus], ...(day ? [['star', `${num(mark)} points`, versus]] : []), ['skull', `${num(run.kills)} ${run.kills === 1 ? 'kill' : 'kills'}`, foe ? `${run.killer.name} had ${Math.max(1, Math.round(foe.hp / foe.max * 100))}% left` : ''], ...(run.test ? [] : [['coin', `+${num(gold_)} coins`, run.over && run.won && !rush ? 'The stage was already beaten' : '']])];
+  results = more => { if (more) { show('over', `<div class="rs-top"><button class="bk" data-act="endBack">${ARROW}Back</button><h2>Details</h2></div><div class="hd">${run.test ? '' : '<button class="quiet" data-act="report">Full report</button><button class="quiet" data-act="shareRun">Share</button>'}</div><div class="rs-scroll rd"><div><p class="rd-who">You are now known as <b>${titleFor(run)}</b></p>${rewards(n, opened)}${tapesHtml()}${best}</div><div>${loadout()}</div></div>`, true); $('#rsPanel').classList.add('lobby', 'stages'); $('#rsPanel').dataset.tab = 'details'; scenery.show('stats');
+    if ($('#rsSleeve')) sleeve($('#rsSleeve'), run.stage.id, gold(save, run.stage.id)); if (loot.length) outfitPortrait($('#rsLoot'), run.butt, tidy(loot.map(o => o.id))); return; }
+    ended('over', { mood: beat ? 'win' : run.over ? 'lost' : 'left', foe: run.over && typeof run.killer === 'object' ? run.killer : null, title: beat ? 'Stage clear!' : run.over ? 'Wiped out!' : 'That will do', place: run.stage.name, rows, line: ending(run), news, go: '<button class="go" data-act="start" data-first>Run again</button>', links: links.map(([a, t]) => `<button data-act="${a}">${t}</button>`).join('') }); };
+  results(); tab = opened.length || run.test ? 'stages' : 'home';
   if (!run.test && !run.dojo) cheer.show(moments(save, run, { goals: fresh, loot, met }));
 }
 
@@ -377,8 +407,7 @@ function countOn(now) {
 }
 function stow() { if (run.t > 20) bank(); if (putAway()) { run = null; trail = []; tab = 'home'; lobby(); $('.kp .go')?.focus({ preventScroll: true }); } else { const n = $('#rsStow'); n.hidden = false; n.textContent = 'This run could not be saved here. The storage may be full or turned off.'; } }
 const about = h => `${pic(byId(BUTTS, h.butt).icon)} <b>${byId(BUTTS, h.butt).name}</b> <span>${byId(STAGES, h.stage).name}${h.mode ? `, ${{ daily: 'daily run', rush: 'boss rush', endless: 'endless' }[h.mode]}` : ''}</span> <span>${clock(h.t)}, level ${h.level}</span>`;
-const keptHtml = () => farewell ? `<div class="kp" role="status"><p>${farewell}</p><button data-act="farewell">OK</button></div>` : kept ? `<div class="kp" role="region" aria-label="Saved run"><p><small>Saved run</small>${about(kept.head)}</p><button class="go" data-act="carryOn">Continue run</button></div>` : '';
-function askEnd(kind) { wanted = kind; show('drop', `<h2>You have a saved run</h2><p class="kp-what">${about(kept.head)}</p><p>Only one run can be saved. Starting a new one ends it for good. You keep everything it earned.</p><div class="rs-row"><button class="go" data-act="carryOn">Continue saved run</button><button data-act="anew">End it and start new</button><button data-act="notNow">Back</button></div>`); }
+function askEnd(kind) { wanted = kind; $('#rsHud').hidden = true; show('drop', `<h2>You have a saved run</h2><p class="kp-what">${about(kept.head)}</p><p>Only one run can be saved. Starting a new one ends it for good. You keep everything it earned.</p><div class="rs-row"><button class="go" data-act="carryOn">Continue saved run</button><button data-act="anew">End it and start new</button><button data-act="notNow">Back</button></div>`); scenery.show('more'); }
 
 /** kind: '' normal, 'daily', 'rush', 'endless' (a normal run that never stops to celebrate) or 'test' (nothing is saved). */
 function start(kind = '', sure = false) {
@@ -432,7 +461,9 @@ function choose(e) { const n = e.target.dataset?.menu; if (!n || screen !== 'lob
 let pressed = { tab: '', at: 0 };
 /** With a mouse a tab opens as the button goes down, not when it comes back up. */
 function press(e) { if (e.pointerType !== 'mouse' || e.button || screen !== 'lobby' || cheer.open) return; const b = e.target.closest?.('.hm nav [data-tab]'); if (!b || b.closest('[inert]') || b.dataset.tab === tab) return; e.preventDefault(); pressed = { tab: b.dataset.tab, at: performance.now() }; sound?.unlock(); turn(b.dataset.tab); }
+let keyed = false; // was the last thing pressed with a key or a controller?
 function click(e) {
+  keyed = !e.detail;
   const el = e.target.closest('button') || (screen === 'chest' && e.target.closest('#rsBody') && $('[data-act=take]')); if (!el || !root.contains(el)) return; const d = el.dataset; if (d.act === 'flipBack' || d.act === 'flipNext') { turnLeaf(d.act === 'flipNext' ? 1 : -1, play); return; }
   // Ignore the tail end of frantic tapping when a panel pops up mid-fight.
   if (screen === 'picked') return;
@@ -448,7 +479,7 @@ function click(e) {
   if (screen === 'lobby' && SCREENS[tab]?.click(d, el)) return;
   if (d.heat) { save.heat = Math.max(0, Math.min(MAX_HEAT, save.heat + +d.heat)); persist(); places.refresh(); (root.querySelector(`[data-heat="${d.heat}"]:not(:disabled)`) || root.querySelector('[data-heat]:not(:disabled)'))?.focus({ preventScroll: true }); return; }
   if (d.perm) { offer('perm', d.perm); return; }
-  const act = { hear: () => { const id = run.stage.id; run = null; $('#rsHud').hidden = true; fakeWin(''); trail = []; follow('tape:' + id); }, carryOn, stow, anew: () => start(wanted, true), notNow: () => lobby(), farewell() { farewell = ''; lobby(); }, start: () => start(screen === 'over' ? run.marathon ? 'endless' : run.test ? 'test' : mode : places.kind()), exit, settings() { from = screen; settings(); }, leave, reset() { resetOpts(); settings(); }, fullscreen, close() { keepRun(); persist(); ask('quit'); }, lobby() { if (d.view) { tab = d.view; } run = null; $('#rsHud').hidden = true; fakeWin(''); SCREENS[tab]?.visit(); trail = []; lobby(); }, pause, resume: hide, quit: () => run.dojo ? leaveDojo() : finish(),
+  const act = { endMore() { results(true); fx('page', .7); }, endBack() { results(); $('[data-act=endMore]')?.focus({ preventScroll: true }); }, setupDone() { save.mode = places.ui.mode; draft = null; persist(); fx('ready', .8, 0); turn('home'); env.first(); }, hear: () => { const id = run.stage.id; run = null; $('#rsHud').hidden = true; fakeWin(''); trail = []; follow('tape:' + id); }, carryOn, stow, anew: () => start(wanted, true), notNow: () => lobby(), farewell() { farewell = ''; lobby(); }, start: () => start(screen === 'over' ? run.marathon ? 'endless' : run.test ? 'test' : mode : places.kind()), exit, settings() { from = screen; settings(); }, leave, reset() { resetOpts(); settings(); }, fullscreen, close() { keepRun(); persist(); ask('quit'); }, lobby() { if (d.view) { tab = d.view; } run = null; $('#rsHud').hidden = true; fakeWin(''); SCREENS[tab]?.visit(); trail = []; lobby(); }, pause, resume: hide, quit: () => run.dojo ? leaveDojo() : finish(),
     allArms() { save.arms = shutNow(save).length ? allArms() : newArms(); persist(); again(() => {}); },
     allStages() { save.allStages = !save.allStages; if (!stageOpen(STAGES.findIndex(x => x.id === save.stage))) save.stage = 'lab'; persist(); again(() => {}); },
     report() { const k = `${run.number}:${run.began}`; run = null; $('#rsHud').hidden = true; fakeWin(''); trail = []; tab = 'stats'; career.visit(); career.open(k); lobby(); }, shareRun() { const q = save.reports.find(x => x.n === run.number && x.at === run.began); if (q) share('run', q); }, cardClose() { uncard(); }, cardSave() { keepCard('save'); }, cardCopy() { keepCard('copy'); }, cardSend() { keepCard('send'); },
@@ -574,7 +605,7 @@ function fakeWin(state, def) { const b = $('#rsFake'); if (!state) { b.hidden = 
   const half = side => `<div class="half ${side}"><div><h2>You did it!</h2>${pic('foe:' + def.id)}<p>${def.name} is down.</p><b>${clock(run.t)}</b><span>${pic('coin')} ${Math.floor(run.coins)}</span></div></div>`; b.innerHTML = `${half('left')}${half('right')}<svg viewBox="-60 -60 120 120">${[-1, 1].map(s => `<g class="${s < 0 ? 'gl' : 'gr'}"><g>${[-36, -13, 10, 33].map(y => `<path d="M0 ${y - 7}Q${s * 24} ${y - 11} ${s * 31} ${y + 4}Q${s * 16} ${y + 1} 0 ${y + 8}Z"/>`).join('')}</g></g>`).join('')}</svg>`; b.className = ''; b.hidden = false; }
 let drewAt = 0, pace = 16; // menus: when they were last drawn, and the usual time between two drawings
 function frame(now) {
-  if (!open) return; requestAnimationFrame(frame); cheer.frame(now); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby' && now - drewAt > 14) { const gap = Math.min(100, now - drewAt); pace += (gap - pace) * .06; drewAt = now; SCREENS[tab]?.frame(now, Math.min(.05, gap / 1000)); } conduct(); if (!run) return;
+  if (!open) return; requestAnimationFrame(frame); cheer.frame(now); gamepad(); const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; if (screen === 'lobby' && now - drewAt > 14) { const gap = Math.min(100, now - drewAt); pace += (gap - pace) * .06; drewAt = now; SCREENS[tab]?.frame(now, Math.min(.05, gap / 1000)); } if (!run && ['lobby', 'settings'].includes(screen) && !calm.matches) scenery.frame(now / 1000); conduct(); if (!run) return;
   if (pauseNext && !screen) { pauseNext = false; pause(); }
   if (soon && !screen) countdown(now); if (screen === 'count') countOn(now); if (screen === 'splash' && now > splashEnd) raise();
   if (!screen) {
@@ -583,7 +614,7 @@ function frame(now) {
     if (run.over) { drawHud(); play('impact'); finish(); } else if (run.pending) { drawHud(); banishing = false; if (run.pending.type === 'level' && !calm.matches && now - closedAt > 300) burst(now); else pendingScreen(); if (now - keptAt > 12000) putAway(); }
     else if (now - keptAt > 30000) putAway();
   }
-  if (screen === 'burst' && now > burstEnd) pendingScreen();
+  if (screen === 'burst' && now > burstEnd) pendingScreen(); if (['level', 'win', 'over'].includes(screen)) filming(now);
   if (screen === 'picked' && now > closeAt) { closedAt = now; hide(); }
   if (spoil && now > spoil.at && !screen) { if (spoil.rich) fx('drop', 1, 0); banner(spoil.line, 4200, 'super'); spoil = null; }
   if (now > bannerUntil) $('#rsBanner').hidden = true;
@@ -597,7 +628,7 @@ function frame(now) {
 function build() {
   root = document.createElement('section'); root.id = 'run'; root.setAttribute('aria-label', 'Butt Survivors');
   root.innerHTML = `<canvas id="rsCanvas"></canvas><div id="rsHud" hidden><div class="rs-xp"><i id="rsXp"></i></div><div class="rs-bar"><b id="rsLevel"></b><div class="rs-hp"><i id="rsHpBar"></i><span id="rsHp"></span></div><strong id="rsClock"></strong><span id="rsKills"></span><button data-act="pause" aria-label="Pause"><span class="rs-bars"></span></button></div><div id="rsSlots"></div><div id="rsFx"></div><div id="rsJob" hidden></div><div id="rsGoals" hidden></div><div id="rsToast" role="status" hidden></div><div id="rsBoss" hidden></div><div id="rsWhoosh" aria-hidden="true" hidden></div><button id="rsFavor" class="shut" hidden></button><button id="rsSuper" aria-label="Super ability"></button><button id="rsDash" aria-label="Fart dash">${pic('gas')}<span>Dash</span></button></div><div id="rsStick" hidden><i></i></div><div id="rsBanner" role="status" hidden></div><div id="rsFake" hidden aria-hidden="true"></div><div id="rsDojo" role="toolbar" aria-label="Practice" hidden></div><div id="rsBurst" hidden></div><div id="rsCount" role="status" hidden></div><div id="rsIntro" role="alert" hidden></div><div id="rsPanel" role="dialog" aria-modal="true" tabindex="-1" hidden><div id="rsBody"></div></div>`;
-  document.body.append(root); env.dressUp(); view = new RunView($('#rsCanvas')); root.addEventListener('change', choose); root.addEventListener('click', click); root.addEventListener('pointerdown', press); cheer.build(root);
+  document.body.append(root); scenery = backdrop($('#rsPanel')); places.ui.mode = save.mode; env.dressUp(); view = new RunView($('#rsCanvas')); root.addEventListener('change', choose); root.addEventListener('click', click); root.addEventListener('pointerdown', press); cheer.build(root);
   new ResizeObserver(() => { tighten(); if (!open) return; view.size(); if (run) run.viewR = sight(); clearTimeout(resized); resized = setTimeout(() => { if (open && screen === 'lobby' && document.activeElement?.tagName !== 'INPUT') again(() => {}); else if (open) neat(root, play); }, 120); }).observe(root);
   tidying.observe($('#rsBody'), { childList: true, subtree: true }); $('#rsBody').addEventListener('toggle', () => neat(root, play), true); $('#rsBody').addEventListener('change', e => { if (e.target.isConnected && e.target.tagName === 'SELECT') trim(e.target); });
   $('#rsIntro').addEventListener('pointerdown', skipIntro);
@@ -633,6 +664,7 @@ function build() {
   addEventListener('pagehide', keepRun);
   root.addEventListener('pointerdown', () => { root.classList.remove('nav'); padUsed = false; }, true);
   root.addEventListener('input', e => { const id = e.target.dataset.set; if (!id) return; setOpt(id, +e.target.value); e.target.closest('label').querySelector('output').textContent = opts[id] + '%'; if (id === 'sfxVol') play('boing', .6, 150); });
+  root.addEventListener('focusin', e => { if (screen === 'lobby' && root.classList.contains('nav')) SCREENS[tab]?.focus?.(e.target); });
   addEventListener('gamepaddisconnected', () => { if (open && padUsed) pause(); });
 }
 function exit() { dump.quit(); music?.stop(); open = false; run = null; root.hidden = true; const under = document.querySelector('main'); if (under) under.inert = false; onExit?.(); }

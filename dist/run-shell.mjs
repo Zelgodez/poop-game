@@ -9,14 +9,13 @@ import { reachable } from './run-bossfile.mjs';
 /** Every page, in the order the shoulder buttons go through them: id, name, and its one line of wit. */
 export const TABS = [['home', 'Home', ''], ['butts', 'Butts', 'Choose your cheeks.'], ['looks', 'Outfits', 'Clothes do not make the butt.'], ['stages', 'Stages', 'Somewhere to go.'], ['shop', 'Upgrades', 'Building a better behind.'], ['goals', 'Goals', 'Questionable accomplishments.'], ['crap', 'Crapendium', 'Know your enemies. Steal their clothes.'], ['book', 'Guide', 'Required bathroom reading.'], ['dump', 'Audio Dump', 'Music to go to.'], ['stats', 'Stats', 'Your permanent record. It will follow you around.']];
 export const MODE = { standard: 'Standard', daily: 'Daily Run', rush: 'Boss Rush', endless: 'Endless', sandbox: 'Sandbox' };
-export const START = { standard: 'START RUN', daily: 'START DAILY RUN', rush: 'START BOSS RUSH', endless: 'START ENDLESS', sandbox: 'START TEST RUN' };
 export const ARROW = '<svg class="st-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
 
 export function shell(env) {
   const { pic } = env, save = () => env.save();
-  const badge = id => { const n = save().news[id]?.length || 0; return n ? `<i class="nb" aria-label="${n} new">${n > 9 ? '9+' : n}</i>` : ''; }, news = id => `<span class="nx" data-news="${id}">${badge(id)}</span>`;
+  const INSIDE = { more: ['crap', 'goals', 'dump', 'book', 'stats'], setup: ['butts', 'stages'] }, badge = id => { const n = (INSIDE[id] || [id]).reduce((a, k) => a + (save().news[k]?.length || 0), 0); return n ? `<i class="nb" aria-label="${n} new">${n > 9 ? '9+' : n}</i>` : ''; }, news = id => `<span class="nx" data-news="${id}">${badge(id)}</span>`;
   const badges = () => env.root().querySelectorAll('[data-news]').forEach(el => { el.innerHTML = badge(el.dataset.news); });
-  const head = (tab, coins) => { const [, name, line] = tab === 'plan' ? ['', 'Build Planner', 'Plan the perfect mess.'] : TABS.find(t => t[0] === tab); return `<div class="rs-top"><button class="bk" data-act="goBack">${ARROW}Back</button><h2>${name}</h2><p>${line}</p><span class="rs-coins">${pic('coin')} ${coins}</span></div>`; };
+  const ALSO = { plan: 'Build Planner', setup: 'Change setup', more: 'More' }, head = (tab, coins, title) => `<div class="rs-top"><button class="bk" data-act="goBack">${ARROW}Back</button><h2>${title ?? ALSO[tab] ?? TABS.find(t => t[0] === tab)[1]}</h2><span class="rs-coins">${pic('coin')} ${coins}</span></div>`;
   /** What will actually be played: the daily run picks for you. */
   function next() { const s = save(), m = env.mode(), d = m === 'daily' ? env.daily() : null, b = d ? d.butt : byId(BUTTS, s.butt) || BUTTS[0], x = d ? d.stage : byId(STAGES, s.stage) || STAGES[0]; return { b, x, m, d, ok: d || env.owned(b) }; }
   /** Only what matters to the run you are about to start: how butt and stage get along, the bounty, the goals you track. */
