@@ -13,12 +13,14 @@ export const tools = ({ INK, oval, ink, circle, box, stroke, poly }) => {
   const at = (c, x, y, k, fn, rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(k, k); fn(); c.restore(); };
   const word = (c, t, x, y, z, fill = INK, edge = '') => { if (mirrored) { c.save(); c.translate(x, y); c.scale(-1, 1); mirrored = false; word(c, t, 0, 0, z, fill, edge); mirrored = true; c.restore(); return; } c.font = `900 ${z}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; if (edge) { c.strokeStyle = edge; c.lineWidth = z * .28; c.strokeText(t, x, y); } c.fillStyle = fill; c.fillText(t, x, y); };
   const poo = (c, x, y, k) => at(c, x, y, k, () => { sh(c, 'M-20 16Q-28 4 -15 0Q-20 -11 -7 -13Q-4 -20 3 -26Q14 -18 8 -12Q20 -9 15 0Q28 4 20 16Z', '#8a5630', 3); li(c, '#5b351d', 3, 'M-13 1Q0 7 13 1'); });
+  /** The star of every room. x, y is the middle of its foot. */
+  const loo = (c, x, y, k, o = {}) => at(c, x, y, k, () => { const { body = '#fdfdf8', seat = '#ffffff', edge = '#cfd8de', water = '#7fd4ee' } = o; oval(c, 0, 1, 34, 6, '#0f203044'); box(c, -26, -76, 52, 34, 6); ink(c, body, 3); box(c, -30, -82, 60, 9, 4); ink(c, seat, 3); box(c, 10, -68, 11, 5, 2); ink(c, o.lever || '#ffd24a', 1.8); sh(c, 'M-32 -34Q-30 -12 -14 -9L-17 0H17L14 -9Q30 -12 32 -34Z', body, 3); oval(c, -20, -24, 4, 7, edge); c.beginPath(); c.ellipse(0, -36, 34, 11, 0, 0, Math.PI * 2); ink(c, seat, 3); oval(c, 0, -36, 24, 6.5, INK); oval(c, 0, -34.5, 21, 4.6, water); });
   const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
   const die = (c, x, y, z, n, fill = '#fffdf4', pip = '#2b2033', rot = 0) => at(c, x, y, 1, () => { box(c, -z / 2, -z / 2, z, z, z * .22); ink(c, fill, Math.max(2, z * .08)); for (const [a, b] of PIPS[n]) oval(c, a * z * .25, b * z * .25, z * .095, z * .095, pip); }, rot);
   const grin = (c, x, y, w, h, n = 5, dark = '#4b1420') => { if (mood.style) return faceMouth(c, x, y, w, h, n, dark); c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y + h * 2, x + w, y); c.closePath(); c.fillStyle = dark; c.fill(); c.strokeStyle = INK; c.lineWidth = 4; c.stroke(); for (let i = 0; i < n; i++) { const q = x - w * .8 + i * w * 1.6 / n; poly(c, [q, y + 1], [q + w * 1.6 / n, y + 1], [q + w * .8 / n, y + h * .6]); c.fillStyle = '#fff'; c.fill(); } };
   const body = (c, coat, skin = '#efc19b', w = 38) => { box(c, -w, -8, w * 2, 62, 18); ink(c, coat); circle(c, 0, -28, 26); ink(c, skin); };
   const arm = (c, color, w, ...p) => { stroke(c, INK, w + 8, ...p); stroke(c, color, w, ...p); };
-  return { sh, li, at, word, poo, die, grin, body, arm };
+  return { sh, li, at, word, poo, die, grin, body, arm, loo };
 };
 
 export const moreFoes2 = kit => {

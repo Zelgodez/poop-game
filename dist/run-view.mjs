@@ -15,6 +15,7 @@ import { moreFoes3, outfits3 } from './run-cast3.mjs';
 import { moreFoes4, outfits4 } from './run-cast4.mjs';
 import { moreFoes5 } from './run-cast5.mjs';
 import { temple } from './run-temple.mjs';
+import { scenery, crowded, soften } from './run-scenery.mjs';
 import { errands } from './run-commodus.mjs';
 import { layered, place, shows } from './run-looks.mjs';
 import { GEAR, fileOf } from './run-dossier.mjs';
@@ -285,7 +286,7 @@ const duckSprite = () => sprite('duck', 72, c => { c.beginPath(); c.ellipse(-3, 
 const PIPS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
 const dieFace = n => sprite('die' + n, 64, c => { box(c, -25, -25, 50, 50, 11); ink(c, '#e8443f', 3); for (const i of PIPS[n - 1]) oval(c, (i % 3 - 1) * 14, (Math.floor(i / 3) - 1) * 14, 5.5, 5.5, '#fff'); });
 const WAVE = { boom: '#ffb04d', clap: '#ffd9c4', thunder: '#fff27a', fart: '#9be24f', pop: '#ffe27a', soda: '#ffb3e6', steam: '#ffffff', sludge: '#a7e04c', meteor: '#ff9a4d', fire: '#ff6a2a', blink: '#c79bff', heal: '#8dffb0', suds: '#bfe9ff', cans: '#8fe3dc', dice: '#ff9a8a', spark: '#7df0ff', ...WAVE6, ...WAVE7 };
-const TEMPLE = temple({ ...KIT, picture });
+const TEMPLE = temple({ ...KIT, picture }), SCENERY = scenery({ ...KIT, picture, has: hasIcon });
 const ERUPT = { sack: 'sack', steam: 'steam', sludge: 'hazard', meteor: 'meteor', dice: 'dice', spark: 'bolt', fire: 'flame', suds: 'bubbles', cans: 'soda' };
 
 export class RunView {
@@ -339,6 +340,7 @@ export class RunView {
     const tile = this.floorTile(run.stage); for (let x = Math.floor((ox - vx) / 256) * 256; x < ox + vx; x += 256) for (let y = Math.floor((oy - vy) / 256) * 256; y < oy + vy; y += 256) c.drawImage(tile, x, y, 256.5, 256.5);
     const marble = run.stage.pattern === 'temple'; this.kit.seen = seen; this.kit.calm = this.calm; this.kit.frame = { ox, oy, vx, vy };
     if (marble) TEMPLE.floorOf(c, run, t, this.kit, this.kit.frame); else for (let i = Math.floor((ox - vx) / 320) - 1; i <= (ox + vx) / 320; i++) for (let j = Math.floor((oy - vy) / 320) - 1; j <= (oy + vy) / 320; j++) this.fixture(c, i, j, run.stage);
+    if (!marble) SCENERY.draw(c, run.stage, this.kit.frame);
     if (run.stage.patch) { const look = PATCHES[run.stage.patch]; for (let i = Math.floor((ox - vx) / PATCH_CELL) - 1; i <= (ox + vx) / PATCH_CELL + 1; i++) for (let j = Math.floor((oy - vy) / PATCH_CELL) - 1; j <= (oy + vy) / PATCH_CELL + 1; j++) { const q = patchIn(run.stage, i, j); if (q && seen(q, q.r)) this.patch(c, q, look, run.stage.patch, t); } }
     for (const q of this.stains) if (seen(q)) { c.save(); c.translate(q.x, q.y); c.globalAlpha = .28; for (let i = 0; i < 4; i++) oval(c, Math.cos(q.seed + i * 2) * q.r * .5, Math.sin(q.seed + i * 2) * q.r * .35, q.r * .6, q.r * .42, q.color); c.restore(); }
     scars(c, run, seen); for (const z of run.zones) if (seen(z, z.r)) this.zone(c, z, t);
@@ -357,12 +359,14 @@ export class RunView {
     const snake = run.weapons.find(o => o.id === 'snake'); if (snake) for (const q of run.coil(snake)) { oval(c, q.x, q.y, q.r + 2.5, q.r + 2.5, '#50331e'); oval(c, q.x, q.y, q.r, q.r, snake.evo ? '#d9a13c' : '#916537'); oval(c, q.x - q.r * .3, q.y - q.r * .35, q.r * .35, q.r * .22, '#e2bd86'); }
     const ducks = run.weapons.find(o => o.id === 'ducks'); if (ducks) { const n = run.stat(ducks).n; for (let i = 0; i < n; i++) { const q = run.duck(i, n); c.drawImage(duckSprite(), q.x - 17, q.y - 17 + Math.sin(t * 6 + i) * 3, 34, 34); } }
     const beam = run.weapons.find(o => o.id === 'bidet'); if (beam) { const st = run.stat(beam), len = 175 * st.area, wide = 13 * Math.sqrt(st.area); for (let i = 0; i < st.n; i++) { const a = beam.angle + i / st.n * TAU, ex = p.x + Math.cos(a) * len, ey = p.y + Math.sin(a) * len; stroke(c, '#4cbde477', wide * 2, [p.x, p.y], [ex, ey]); stroke(c, '#dff8ff', wide * .8, [p.x, p.y], [ex, ey]); for (let j = 0; j < 3; j++) { const q = (t * 2.2 + j / 3) % 1; oval(c, p.x + Math.cos(a) * len * q, p.y + Math.sin(a) * len * q, wide * .5, wide * .5, '#fff'); } } }
-    for (const b of run.shots) if (seen(b)) { if (b.face) { const z = b.r * 2.6; c.save(); c.translate(b.x, b.y); if (!this.calm) c.rotate(b.rot * 1.4); c.drawImage(dieFace(b.face), -z / 2, -z / 2, z, z); c.restore(); continue; } const z = b.r * (b.kind === 'bubble' ? 2.7 : b.kind === 'swarm' ? 5 : 3.6), spin = b.kind === 'plunger' || b.kind === 'swarm' || (b.kind === 'lob' && b.evo) ? Math.atan2(b.vy, b.vx) : b.rot; c.save(); c.translate(b.x, b.y); c.rotate(spin); c.drawImage(shotSprite(b), -z / 2, -z / 2, z, z); c.restore(); }
     over(c, run, t, this.kit); over6(c, run, t, this.kit); over7(c, run, t, this.kit); if (marble) TEMPLE.people(c, run, t, this.kit);
     for (const o of run.drops) if (o.kind !== 'gem' && o.kind !== 'coin' && seen(o)) this.dropLabel(c, o);
     for (const o of run.props) if (seen(o)) this.dropLabel(c, { ...o, y: o.y + 16 });
     if (run.hint) { const a = Math.atan2(run.hint.y, run.hint.x), n = run.radius + 24 + (this.calm ? 0 : Math.sin(t * 7) * 4); c.save(); c.translate(p.x, p.y); c.rotate(a); c.beginPath(); c.moveTo(n, -11); c.lineTo(n + 26, -11); c.lineTo(n + 26, -24); c.lineTo(n + 54, 0); c.lineTo(n + 26, 24); c.lineTo(n + 26, 11); c.lineTo(n, 11); c.closePath(); c.fillStyle = '#c3f966'; c.strokeStyle = '#12243f'; c.lineWidth = 5; c.lineJoin = 'round'; c.stroke(); c.fill(); c.restore(); }
-    this.player(c, run); if (run.ward) for (let i = 0; i < run.ward; i++) { const a = i / run.ward * TAU + (this.calm ? 0 : t * 1.6), z = run.radius + 22; c.drawImage(picture('shield', 64), p.x + Math.cos(a) * z - 11, p.y + Math.sin(a) * z * .75 - 11, 22, 22); } above(c, run, t, this.kit); // On top, so you never lose yourself in the crowd.
+    this.player(c, run);
+    // What you fire comes out in front of you: drawn underneath, anything aimed up seemed to go through the butt.
+    for (const b of run.shots) if (seen(b)) { if (b.face) { const z = b.r * 2.6; c.save(); c.translate(b.x, b.y); if (b.age < .12) c.scale(.45 + b.age * 4.6, .45 + b.age * 4.6); if (!this.calm) c.rotate(b.rot * 1.4); c.drawImage(dieFace(b.face), -z / 2, -z / 2, z, z); c.restore(); continue; } const z = b.r * (b.kind === 'bubble' ? 2.7 : b.kind === 'swarm' ? 5 : 3.6), spin = b.kind === 'plunger' || b.kind === 'swarm' || (b.kind === 'lob' && b.evo) ? Math.atan2(b.vy, b.vx) : b.rot; c.save(); c.translate(b.x, b.y); if (b.age < .12) c.scale(.45 + b.age * 4.6, .45 + b.age * 4.6); c.rotate(spin); c.drawImage(shotSprite(b), -z / 2, -z / 2, z, z); c.restore(); }
+    if (run.ward) for (let i = 0; i < run.ward; i++) { const a = i / run.ward * TAU + (this.calm ? 0 : t * 1.6), z = run.radius + 22; c.drawImage(picture('shield', 64), p.x + Math.cos(a) * z - 11, p.y + Math.sin(a) * z * .75 - 11, 22, 22); } above(c, run, t, this.kit); // On top, so you never lose yourself in the crowd.
     foeShots(c, run.foeShots, t, this.kit, seen);
     for (const q of run.waves) if (q.kind === 'swing') { const u = q.life / q.max; c.beginPath(); c.arc(q.x, q.y, q.r, q.a - q.half, q.a + q.half); c.arc(q.x, q.y, q.r * (.45 + .3 * (1 - u)), q.a + q.half, q.a - q.half, true); c.closePath(); c.globalAlpha = u; c.fillStyle = '#e9f6ff'; c.fill(); c.strokeStyle = '#5a8fd0'; c.lineWidth = 4; c.stroke(); c.globalAlpha = 1; } else { const a = q.life / q.max, r = q.r * (1 - a * .6); c.globalAlpha = a * .8; circle(c, q.x, q.y, r); c.strokeStyle = WAVE[q.kind] || '#fff'; c.lineWidth = 5 + a * 9; c.stroke(); c.globalAlpha = a * .25; c.fillStyle = WAVE[q.kind] || '#fff'; c.fill(); c.globalAlpha = 1; }
     for (const b of run.bolts) if (b.laser) { const [m, n] = b.path, u = b.life / .22; stroke(c, b.hue === undefined ? `rgba(255,60,120,${u * .6})` : `hsla(${b.hue},95%,62%,${u * .8})`, b.laser * 2.4 * u + 3, [m.x, m.y], [n.x, n.y]); stroke(c, `rgba(255,240,250,${u})`, b.laser * .8 * u + 1, [m.x, m.y], [n.x, n.y]); } else b.path.slice(1).forEach((q, i) => { const o = b.path[i], mx = (o.x + q.x) / 2 + (Math.random() - .5) * 26, my = (o.y + q.y) / 2 + (Math.random() - .5) * 26, hue = (i * 47 + t * 300) % 360; stroke(c, `hsla(${hue},90%,62%,${b.life * 3})`, 8, [o.x, o.y], [mx, my], [q.x, q.y]); stroke(c, `rgba(255,255,255,${b.life * 4})`, 3, [o.x, o.y], [mx, my], [q.x, q.y]); });
@@ -408,13 +412,15 @@ export class RunView {
     for (let i = 0; i < 4; i++) { const u = (t * .5 + i * .25 + q.seed) % 1, a = q.seed + i * 1.9; circle(c, q.x + Math.cos(a) * q.r * .55, q.y + Math.sin(a) * q.r * .4, 2 + u * 7); c.strokeStyle = kind === 'lava' ? `rgba(255,240,160,${1 - u})` : `rgba(255,255,255,${(1 - u) * .4})`; c.lineWidth = 2; c.stroke(); }
   }
   fixture(c, i, j, stage) {
-    const n = mix(i * 13.7 + j * 71.3); if (n > .42 || (!i && !j)) return; const x = i * 320 + 60 + mix(i + j * 9) * 180, y = j * 320 + 60 + mix(i * 5 + j) * 180;
+    const n = mix(i * 13.7 + j * 71.3); if (n > .42 || (!i && !j)) return; const x = i * 320 + 60 + mix(i + j * 9) * 180, y = j * 320 + 60 + mix(i * 5 + j) * 180; if (crowded(stage, x, y)) return;
     if (n < .1 && stage.signs) this.sign(c, x, y, stage.signs[Math.floor(n * 997) % stage.signs.length], stage);
     else if (n < .1) { oval(c, x, y, 20, 20, stage.line); oval(c, x, y, 16, 16, '#24384a'); for (let q = -1; q < 2; q++) stroke(c, '#8ea2ae', 3, [x - 11, y + q * 7], [x + 11, y + q * 7]); }
     else if (n < .16 && stage.signs) this.sign(c, x, y, stage.signs[Math.floor(n * 997) % stage.signs.length], stage);
     else if (n < .16) { box(c, x - 46, y - 28, 92, 56, 14); c.fillStyle = stage.accent + '77'; c.fill(); box(c, x - 38, y - 20, 76, 40, 9); c.strokeStyle = '#ffffff77'; c.lineWidth = 3; c.stroke(); }
-    else { oval(c, x, y + 17, 19, 6, '#0f203033'); c.globalAlpha = .8; c.drawImage(picture(stage.decor[Math.floor(n * 97) % stage.decor.length], 64), x - 22, y - 22, 44, 44); c.globalAlpha = 1; }
+    else { oval(c, x, y + 17, 19, 6, '#0f203026'); c.globalAlpha = .85; c.drawImage(this.print(stage, stage.decor[Math.floor(n * 97) % stage.decor.length]), x - 22, y - 22, 44, 44); c.globalAlpha = 1; }
   }
+  /** A small thing lying about: in full color, but with a softer outline than anything you can pick up, break or fight. */
+  print(stage, icon) { return sprite(`print${stage.id}${icon}`, 96, c => { c.drawImage(picture(icon, 128), -48, -48, 96, 96); soften(c.canvas, stage.line, .8, .12); }); }
   /** Words painted on the floor. */
   sign(c, x, y, text, stage) {
     c.save(); c.translate(x, y); c.font = '900 25px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const w = c.measureText(text).width / 2 + 20, felt = stage.pattern === 'felt', edge = felt ? '#f6f0d0b0' : stage.pattern === 'pool' ? '#2f86b0aa' : stage.pattern === 'circuit' ? '#7dff9a90' : '#d8503caa';
@@ -511,5 +517,5 @@ export class RunView {
   }
 }
 /** The same brushes for the pictures of the stages: see run-scenes.mjs. */
-export const STUDIO = { ...KIT, picture, object, foe: foeSprite, butt: buttSprite, walker, effects, following, temple: TEMPLE, styles: STYLES, die: dieFace, duck: duckSprite, has: n => hasIcon(n) || n.includes(':') };
+export const STUDIO = { ...KIT, picture, object, foe: foeSprite, butt: buttSprite, walker, effects, following, temple: TEMPLE, styles: STYLES, scenery: SCENERY, die: dieFace, duck: duckSprite, has: n => hasIcon(n) || n.includes(':') };
 export { BUTTS, WEAPONS, byId };

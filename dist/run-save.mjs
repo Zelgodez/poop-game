@@ -20,6 +20,7 @@ export const extras = () => ({
   live: null,                                 // what the latest run has been paid so far, so that one picked up again is never paid twice
   dump: newDump(),                            // the Audio Dump: tracks collected, favorites, mixes, the menu tune
   arms: newArms(),                            // weapons found, and how far along the others are
+  warned: [],                                 // whose introduction you have seen to the end: from then on it can be skipped
   reports: [], builds: [], plan: '',          // detailed runs, planned builds, the plan in use
   news: Object.fromEntries(NEWS.map(k => [k, []])), // what is new behind each tab
 });
@@ -37,10 +38,12 @@ function loadReport(r) {
 const loadLive = l => obj(l) && text(l.id, 24) ? { id: text(l.id, 24), paid: num(l.paid), kills: num(l.kills), won: l.won === true, over: l.over === true } : null;
 /** The oldest fields: plain numbers, and which butt and stage are picked. */
 export const loadBasics = x => ({ ...Object.fromEntries(['coins', 'best', 'kills', 'runs', 'wins', 'heat'].map(k => [k, num(x[k])])), butt: byId(BUTTS, x.butt) ? x.butt : 'classic', stage: byId(STAGES, x.stage) ? x.stage : 'lab' });
+/** Saves from before this was kept: whoever you have met or beaten counts as introduced. */
+const loadWarned = x => [...new Set(Array.isArray(x.warned) ? x.warned : [...(Array.isArray(x.met) ? x.met : []), ...Object.keys(obj(x.metAt) ? x.metAt : {}), ...Object.keys(obj(x.trophies) ? x.trophies : {}), ...Object.values(obj(x.stats) && obj(x.stats.butts) ? x.stats.butts : {}).flatMap(b => Object.keys(obj(b?.kinds) ? b.kinds : {}))])].filter(id => typeof id === 'string').map(id => text(id, 30)).slice(0, 600);
 /** Reads all of the above from a save. */
 export function loadExtras(x, goals = []) {
   const e = extras(); if (!obj(x)) return e; const s = obj(x.spent) ? x.spent : {}, n = obj(x.news) ? x.news : {}, words = (l, most) => [...new Set(Array.isArray(l) ? l : [])].filter(v => typeof v === 'string').map(v => text(v, 40)).slice(0, most);
-  return { arms: loadArms(x), live: loadLive(x.live), dump: loadDump(x.dump), favButts: known(x.favButts, BUTTS), ranks: loadRanks(x.ranks), recent: known(x.recent, STAGES, 5), locks: [...new Set(Array.isArray(x.locks) ? x.locks : [])].filter(k => LOOKS.some(([id]) => id === k)), trackSet: byId(everyBoss, x.trackSet) ? x.trackSet : '',
+  return { arms: loadArms(x), warned: loadWarned(x), live: loadLive(x.live), dump: loadDump(x.dump), favButts: known(x.favButts, BUTTS), ranks: loadRanks(x.ranks), recent: known(x.recent, STAGES, 5), locks: [...new Set(Array.isArray(x.locks) ? x.locks : [])].filter(k => LOOKS.some(([id]) => id === k)), trackSet: byId(everyBoss, x.trackSet) ? x.trackSet : '',
     tracked: known(x.tracked, goals, TRACKED), pins: known(x.pins, PERMS), spent: { perms: num(s.perms), butts: num(s.butts), fits: num(s.fits), vanity: num(s.vanity) }, vanity: words(x.vanity, 60), frame: text(x.frame, 20), theme: text(x.theme, 20),
     favBosses: known(x.favBosses, everyBoss), metAt: flat(x.metAt, k => byId(everyBoss, k)), deals: flat(x.deals, k => byId(DEALS, k)), reports: (Array.isArray(x.reports) ? x.reports : []).slice(-MAX_REPORTS).map(loadReport).filter(Boolean), facts: words(x.facts, 400), tries: flat(x.tries, k => byId(goals, k)), builds: (Array.isArray(x.builds) ? x.builds : []).map(loadBuild).filter(Boolean).slice(0, MAX_BUILDS), plan: text(x.plan, 24), news: Object.fromEntries(NEWS.map(k => [k, words(n[k], 200)])) };
 }

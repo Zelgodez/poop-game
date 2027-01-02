@@ -13,7 +13,7 @@ This list was checked by adding a throwaway stage to a copy of the game, piece b
 | Part | How many | Notes |
 |---|---|---|
 | Name, icon, one-line description | 1 | The line on the stage card says what is dangerous here |
-| Look | 1 set | Floor pattern, 2 floor colors, line color, accent color, 3 small decorations, optional painted signs |
+| Look | 1 set | Floor pattern, 2 floor colors, line color, accent color, 3 small decorations, 3 big pieces of scenery, optional painted signs |
 | Hazard | 1 or 2 | Puddles, things bursting from the floor, wind, ice or darkness |
 | House rule | 0 or 1 | One thing that happens on no other stage. Optional, but it is what people remember |
 | Small bonuses and penalties | 1 to 3 | For example 15% more coins, but tougher enemies |
@@ -51,6 +51,7 @@ LOOK
   Floor (tile, checker, metal, plank, brick, grass, felt, circuit, pool, lino, sand, snow, or new):
   Colors: floor 1 / floor 2 / lines / accent
   3 decorations:
+  3 big pieces of scenery (drawn in `dist/run-scenery.mjs`, taken from the stage's picture; nothing bumps into them):
   Signs painted on the floor (optional, about 4, short):
 
 DANGER
