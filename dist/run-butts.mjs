@@ -103,7 +103,7 @@ export function buttScreen(env) {
   const ground = el => { const m = $('.bt-spot'); if (!m) return null; const a = el.getBoundingClientRect(), r = m.getBoundingClientRect(), k = el.width / a.width, q = r.width * (isWide ? .262 : .36); return [(r.left + r.width / 2 - a.left) * k, (r.bottom - a.top - q * 1.27) * k, q * k]; };
   function big(t, dt) {
     const el = $('#btView'); if (!el) return; const b = now(), on = !ui.view; if (on) { fit(el, 1.5); el.getContext('2d').clearRect(0, 0, el.width, el.height); } if (hidden(b)) { figure(el, b, t, { mystery: true, calm: env.calm(), spot: on && ground(el) }); return; }
-    if (on || POSES.includes(ui.act)) { show = null; if (!on) fit(el); stage(el, skin(b), env.calm() ? t : t - since, worn(), on ? 'idle' : ui.act, { calm: env.calm(), size: .8, back: !on, spot: on ? ground(el) : undefined }); return; }
+    if (on || POSES.includes(ui.act)) { show = null; if (!on) fit(el); stage(el, skin(b), env.calm() ? t : t - since, worn(), on ? 'idle' : ui.act, { calm: env.calm(), size: on ? .8 : .8 * Math.min(1, el.height / el.width / (b.id === 'abduct' ? 1 : .76)), back: !on, spot: on ? ground(el) : undefined }); return; }
     const key = `${b.id}|${ui.act}|${worn().join()}|${tintOf(save(), b)}`; if (show?.key !== key || show.canvas !== el) { show = new Show(el, b.id, ui.act, { fit: worn(), calm: env.calm(), flashes: env.flashes() }); show.key = key; show.view.skin = skin(b); } show.frame(dt || 0);
   }
   const dyes = () => env.root().querySelectorAll('[data-dyed]').forEach(el => portraitCard(el, dyed(now(), +el.dataset.dyed), 1, { calm: true }));

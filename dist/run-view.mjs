@@ -117,8 +117,9 @@ function rattle(p, o, t) {
 }
 function pupils(c, def, z, live) { c.save(); c.scale(z / 320 * (def.w || 1), z / 320); REST.forEach(([x, y, r, q, rx, ry], i) => { const e = live ? EYES.eyes[i] : { x: rx, y: ry }, room = r - q - 4; oval(c, x + e.x * room, y + e.y * room, q, q, '#1b1530'); oval(c, x + e.x * room - q * .35, y + e.y * room - q * .4, q * .28, q * .28, '#ffffffcc'); }); c.restore(); }
 /** Television rules: whatever is under this square gets the big pixels. */
-const speck = document.createElement('canvas'); speck.width = speck.height = 6;
+let speck;
 function mosaic(c, r) {
+  if (!speck) { speck = document.createElement('canvas'); speck.width = speck.height = 6; }
   const m = c.getTransform(), at = m.transformPoint({ x: 0, y: .36 * r }), k = Math.hypot(m.a, m.b) * r * .4, s = speck.getContext('2d'), x = at.x - k, y = at.y - k; if (k < 1 || x < 0 || y < 0 || x + k * 2 > c.canvas.width || y + k * 2 > c.canvas.height) return;
   s.clearRect(0, 0, 6, 6); s.imageSmoothingEnabled = true; s.drawImage(c.canvas, x, y, k * 2, k * 2, 0, 0, 6, 6); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.drawImage(speck, x, y, k * 2, k * 2);
   const z = k / 3; for (let i = 0; i < 36; i++) { const q = '213021302301120332101203302112030213'[i], w = Math.max(Math.abs(i % 6 - 2.5), Math.abs((i / 6 | 0) - 2.5)); c.fillStyle = q > 1 ? `rgba(120,30,30,${(q - 1) * (w < 1 ? .2 : .11)})` : `rgba(255,255,255,${(1 - q) * .16})`; c.fillRect(x + i % 6 * z, y + (i / 6 | 0) * z, z + .5, z + .5); }

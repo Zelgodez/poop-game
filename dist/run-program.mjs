@@ -46,7 +46,7 @@ export function programScreen(env) {
   }
   /** What it is called, what it does now and what it would do next. */
   function one(p) {
-    const n = levelOf(save(), p), full = n >= p.max, mods = p.text ? { ['#' + p.id]: 1 } : p.mods, step = Object.entries(mods).map(([k, v]) => `<p class="up-step">${label(k)} ${full ? `<b>${word(k, v * n)}</b>` : `${word(k, v * n)} ${sign('next')}<b>${word(k, v * (n + 1))}</b>`}</p>`).join('');
+    const n = levelOf(save(), p), full = n >= p.max, mods = p.text ? { ['#' + p.id]: 1 } : p.mods, step = Object.entries(mods).map(([k, v]) => `<p class="up-step"><span>${label(k)}</span><span>${full ? `<b>${word(k, v * n)}</b>` : `${word(k, v * n)} ${sign('next')}<b>${word(k, v * (n + 1))}</b>`}</span></p>`).join('');
     return `<h3 id="pnName">${p.name}</h3><p class="up-line">${p.line}</p>${step}<p class="up-lv"><span>Rank ${n} / ${p.max}</span>${dots(p)}</p>`;
   }
   function buttons(p) {

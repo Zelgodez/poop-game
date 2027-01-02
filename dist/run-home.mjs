@@ -40,8 +40,11 @@ export function homeScreen(env, frame_) {
     const z = 330, s = document.createElement('canvas'); s.width = s.height = 360; const c = s.getContext('2d'); c.drawImage(STUDIO.picture(stage.icon, 256), 30, 30, 300, 300); c.globalCompositeOperation = 'source-atop'; c.fillStyle = lin(c, 0, 0, 360, 360, '#0d3a47e0', '#04171ff0'); c.fillRect(0, 0, 360, 360);
     soft(g, W, H, 4, q => { q.save(); q.translate(66, H - 62); q.rotate(-.1); q.drawImage(s, -z / 2, -z / 2, z, z); q.restore(); q.fillStyle = '#04171fee'; q.fillRect(-10, H - 20, 330, 40); }, 'source-over', .96); grain(g, W, H, .05);
   }
-  /** Between the menu and the name plate, whatever is written on it. */
-  const place = () => { const el = $('#hmRoom'), q = $('.hm-plate'); if (el && q?.offsetWidth) stand = Math.max(.5, Math.min(.58, (q.offsetLeft - 106) / q.offsetParent.clientWidth)); };
+  /** Between the menu and the name plate, whatever is written on it. On a phone held sideways the plate is out of the way, at the top. */
+  const place = () => {
+    const el = $('#hmRoom'), q = $('.hm-plate'), list = $('.hm-list'); if (!el || !q?.offsetWidth || !list) return; const a = el.getBoundingClientRect(), side = (list.getBoundingClientRect().right - a.left) / a.width, plate = (q.getBoundingClientRect().left - a.left) / a.width;
+    stand = env.root().classList.contains('low') ? (side + 1) / 2 : Math.max(.5, Math.min(.58, plate - .083));
+  };
   const after = () => { place(); lit = ''; view(performance.now() / 1000); };
   const frame = now => { const el = $('#hmRoom'); if (!el) return; if (env.calm()) { if (Math.abs(el.clientWidth / el.clientHeight - el.width / el.height) > .02) after(); return; } if (env.slow() && ++rest % 2) return; odd = !odd; if (odd) view(now / 1000); };
   return { html, after, frame, click: () => false, close: () => false, visit() {}, refresh: () => env.redraw(), at: () => null };

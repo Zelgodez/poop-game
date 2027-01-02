@@ -98,7 +98,7 @@ function bind(root, fx) {
     groups: [[value, text], ...] or [{ label, list: [[value, text], ...] }, ...] */
 export const menu = (name, label, groups, value) => { const one = ([v, t]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${t}</option>`; return `<label class="pk"><span>${label}</span><select data-menu="${name}">${groups.map(g => g.list ? `<optgroup label="${g.label}">${g.list.map(one).join('')}</optgroup>` : one(g)).join('')}</select></label>`; };
 /** A panel that shows one thing at a time. Choosing a tab is a click with data-pane. */
-export const tabs = (list, at, label) => `<div class="cs-tabs" role="tablist" aria-label="${label}">${list.map(([id, n]) => `<button role="tab" data-pane="${id}" aria-selected="${id === at}">${n}</button>`).join('')}</div>`;
+export const tabs = (list, at, label) => `<div class="cs-tabs" role="tablist" aria-label="${label}">${list.map(([id, n]) => `<button role="tab" data-pane="${id}" aria-selected="${id === at}" ${id === at ? 'data-first' : ''}>${n}</button>`).join('')}</div>`;
 /** Something to open when you want to know more. It stays open while you look at other things. */
 const opened = new Set(); globalThis.document?.addEventListener('toggle', e => { const id = e.target.dataset?.fold; if (id) opened[e.target.open ? 'add' : 'delete'](id); }, true);
 export const fold = (id, title, more, html) => `<details class="fd" data-fold="${id}" ${opened.has(id) ? 'open' : ''}><summary>${title}${more ? ` <small>${more}</small>` : ''}</summary>${html}</details>`;

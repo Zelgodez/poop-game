@@ -13,7 +13,7 @@ const { _electron } = require('playwright'), assert = require('assert/strict'), 
   assert.equal(await p.evaluate(() => fetch('https://example.com').then(() => 'online', () => 'blocked')), 'blocked'); errors.length = 0;
   assert.equal(await p.evaluate(() => fetch('game://play/..%2f..%2fdesktop%2fmain.js').then(r => r.status, () => 404)), 404); errors.length = 0;
   // The stretch lab opens over the page, can be read and used, and goes away again.
-  await p.click('[data-act=exit]'); await p.click('#menuBtn'); await p.click('#labBtn'); await p.waitForTimeout(900); { const lab = p.frames().find(f => f.url().includes('lab.html')); assert.equal(await lab.evaluate(() => getComputedStyle(document.body).color), 'rgb(242, 238, 223)'); await lab.click('#start'); await lab.click('#jiggle'); assert.equal(await lab.textContent('#count'), '001'); await lab.click('#back'); }
+  await p.click('[data-tab=more]'); await p.click('[data-act=exit]'); await p.click('#menuBtn'); await p.click('#labBtn'); await p.waitForTimeout(900); { const lab = p.frames().find(f => f.url().includes('lab.html')); assert.equal(await lab.evaluate(() => getComputedStyle(document.body).color), 'rgb(242, 238, 223)'); await lab.click('#start'); await lab.click('#jiggle'); assert.equal(await lab.textContent('#count'), '001'); await lab.click('#back'); }
   await p.waitForTimeout(300); assert(!await p.$('iframe')); await p.click('#playRun'); await p.waitForSelector('[data-act=settings]');
   await p.click('[data-act=settings]'); await p.click('[data-opt=sfx]'); await p.click('[data-opt=music]'); await p.click('[data-key=dash]'); await p.keyboard.press('KeyF');
   const full = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen()); const was = await full(); await p.click('[data-act=fullscreen]'); await p.waitForTimeout(700); const now = await full(); if (process.platform !== 'linux') assert.notEqual(was, now);
@@ -23,7 +23,7 @@ const { _electron } = require('playwright'), assert = require('assert/strict'), 
   for (let i = 0; i < 120 && !(await p.$('.pause [data-act=quit]')); i++) { const open = await p.$('#rsPanel:not([hidden])'); if (open) await p.keyboard.press('Digit1'); else await p.keyboard.press(i > 60 ? 'KeyP' : 'Enter'); await p.waitForTimeout(300); }
   // The window goes away in the middle of a run, and the run is still there, even if only the save files are left.
   await app.close(); assert(JSON.parse(files.load('butt-run-v1')).id); for (const d of ['Local Storage', 'Session Storage']) fs.rmSync(path.join(data, d), { recursive: true, force: true });
-  ({ app, p } = await open()); await p.click('.kp [data-act=carryOn]'); for (let i = 0; i < 40 && await p.$('#rsPanel:not([hidden])'); i++) { await p.keyboard.press('Digit1'); await p.waitForTimeout(300); } assert.match(await p.textContent('#rsCount'), /Get ready/);
+  ({ app, p } = await open()); await p.click('[data-act=carryOn]'); for (let i = 0; i < 40 && await p.$('#rsPanel:not([hidden])'); i++) { await p.keyboard.press('Digit1'); await p.waitForTimeout(300); } assert.match(await p.textContent('#rsCount'), /Get ready/);
   await p.waitForSelector('#rsCount', { state: 'hidden' }); for (let i = 0; i < 40 && !(await p.$('.pause [data-act=quit]')); i++) { await p.keyboard.press(await p.$('#rsPanel:not([hidden])') ? 'Digit1' : i % 2 ? 'KeyP' : 'Enter'); await p.waitForTimeout(300); }
   await p.click('[data-act=quit]'); await p.waitForTimeout(500); assert(!JSON.parse(files.load('butt-run-v1')).id, 'a run that ended is not kept'); const runs = JSON.parse(files.load('butt-survivors-v1')).runs; assert.equal(runs, 1);
   await p.click('[data-act=lobby]'); await p.click('[data-act=settings]'); const gone = app.waitForEvent('close'); p.click('[data-act=close]').catch(() => {}); await gone;
@@ -31,6 +31,6 @@ const { _electron } = require('playwright'), assert = require('assert/strict'), 
   for (const d of ['Local Storage', 'Session Storage']) fs.rmSync(path.join(data, d), { recursive: true, force: true });
   ({ app, p } = await open()); await p.click('[data-act=settings]');
   assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('[data-opt=sfx],[data-opt=music]')].map(e => e.getAttribute('aria-checked'))), ['false', 'false']);
-  assert.match(await p.textContent('[data-key=dash]'), /F$/); await p.click('[data-act=leave]'); await p.click('[data-tab=stats]'); await app.close();
+  assert.match(await p.textContent('[data-key=dash]'), /F$/); await p.click('[data-act=leave]'); await p.click('[data-tab=more]'); await p.click('[data-tab=stats]'); await app.close();
   assert.equal(JSON.parse(files.load('butt-survivors-v1')).runs, 1); assert.deepEqual(errors, []); console.log('Desktop checks passed.');
 })().catch(e => { console.error(e); process.exit(1); });
